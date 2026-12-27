@@ -1,0 +1,162 @@
+import { CLUB_BY_ID, LEAGUE_BY_ID, RIVALS, CLUBS, type Club, type League } from "./clubs";
+import { ATTRS, ATTR_WEIGHTS, NATION_BY_NAME, type Nation } from "./data";
+import type { Cat, Game, Position, Rng, Role } from "./types";
+
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+export const rnd = (r: Rng, a: number, b: number) => a + r() * (b - a);
+export const rint = (r: Rng, a: number, b: number) => Math.floor(rnd(r, a, b + 1));
+export function pick<T>(r: Rng, arr: readonly T[]): T {
+  const v = arr[Math.min(arr.length - 1, Math.floor(r() * arr.length))];
+  if (v === undefined) throw new Error("pick from empty list");
+  return v;
+}
+export const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** Small seeded generator, used by tests and balancing runs. */
+export function seeded(seed: number): Rng {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function overallOf(attrs: number[]): number {
+  let s = 0;
+  ATTR_WEIGHTS.forEach((w, i) => {
+    s += w * (attrs[i] ?? 0);
+  });
+  return s;
+}
+export const overall = (g: Game) => overallOf(g.attrs);
+export const ovrInt = (g: Game) => Math.round(overall(g));
+
+export function attrDefs(pos: Position): [string, Cat][] {
+  return ATTRS[pos];
+}
+export function catAvg(g: Game, cat: Cat | "ovr"): number {
+  if (cat === "ovr") return overall(g);
+  const defs = attrDefs(g.player.position);
+  const vals = g.attrs.filter((_, i) => defs[i]?.[1] === cat);
+  if (!vals.length) return overall(g);
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+export interface ClubInfo {
+  club: Club;
+  league: League;
+  tier: number;
+  rating: number;
+}
+export function getClub(id: string): Club {
+  const c = CLUB_BY_ID[id];
+  if (!c) throw new Error(`unknown club ${id}`);
+  return c;
+}
+export function getLeague(id: string): League {
+  const l = LEAGUE_BY_ID[id];
+  if (!l) throw new Error(`unknown league ${id}`);
+  return l;
+}
+export function clubInfo(meta: Game["clubMeta"], id: string): ClubInfo {
+  const club = getClub(id);
+  const m = meta[id];
+  const league = getLeague(m?.league ?? club.league);
+  const tier = m?.tier ?? club.tier;
+  const rating = league.base + league.spread * (3 - tier);
+  return { club, league, tier, rating };
+}
+export const myClub = (g: Game) => clubInfo(g.clubMeta, g.clubId);
+
+export function rivalOf(g: Game, id: string): Club {
+  const r = RIVALS[id];
+  const me = clubInfo(g.clubMeta, id);
+  if (r) {
+    const ri = clubInfo(g.clubMeta, r);
+    if (ri.league.id === me.league.id) return ri.club;
+  }
+  const same = CLUBS.filter((c) => c.id !== id && clubInfo(g.clubMeta, c.id).league.id === me.league.id);
+  const idx = same.length ? Math.abs(hash(id)) % same.length : 0;
+  return same[idx] ?? me.club;
+}
+function hash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return h;
+}
+
+export function nationOf(g: Game): Nation {
+  const n = NATION_BY_NAME[g.player.nation];
+  if (!n) throw new Error("unknown nation");
+  return n;
+}
+export function isHome(g: Game, country: string): boolean {
+  return nationOf(g).home.includes(country);
+}
+export function isAbroadNow(g: Game): boolean {
+  return !isHome(g, myClub(g).league.country);
+}
+export function settledNow(g: Game): number {
+  const c = myClub(g).league.country;
+  return isHome(g, c) ? 100 : (g.settled[c] ?? 30);
+}
+
+export function roleFor(diff: number): Role {
+  return diff >= 4 ? "Star" : diff >= -2 ? "Starter" : diff >= -7 ? "Rotation" : "Bench";
+}
+export const ROLE_RANK: Record<Role, number> = { Bench: 0, Rotation: 1, Starter: 2, Star: 3 };
+
+const TIER_WAGE = [2.6, 1.5, 1, 0.7];
+const ROLE_WAGE: Record<Role, number> = { Star: 1.7, Starter: 1, Rotation: 0.6, Bench: 0.35 };
+export function youthWage(age: number): number {
+  return age <= 17 ? 0.25 : age === 18 ? 0.45 : age === 19 ? 0.7 : age === 20 ? 0.85 : 1;
+}
+export function wageFor(ci: ClubInfo, role: Role, ovr: number, age: number, media: number): number {
+  const tierMult = TIER_WAGE[ci.tier - 1] ?? 1;
+  const edge = Math.exp(clamp(ovr - ci.rating, -8, 10) / 14);
+  const raw = ci.league.wage * tierMult * ROLE_WAGE[role] * edge * youthWage(age) * (1 + media / 1000);
+  return roundMoney(Math.max(120, raw));
+}
+export function wageBand(ci: ClubInfo): [number, number] {
+  const t = TIER_WAGE[ci.tier - 1] ?? 1;
+  return [roundMoney(ci.league.wage * t * 0.35), roundMoney(ci.league.wage * t * 1.9)];
+}
+export function roundMoney(v: number): number {
+  const a = Math.abs(v);
+  const step = a >= 1e6 ? 1e5 : a >= 1e5 ? 5000 : a >= 1e4 ? 500 : a >= 1000 ? 50 : 10;
+  return Math.round(v / step) * step;
+}
+export function valueOf(ovr: number, age: number, rating: number): number {
+  const ageF = age < 22 ? 1.3 : age < 28 ? 1.15 : age < 31 ? 0.85 : age < 34 ? 0.45 : age < 37 ? 0.18 : 0.05;
+  const formF = rating > 0 ? clamp(1 + (rating - 6.8) * 0.25, 0.75, 1.4) : 0.9;
+  return roundMoney(Math.max(5000, 50000 * Math.pow(1.2, ovr - 50) * ageF * formF));
+}
+
+export function money(v: number): string {
+  const a = Math.abs(v);
+  const s = v < 0 ? "-" : "";
+  if (a >= 1e6) return `${s}£${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "")}m`;
+  if (a >= 1000) return `${s}£${(a / 1000).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, "")}k`;
+  return `${s}£${Math.round(a)}`;
+}
+export const wageText = (w: number) => `${money(w)}/wk`;
+
+export function initials(name: string): string {
+  const words = name.replace(/[.&]/g, " ").split(/[\s-]+/).filter((w) => w && !/^(FC|AFC|SC|CP|05|1|of|La|de)$/i.test(w));
+  if (words.length >= 2) return words.slice(0, 3).map((w) => w[0] ?? "").join("").toUpperCase();
+  return (words[0] ?? name).slice(0, 3).toUpperCase();
+}
+
+export function seasonLabel(year: number): string {
+  return `${year}/${String((year + 1) % 100).padStart(2, "0")}`;
+}
+
+/** Fill [a|b|c] alternations and {token} placeholders. */
+export function fill(text: string, ctx: Record<string, string>, r: Rng): string {
+  return text
+    .replace(/\[([^[\]]*\|[^[\]]*)\]/g, (_, body: string) => pick(r, body.split("|")))
+    .replace(/\{(\w+)\}/g, (m, k: string) => ctx[k] ?? m);
+}
