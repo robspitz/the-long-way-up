@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Game rules live in `src/game` as pure functions that take a state and an injected random source and return a new state; screens in `src/components/game` only render and call them. Why: careers can be simulated in tests with a seeded generator.
+- No backend: the whole career is one serialisable object saved to browser local storage, read only after mount. Why: free, no sign-up, and no hydration mismatch.
+- Balancing changes are checked with the career simulation in `src/test/sim.ts` (`bunx vitest run`). Why: growth, endings and peaks interact.

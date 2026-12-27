@@ -64,7 +64,9 @@ export const LEAGUES: League[] = [
   L("l1", "League One", "ENG", "England", 63, 3500, 46, 24, "EFL Trophy", { up: "ch", down: "l2" }),
   L("l2", "League Two", "ENG", "England", 57, 1800, 46, 24, "EFL Trophy", { up: "l1", down: "nl" }),
   L("nl", "National League", "ENG", "England", 52, 800, 46, 24, "FA Trophy", { up: "l2" }),
-  L("spl", "Scottish Premiership", "SCO", "Scotland", 63, 5000, 38, 12, "Scottish Cup", { spread: 4 }),
+  L("spl", "Scottish Premiership", "SCO", "Scotland", 63, 5000, 38, 12, "Scottish Cup", {
+    spread: 4,
+  }),
   L("lal", "La Liga", "ESP", "Spain", 79, 42000, 38, 20, "Copa del Rey", { down: "seg" }),
   L("seg", "Segunda Division", "ESP", "Spain", 68, 5000, 42, 22, "Copa del Rey", { up: "lal" }),
   L("bun", "Bundesliga", "GER", "Germany", 78, 40000, 34, 18, "DFB-Pokal"),
@@ -72,9 +74,21 @@ export const LEAGUES: League[] = [
   L("l1f", "Ligue 1", "FRA", "France", 76, 26000, 34, 18, "Coupe de France"),
   L("ere", "Eredivisie", "NED", "Netherlands", 72, 8000, 34, 18, "KNVB Cup"),
   L("pri", "Primeira Liga", "POR", "Portugal", 72, 7000, 34, 18, "Taca de Portugal"),
-  L("spl2", "Saudi Pro League", "KSA", "Saudi Arabia", 72, 220000, 34, 18, "King's Cup", { money: true, fame: 78, spread: 2 }),
-  L("mls", "MLS", "USA", "the United States", 69, 45000, 34, 15, "US Open Cup", { money: true, fame: 72, spread: 2 }),
-  L("qsl", "Qatar Stars League", "QAT", "Qatar", 66, 80000, 22, 12, "Emir Cup", { money: true, fame: 75, spread: 2 }),
+  L("spl2", "Saudi Pro League", "KSA", "Saudi Arabia", 72, 220000, 34, 18, "King's Cup", {
+    money: true,
+    fame: 78,
+    spread: 2,
+  }),
+  L("mls", "MLS", "USA", "the United States", 69, 45000, 34, 15, "US Open Cup", {
+    money: true,
+    fame: 72,
+    spread: 2,
+  }),
+  L("qsl", "Qatar Stars League", "QAT", "Qatar", 66, 80000, 22, 12, "Emir Cup", {
+    money: true,
+    fame: 75,
+    spread: 2,
+  }),
 ];
 
 type Row = [string, number, string, string, string];
@@ -87,7 +101,15 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, "");
 
 const league = (id: string, rows: Row[]): Club[] =>
-  rows.map(([name, tier, c1, c2, note]) => ({ id: slug(name), name, league: id, tier, c1, c2, note }));
+  rows.map(([name, tier, c1, c2, note]) => ({
+    id: slug(name),
+    name,
+    league: id,
+    tier,
+    c1,
+    c2,
+    note,
+  }));
 
 export const CLUBS: Club[] = [
   ...league("pl", [
@@ -99,7 +121,13 @@ export const CLUBS: Club[] = [
     ["Tottenham Hotspur", 2, "#132257", "#FFFFFF", "Lovely stadium. Do not ask about the cabinet."],
     ["Newcastle United", 2, "#241F20", "#FFFFFF", "A city that treats football as weather."],
     ["Aston Villa", 2, "#670E36", "#95BFE5", "Old money rediscovering ambition."],
-    ["Brighton & Hove Albion", 3, "#0057B8", "#FFFFFF", "Will buy you for nothing and sell you for a hospital wing."],
+    [
+      "Brighton & Hove Albion",
+      3,
+      "#0057B8",
+      "#FFFFFF",
+      "Will buy you for nothing and sell you for a hospital wing.",
+    ],
     ["West Ham United", 3, "#7A263A", "#1BB1E7", "Bubbles, optimism, then February."],
     ["Everton", 3, "#003399", "#FFFFFF", "Suffering as a civic tradition."],
     ["Crystal Palace", 3, "#1B458F", "#C4122E", "South London noise and the occasional cup run."],
@@ -116,13 +144,25 @@ export const CLUBS: Club[] = [
     ["West Bromwich Albion", 2, "#122F67", "#FFFFFF", "The yo-yo, currently resting."],
     ["Middlesbrough", 2, "#E11B22", "#FFFFFF", "Smoggy, proud, perennially sixth."],
     ["Norwich City", 2, "#FFF200", "#00A650", "Very nice people. Very yellow."],
-    ["Coventry City", 2, "#59CBE8", "#FFFFFF", "Have played home games in three different counties."],
+    [
+      "Coventry City",
+      2,
+      "#59CBE8",
+      "#FFFFFF",
+      "Have played home games in three different counties.",
+    ],
     ["Sunderland", 2, "#EB172B", "#FFFFFF", "Forty thousand people and a documentary crew."],
     ["Stoke City", 3, "#E03A3E", "#FFFFFF", "Yes, it is windy. Yes, it is Tuesday."],
     ["Millwall", 3, "#001D5E", "#FFFFFF", "No one likes them. They have made peace with it."],
     ["Preston North End", 3, "#FFFFFF", "#000055", "Invincible in 1889. Mid-table since."],
     ["Queens Park Rangers", 3, "#1D5BA4", "#FFFFFF", "Hoops, a tight ground and tighter budgets."],
-    ["Bristol City", 3, "#E21A23", "#FFFFFF", "The biggest city never to bother the top flight lately."],
+    [
+      "Bristol City",
+      3,
+      "#E21A23",
+      "#FFFFFF",
+      "The biggest city never to bother the top flight lately.",
+    ],
     ["Hull City", 3, "#F5A12D", "#000000", "Tigers by name, cautious by nature."],
     ["Swansea City", 3, "#FFFFFF", "#121212", "Still passing it. Somebody stop them."],
     ["Portsmouth", 4, "#001489", "#FFFFFF", "A bell, a drum and a lot of history."],
@@ -140,22 +180,46 @@ export const CLUBS: Club[] = [
     ["Peterborough United", 3, "#005CA9", "#FFFFFF", "Will find a 30-goal striker in a car park."],
     ["Lincoln City", 3, "#D71920", "#000000", "Imps with ideas above their station."],
     ["Leyton Orient", 3, "#DC1E28", "#FFFFFF", "East London's other, quieter club."],
-    ["Wycombe Wanderers", 3, "#0A2240", "#5EB6E4", "Will time-waste from the first minute. Respect."],
+    [
+      "Wycombe Wanderers",
+      3,
+      "#0A2240",
+      "#5EB6E4",
+      "Will time-waste from the first minute. Respect.",
+    ],
     ["Exeter City", 4, "#E41B17", "#000000", "Owned by the fans, funded by selling the left-back."],
     ["Shrewsbury Town", 4, "#00529F", "#FBB800", "Pleasant town. Unpleasant away end."],
     ["Burton Albion", 4, "#FDE100", "#000000", "Brewers by trade and temperament."],
     ["Northampton Town", 4, "#7A1337", "#FFFFFF", "Cobblers. That is the actual nickname."],
   ]),
   ...league("l2", [
-    ["Bradford City", 1, "#7A1F31", "#FFB81C", "Twenty thousand at home in the fourth tier. Why not."],
+    [
+      "Bradford City",
+      1,
+      "#7A1F31",
+      "#FFB81C",
+      "Twenty thousand at home in the fourth tier. Why not.",
+    ],
     ["Notts County", 1, "#000000", "#FFFFFF", "The oldest league club, and it feels it."],
     ["Milton Keynes Dons", 1, "#FFFFFF", "#C8102E", "A lovely stadium next to an IKEA."],
     ["Doncaster Rovers", 2, "#D71920", "#FFFFFF", "Hoops, graft and a decent pie."],
     ["Port Vale", 2, "#FFFFFF", "#000000", "The other team in Stoke, which is in Burslem."],
     ["Gillingham", 2, "#0033A0", "#FFFFFF", "Kent's only league club, by default."],
     ["Walsall", 2, "#E21A23", "#FFFFFF", "You can see the ground from the M6. Many do."],
-    ["Grimsby Town", 3, "#000000", "#FFFFFF", "Plays in Cleethorpes. Smells of fish. Proud of both."],
-    ["Tranmere Rovers", 3, "#FFFFFF", "#0033A0", "Across the water from two clubs you've heard of."],
+    [
+      "Grimsby Town",
+      3,
+      "#000000",
+      "#FFFFFF",
+      "Plays in Cleethorpes. Smells of fish. Proud of both.",
+    ],
+    [
+      "Tranmere Rovers",
+      3,
+      "#FFFFFF",
+      "#0033A0",
+      "Across the water from two clubs you've heard of.",
+    ],
     ["Crewe Alexandra", 3, "#D4011D", "#FFFFFF", "Develops midfielders, sells midfielders."],
     ["AFC Wimbledon", 3, "#0A3A8D", "#F4C300", "Built by supporters out of pure spite. Admirable."],
     ["Colchester United", 3, "#0A3FA0", "#FFFFFF", "Once beat Leeds. Still on about it."],
@@ -167,11 +231,23 @@ export const CLUBS: Club[] = [
   ...league("nl", [
     ["York City", 1, "#D4161D", "#12284B", "A cathedral city with a chairman on social media."],
     ["Oldham Athletic", 1, "#0A53A1", "#FFFFFF", "Founder members of the Premier League. Honest."],
-    ["Southend United", 1, "#00397C", "#FFFFFF", "Seaside club that has seen the inside of a courtroom."],
+    [
+      "Southend United",
+      1,
+      "#00397C",
+      "#FFFFFF",
+      "Seaside club that has seen the inside of a courtroom.",
+    ],
     ["Hartlepool United", 2, "#0073B6", "#FFFFFF", "They hanged a monkey once. Long story."],
     ["Rochdale", 2, "#1B458F", "#000000", "Never won much. Never minded."],
     ["FC Halifax Town", 2, "#1C4587", "#FFFFFF", "The Shay: a ground with weather of its own."],
-    ["Gateshead", 2, "#FFFFFF", "#000000", "An athletics track with a football pitch somewhere in it."],
+    [
+      "Gateshead",
+      2,
+      "#FFFFFF",
+      "#000000",
+      "An athletics track with a football pitch somewhere in it.",
+    ],
     ["Yeovil Town", 3, "#1C8B3D", "#FFFFFF", "Giant-killers emeritus."],
     ["Altrincham", 3, "#D71920", "#FFFFFF", "Part-time for decades, quietly proud."],
     ["Aldershot Town", 3, "#D71920", "#0033A0", "An army town with an army of about 1,800."],
@@ -180,7 +256,13 @@ export const CLUBS: Club[] = [
     ["Solihull Moors", 3, "#F6C500", "#0033A0", "Two clubs merged and nobody complained."],
     ["Boston United", 4, "#F4A100", "#000000", "The Pilgrims. Flat land, direct football."],
     ["Wealdstone", 4, "#0033A0", "#FFFFFF", "Home of the Raider. You've seen the video."],
-    ["Maidenhead United", 4, "#000000", "#FFFFFF", "Oldest ground in continuous use. The toilets agree."],
+    [
+      "Maidenhead United",
+      4,
+      "#000000",
+      "#FFFFFF",
+      "Oldest ground in continuous use. The toilets agree.",
+    ],
   ]),
   ...league("spl", [
     ["Celtic", 1, "#16973B", "#FFFFFF", "Half of Glasgow. Wins the league in a bad year."],
@@ -197,25 +279,49 @@ export const CLUBS: Club[] = [
     ["St Johnstone", 4, "#1C5BA2", "#FFFFFF", "Perth. Sensible. Won two cups in a year, once."],
   ]),
   ...league("lal", [
-    ["Real Madrid", 1, "#FFFFFF", "#FEBE10", "Winning is the minimum. Winning beautifully is the brief."],
+    [
+      "Real Madrid",
+      1,
+      "#FFFFFF",
+      "#FEBE10",
+      "Winning is the minimum. Winning beautifully is the brief.",
+    ],
     ["Barcelona", 1, "#A50044", "#004D98", "More than a club, less than solvent."],
     ["Atletico Madrid", 1, "#CB3524", "#FFFFFF", "Suffering, elevated to a tactical system."],
     ["Athletic Club", 2, "#EE2523", "#FFFFFF", "Basque-only, cathedral-loud, endlessly proud."],
     ["Real Sociedad", 2, "#0067B1", "#FFFFFF", "San Sebastian: great football, better lunch."],
     ["Villarreal", 2, "#FFE667", "#005187", "A town of 50,000 that keeps reaching semi-finals."],
-    ["Real Betis", 2, "#0BB363", "#FFFFFF", "Long live Betis, even when they lose. Especially then."],
+    [
+      "Real Betis",
+      2,
+      "#0BB363",
+      "#FFFFFF",
+      "Long live Betis, even when they lose. Especially then.",
+    ],
     ["Sevilla", 2, "#FFFFFF", "#D4001F", "Collects Europa Leagues the way others collect stamps."],
     ["Valencia", 3, "#FFFFFF", "#EE3524", "A giant asleep under a half-built stadium."],
     ["Girona", 3, "#CD2534", "#FFFFFF", "Small, clever and surprisingly well connected."],
     ["Celta Vigo", 3, "#8AC3EE", "#FFFFFF", "Sky blue shirts under a reliably grey sky."],
     ["Osasuna", 3, "#D91A21", "#0A346F", "Pamplona. The bulls are the calm part."],
     ["Mallorca", 4, "#E20613", "#000000", "Football on a holiday island. There are worse jobs."],
-    ["Rayo Vallecano", 4, "#FFFFFF", "#E53027", "A neighbourhood, a sash and a stand missing behind one goal."],
+    [
+      "Rayo Vallecano",
+      4,
+      "#FFFFFF",
+      "#E53027",
+      "A neighbourhood, a sash and a stand missing behind one goal.",
+    ],
     ["Getafe", 4, "#005999", "#FFFFFF", "Will foul you until you agree to a draw."],
     ["Alaves", 4, "#0761AF", "#FFFFFF", "Vitoria's quiet achievers."],
   ]),
   ...league("seg", [
-    ["Deportivo La Coruna", 1, "#0A4DA3", "#FFFFFF", "Champions of Spain in 2000. Galicia has not forgotten."],
+    [
+      "Deportivo La Coruna",
+      1,
+      "#0A4DA3",
+      "#FFFFFF",
+      "Champions of Spain in 2000. Galicia has not forgotten.",
+    ],
     ["Racing Santander", 1, "#1F7A3A", "#FFFFFF", "Green, coastal and loud about it."],
     ["Levante", 1, "#B4053F", "#005CA9", "Valencia's other club, fine with that."],
     ["Granada", 1, "#C31632", "#FFFFFF", "A view of the Alhambra and a wobbly back four."],
@@ -233,13 +339,37 @@ export const CLUBS: Club[] = [
     ["Mirandes", 4, "#E30613", "#000000", "Borrows half of La Liga's reserves every summer."],
   ]),
   ...league("bun", [
-    ["Bayern Munich", 1, "#DC052D", "#FFFFFF", "Wins the league, then holds a crisis meeting anyway."],
-    ["Borussia Dortmund", 1, "#FDE100", "#000000", "A yellow wall and a talent for finishing second."],
-    ["Bayer Leverkusen", 1, "#E32221", "#000000", "A pharmaceutical company's very good football team."],
+    [
+      "Bayern Munich",
+      1,
+      "#DC052D",
+      "#FFFFFF",
+      "Wins the league, then holds a crisis meeting anyway.",
+    ],
+    [
+      "Borussia Dortmund",
+      1,
+      "#FDE100",
+      "#000000",
+      "A yellow wall and a talent for finishing second.",
+    ],
+    [
+      "Bayer Leverkusen",
+      1,
+      "#E32221",
+      "#000000",
+      "A pharmaceutical company's very good football team.",
+    ],
     ["RB Leipzig", 2, "#DD0741", "#001F47", "Efficient, modern and disliked on principle."],
     ["Eintracht Frankfurt", 2, "#E1000F", "#000000", "Chaos in Europe, bedlam in the stands."],
     ["VfB Stuttgart", 2, "#FFFFFF", "#E32219", "Swabian thrift, occasionally brilliant."],
-    ["Borussia Monchengladbach", 3, "#000000", "#18A65A", "Great in the seventies. Hard to spell since."],
+    [
+      "Borussia Monchengladbach",
+      3,
+      "#000000",
+      "#18A65A",
+      "Great in the seventies. Hard to spell since.",
+    ],
     ["SC Freiburg", 3, "#E2001A", "#000000", "Black Forest sensibleness on a budget."],
     ["Werder Bremen", 3, "#1D9053", "#FFFFFF", "Green, northern and fond of a 4-3."],
     ["Union Berlin", 3, "#EB1923", "#FFD700", "Fans built the stadium with their own hands."],
@@ -288,9 +418,21 @@ export const CLUBS: Club[] = [
   ]),
   ...league("ere", [
     ["Ajax", 1, "#D2122E", "#FFFFFF", "Invented modern football and would like credit."],
-    ["PSV Eindhoven", 1, "#ED1C24", "#FFFFFF", "A light-bulb company's lasting contribution to sport."],
+    [
+      "PSV Eindhoven",
+      1,
+      "#ED1C24",
+      "#FFFFFF",
+      "A light-bulb company's lasting contribution to sport.",
+    ],
     ["Feyenoord", 1, "#E2001A", "#000000", "Rotterdam: no words, only deeds, mostly shouting."],
-    ["AZ Alkmaar", 2, "#D71920", "#FFFFFF", "Cheese town. Analytics department bigger than the squad."],
+    [
+      "AZ Alkmaar",
+      2,
+      "#D71920",
+      "#FFFFFF",
+      "Cheese town. Analytics department bigger than the squad.",
+    ],
     ["FC Twente", 2, "#E30613", "#FFFFFF", "Champions in 2010. Nearly bankrupt by 2015."],
     ["FC Utrecht", 2, "#E2001A", "#FFFFFF", "A cathedral city with a proper temper."],
     ["SC Heerenveen", 3, "#0B4DA2", "#FFFFFF", "Friesland. The shirt has lily pads on it."],
@@ -321,7 +463,13 @@ export const CLUBS: Club[] = [
     ["Farense", 4, "#000000", "#FFFFFF", "Algarve sun and gallows humour."],
   ]),
   ...league("spl2", [
-    ["Al-Hilal", 1, "#0055A5", "#FFFFFF", "The biggest club in Asia, and the wage bill to prove it."],
+    [
+      "Al-Hilal",
+      1,
+      "#0055A5",
+      "#FFFFFF",
+      "The biggest club in Asia, and the wage bill to prove it.",
+    ],
     ["Al-Nassr", 1, "#FCD116", "#0033A0", "Yellow, global and extremely well followed online."],
     ["Al-Ittihad", 2, "#FFD700", "#000000", "Jeddah's tigers. The atmosphere is real."],
     ["Al-Ahli", 2, "#00843D", "#FFFFFF", "Green, royal and newly ambitious."],
@@ -332,7 +480,13 @@ export const CLUBS: Club[] = [
     ["LAFC", 1, "#000000", "#C39E6D", "Black and gold and very Los Angeles about it."],
     ["LA Galaxy", 2, "#00245D", "#FFD200", "Invented the superstar retirement tour."],
     ["Seattle Sounders", 2, "#5D9741", "#005595", "Rain, coffee and a proper crowd."],
-    ["New York City FC", 2, "#6CACE4", "#041E42", "Plays on a baseball field. Don't ask about the corners."],
+    [
+      "New York City FC",
+      2,
+      "#6CACE4",
+      "#041E42",
+      "Plays on a baseball field. Don't ask about the corners.",
+    ],
     ["Atlanta United", 3, "#80000A", "#000000", "Seventy thousand people and a golden spike."],
   ]),
   ...league("qsl", [
@@ -344,7 +498,9 @@ export const CLUBS: Club[] = [
 ];
 
 export const CLUB_BY_ID: Record<string, Club> = Object.fromEntries(CLUBS.map((c) => [c.id, c]));
-export const LEAGUE_BY_ID: Record<string, League> = Object.fromEntries(LEAGUES.map((l) => [l.id, l]));
+export const LEAGUE_BY_ID: Record<string, League> = Object.fromEntries(
+  LEAGUES.map((l) => [l.id, l]),
+);
 
 const pairs: [string, string][] = [
   ["Arsenal", "Tottenham Hotspur"],

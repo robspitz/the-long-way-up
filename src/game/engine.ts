@@ -1,0 +1,1629 @@
+import { CLUBS } from "./clubs";
+import {
+  attrDefs,
+  catAvg,
+  clamp,
+  clone,
+  clubInfo,
+  fill,
+  getClub,
+  getLeague,
+  isAbroadNow,
+  isHome,
+  money,
+  myClub,
+  nationOf,
+  overall,
+  overallOf,
+  pick,
+  rint,
+  rivalOf,
+  rnd,
+  roleFor,
+  roundMoney,
+  ROLE_RANK,
+  seasonLabel,
+  settledNow,
+  valueOf,
+  wageFor,
+  type ClubInfo,
+} from "./core";
+import { ATTRS, BACKGROUNDS, CONTINENTAL, MANAGERS, POS_NAME, SURNAMES, TRAITS } from "./data";
+import { ABROAD_EVENTS, EVENTS, MONEY_EVENTS, SPAIN_EVENTS } from "./events";
+import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
+import type {
+  AttrChange,
+  Card,
+  CardDef,
+  CardKind,
+  Cat,
+  Choice,
+  Fx,
+  Game,
+  MeterKey,
+  Offer,
+  OfferKind,
+  PlayerSetup,
+  Rng,
+  Role,
+  SeasonWork,
+  Stance,
+} from "./types";
+
+export const SAVE_KEY = "the-long-way-up:v1";
+const START_YEAR = 2026;
+
+const blankWork = (): SeasonWork => ({
+  goals: 0,
+  assists: 0,
+  cs: 0,
+  rating: 0,
+  missed: 0,
+  cup: 0,
+  grow: [],
+  highlight: null,
+  lowlight: null,
+  injury: null,
+});
+
+const METER_LABEL: Record<MeterKey, string> = {
+  morale: "Morale",
+  fitness: "Fitness",
+  trust: "Manager Trust",
+  fans: "Fan Love",
+  media: "Media",
+};
+const METERS: MeterKey[] = ["morale", "fitness", "trust", "fans", "media"];
+
+/* ---------------------------------------------------------------- creation */
+
+export function newGame(p: PlayerSetup, rng: Rng): Game {
+  const bg = BACKGROUNDS.find((b) => b.id === p.background);
+  const trait = TRAITS.find((t) => t.id === p.trait);
+  if (!bg || !trait) throw new Error("bad setup");
+  const target = rnd(rng, bg.start[0], bg.start[1]);
+  const bgCat: Cat | null =
+    p.background === "Street Footballer"
+      ? "tech"
+      : p.background === "Non-League Kid"
+        ? "phys"
+        : p.background === "Late Developer"
+          ? "ment"
+          : null;
+  let attrs = ATTRS[p.position].map(([name, cat]) => {
+    let v = target + rnd(rng, -4, 4);
+    if (trait.boosts.includes(name)) v += 4;
+    if (bgCat === cat) v += 2;
+    return v;
+  });
+  const shift = target - overallOf(attrs);
+  attrs = attrs.map((v) => clamp(v + shift, 30, 85));
+  let potential = 75 + 12 * Math.pow(rng(), 1.3);
+  if (p.background === "Late Developer") potential += 2;
+  if (p.background === "Street Footballer") potential += 1;
+  if (rng() < 0.04) potential += 4;
+
+  const g: Game = {
+    v: 1,
+    phase: "firstOffers",
+    player: { ...p, name: p.name.trim() || "A. N. Other" },
+    age: 16,
+    year: START_YEAR,
+    seasonNo: 0,
+    attrs,
+    potential,
+    peakOvr: overallOf(attrs),
+    clubId: "",
+    parentClubId: null,
+    parentFans: 40,
+    clubSeasons: 0,
+    prevClubId: null,
+    role: "Bench",
+    wage: 0,
+    contractYears: 0,
+    releaseClause: null,
+    savings: 500,
+    meters: {
+      morale: 65,
+      fitness: p.background === "Non-League Kid" ? 82 : 75,
+      trust: p.background === "Street Footballer" ? 44 : 50,
+      fans: 40,
+      media: (p.background === "Big Academy" ? 28 : 18) + (p.personality === "Showman" ? 8 : 0),
+    },
+    form: 50,
+    lastRating: 0,
+    history: [],
+    trophies: [],
+    caps: 0,
+    intlActive: false,
+    clubMeta: {},
+    settled: {},
+    manager: pick(rng, MANAGERS),
+    prone: 0,
+    maxFans: 40,
+    recentEvents: [],
+    recentMoments: [],
+    news: [],
+    offers: [],
+    training: null,
+    cards: [],
+    cardIndex: 0,
+    cardMode: "season",
+    outcome: null,
+    work: blankWork(),
+    report: null,
+    tournament: null,
+    ending: null,
+  };
+  g.offers = firstOffers(g, rng);
+  return g;
+}
+
+/* ------------------------------------------------------------------ offers */
+
+let offerSeq = 0;
+function contractYearsFor(age: number, rng: Rng): number {
+  if (age <= 21) return rint(rng, 2, 4);
+  if (age < 28) return rint(rng, 2, 4);
+  if (age < 32) return rint(rng, 2, 3);
+  if (age < 35) return rint(rng, 1, 2);
+  return 1;
+}
+
+const REASONS = {
+  academy: [
+    "Elite facilities, a nutritionist, and forty other lads who also play in your position.",
+    "They sign thirty of you a year and keep two. The canteen is excellent.",
+    "A famous name on the tracksuit. Your name on the back of it, eventually, possibly.",
+  ],
+  youthMid: [
+    "A proper club with a path to the first team, provided you don't mind a queue.",
+    "Their academy manager saw you play once, in the rain, and has been going on about it.",
+    "You'd train with the first team and play, now and then, when someone is suspended.",
+  ],
+  youthLow: [
+    "The first team needs bodies. You'd be in the squad by September.",
+    "Men's football, straight away. Nobody will go easy on you. That's rather the point.",
+    "They can't offer much money. They can offer ninety minutes on a Saturday.",
+  ],
+  loan: [
+    "They will actually play you, which would be a novelty.",
+    "Their manager likes to give young players a go - partly on principle, mostly on budget.",
+    "Their first choice has done his knee. Sympathies; also, opportunity.",
+  ],
+  money: [
+    "The football is optional. The money is not.",
+    "They want a name for the poster. You are, apparently, a name.",
+    "A 'project', which is what people call a wage like this.",
+  ],
+  abroad: [
+    "Their sporting director has a spreadsheet with your name highlighted in green.",
+    "They've watched a lot of video of you. An unsettling amount.",
+    "They like a {pos} who plays the way you do, whatever they imagine that is.",
+  ],
+  up: [
+    "Their scout watched you all season and hasn't shut up since.",
+    "They see you as one for the future. The future is mostly bench-shaped.",
+    "A bigger club with bigger expectations and a longer queue for your position.",
+  ],
+  down: [
+    "You'd be the best player they've had since the nineties.",
+    "Football every week, and a chairman who knows your name.",
+    "Guaranteed starter. The word 'talisman' was used, without irony.",
+  ],
+  level: [
+    "They need a {pos}. You are a {pos}. Negotiations were brief.",
+    "Their manager remembers you having a good game against them. You don't, but still.",
+    "Similar level, different motorway.",
+  ],
+  renewal: [
+    "The club would like to keep you. The offer shows exactly how much.",
+    "Familiar faces, same parking space, slightly different numbers.",
+    "They value your experience, which is what people say just before the wage.",
+  ],
+  last: [
+    "They need a body. You are, technically, still a body.",
+    "The manager is a friend of a friend and owes somebody a favour.",
+  ],
+};
+
+function mkOffer(
+  g: Game,
+  clubId: string,
+  kind: OfferKind,
+  rng: Rng,
+  reasonKey?: keyof typeof REASONS,
+): Offer {
+  const ci = clubInfo(g.clubMeta, clubId);
+  const ovr = overall(g);
+  const role = roleFor(ovr - ci.rating + (kind === "loan" ? 1 : 0));
+  let wage = wageFor(ci, role, ovr, g.age, g.meters.media);
+  if (kind === "renewal") wage = roundMoney(Math.max(wage, g.wage * (g.age >= 32 ? 0.7 : 0.95)));
+  if (kind === "loan") wage = g.wage;
+  const years = kind === "loan" ? 1 : contractYearsFor(g.age, rng);
+  const value = valueOf(ovr, g.age, g.lastRating);
+  const big = wage >= 50000 && ROLE_RANK[role] >= 2 && !ci.league.money;
+  const clause = kind !== "loan" && big ? roundMoney(value * 1.6) : null;
+
+  let stance: Stance = "free";
+  let fee: number | null = null;
+  let key: keyof typeof REASONS;
+  if (g.clubId && kind === "transfer") {
+    const cur = myClub(g);
+    if (g.releaseClause !== null && ci.rating >= cur.rating) {
+      stance = "clause";
+      fee = g.releaseClause;
+    } else {
+      fee = roundMoney(value * rnd(rng, 0.8, 1.3));
+      stance =
+        g.contractYears <= 1 ? "open" : ROLE_RANK[g.role] >= 2 && rng() < 0.45 ? "blocked" : "open";
+    }
+  }
+  if (reasonKey) key = reasonKey;
+  else if (kind === "renewal") key = "renewal";
+  else if (kind === "loan") key = "loan";
+  else if (ci.league.money) key = "money";
+  else if (!isHome(g, ci.league.country) && rng() < 0.6) key = "abroad";
+  else if (g.clubId) {
+    const d = ci.rating - myClub(g).rating;
+    key = d >= 3 ? "up" : d <= -3 ? "down" : "level";
+  } else key = "level";
+  const reason = fill(pick(rng, REASONS[key]), { pos: POS_NAME[g.player.position] }, rng);
+  offerSeq += 1;
+  return {
+    id: `o${g.seasonNo}-${offerSeq}-${clubId}`,
+    clubId,
+    kind,
+    role,
+    wage,
+    years,
+    reason,
+    stance,
+    clause,
+    fee,
+  };
+}
+
+function weightedPick<T>(rng: Rng, items: T[], w: (t: T) => number): T | null {
+  const ws = items.map(w);
+  const total = ws.reduce((a, b) => a + b, 0);
+  if (total <= 0) return null;
+  let r = rng() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= ws[i] ?? 0;
+    if (r <= 0) return items[i] ?? null;
+  }
+  return items[items.length - 1] ?? null;
+}
+
+function firstOffers(g: Game, rng: Rng): Offer[] {
+  const ovr = overall(g);
+  const all = CLUBS.map((c) => clubInfo(g.clubMeta, c.id)).filter((ci) => !ci.league.money);
+  const used = new Set<string>();
+  const out: Offer[] = [];
+  const add = (filter: (ci: ClubInfo) => boolean, key: keyof typeof REASONS, homeOnly: boolean) => {
+    let pool = all.filter((ci) => filter(ci) && !used.has(ci.club.id));
+    const home = pool.filter((ci) => isHome(g, ci.league.country));
+    if (homeOnly && home.length) pool = home;
+    const ci = weightedPick(rng, pool, (c) => (isHome(g, c.league.country) ? 3 : 1));
+    if (!ci) return;
+    used.add(ci.club.id);
+    out.push(mkOffer(g, ci.club.id, "free", rng, key));
+  };
+  const bgA = g.player.background;
+  if (bgA === "Big Academy" || (bgA === "Street Footballer" && rng() < 0.5) || rng() < 0.2)
+    add((ci) => ci.league.base >= 76 && ci.tier <= 2, "academy", false);
+  add((ci) => ci.rating >= ovr + 3 && ci.rating <= ovr + 11, "youthMid", true);
+  add((ci) => ci.rating >= ovr - 3.5 && ci.rating <= ovr + 2, "youthLow", true);
+  add((ci) => ci.rating <= ovr - 4, "youthLow", true);
+  add(
+    (ci) => !isHome(g, ci.league.country) && ci.rating >= ovr && ci.rating <= ovr + 14,
+    "abroad",
+    false,
+  );
+  if (out.length < 3) add((ci) => ci.rating <= ovr + 4, "youthLow", false);
+  if (out.length < 3) add((ci) => ci.rating <= ovr + 8, "youthLow", false);
+  return out;
+}
+
+function generateOffers(g: Game, rng: Rng): Offer[] {
+  const ovr = overall(g);
+  const expired = g.contractYears <= 0;
+  const cur = myClub(g);
+  const out: Offer[] = [];
+  const ageP = g.age <= 33 ? 1 : Math.max(0, 1 - (g.age - 33) * 0.1);
+  const p =
+    ageP *
+    (g.meters.fitness < 30 ? 0.6 : 1) *
+    (g.work.injury && g.work.missed > 0.4 && g.age >= 33 ? 0.5 : 1);
+
+  if (expired && p > 0) {
+    const role = roleFor(ovr - cur.rating);
+    if (
+      (role !== "Bench" || g.meters.trust >= 60 || g.meters.fans >= 75) &&
+      rng() < Math.min(1, p + 0.15)
+    )
+      out.push(mkOffer(g, g.clubId, "renewal", rng));
+  }
+
+  let n = expired
+    ? 2 + (rng() < 0.5 ? 1 : 0)
+    : 1 +
+      (g.lastRating >= 7 ? 1 : 0) +
+      (g.age <= 23 ? 1 : 0) +
+      (rng() < 0.5 ? 1 : 0) +
+      (g.meters.media > 70 ? 1 : 0) -
+      (g.lastRating > 0 && g.lastRating < 6.4 ? 1 : 0);
+  n = clamp(n, 0, 4);
+  if (g.age >= 36) n = Math.min(n, 2);
+
+  const pool = CLUBS.filter((c) => c.id !== g.clubId && c.id !== g.parentClubId)
+    .map((c) => clubInfo(g.clubMeta, c.id))
+    .filter((ci) => {
+      const diff = ovr - ci.rating;
+      if (ci.league.money) return g.age >= 30 && g.peakOvr >= ci.league.fame && diff >= -6;
+      const lower = g.age <= 20 ? -13 : -8;
+      const upper = g.age >= 30 || expired ? 18 : 7;
+      return diff >= lower && diff <= upper;
+    });
+  const weight = (ci: ClubInfo) => {
+    const diff = ovr - ci.rating;
+    let w = Math.exp(-Math.abs(diff + 1) / 5);
+    if (isHome(g, ci.league.country)) w *= 1.8;
+    if (ci.league.country === cur.league.country) w *= 1.4;
+    if (ci.league.money) w *= 2.5;
+    if (ci.rating > cur.rating && g.lastRating > 0)
+      w *= clamp(1 + (g.lastRating - 6.8) * 1.5, 0.3, 2.5);
+    return w;
+  };
+  let rest = pool;
+  for (let i = 0; i < n; i++) {
+    const ci = weightedPick(rng, rest, weight);
+    if (!ci) break;
+    rest = rest.filter((x) => x.club.id !== ci.club.id);
+    if (rng() < p) out.push(mkOffer(g, ci.club.id, expired ? "free" : "transfer", rng));
+  }
+
+  if (!expired && g.age <= 23 && ROLE_RANK[g.role] <= 1) {
+    const loanPool = rest.filter(
+      (ci) =>
+        ci.rating < cur.rating - 2 &&
+        ci.rating >= ovr - 5 &&
+        ci.rating <= ovr + 3 &&
+        !ci.league.money,
+    );
+    const count = rng() < 0.5 ? 2 : 1;
+    let lp = loanPool;
+    for (let i = 0; i < count; i++) {
+      const ci = weightedPick(rng, lp, (c) => (isHome(g, c.league.country) ? 2 : 1));
+      if (!ci) break;
+      lp = lp.filter((x) => x.club.id !== ci.club.id);
+      out.push(mkOffer(g, ci.club.id, "loan", rng));
+    }
+  }
+
+  if (expired && out.length === 0 && g.age < 34) {
+    const lowest = [
+      ...CLUBS.filter((c) => c.id !== g.clubId).map((c) => clubInfo(g.clubMeta, c.id)),
+    ]
+      .filter((ci) => !ci.league.money && ovr - ci.rating >= -8)
+      .sort((a, b) => a.rating - b.rating);
+    const pickFrom = lowest.slice(0, 6);
+    const ci = pickFrom.length ? pick(rng, pickFrom) : null;
+    if (ci) out.push(mkOffer(g, ci.club.id, "free", rng, "last"));
+  }
+  return out.slice(0, 5);
+}
+
+function arriveAt(g: Game, clubId: string, rng: Rng) {
+  const ci = clubInfo(g.clubMeta, clubId);
+  const c = ci.league.country;
+  if (!isHome(g, c) && g.settled[c] === undefined) {
+    const nat = nationOf(g);
+    g.settled[c] = nat.friendly.includes(c) ? 65 : c === "ESP" ? 45 : 30;
+    g.news.push(
+      c === "ESP"
+        ? `You have moved to Spain. The sun is out, lunch is at three and nobody is in a hurry.`
+        : `You have moved to ${ci.league.countryName}. New country, new language, new and baffling breakfast.`,
+    );
+  }
+  g.manager = pick(rng, MANAGERS);
+}
+
+export function acceptOffer(g0: Game, offerId: string, rng: Rng, request = false): Game {
+  const g = clone(g0);
+  const o = g.offers.find((x) => x.id === offerId);
+  if (!o) return g;
+  const first = g.clubId === "";
+  if (o.kind === "renewal") {
+    g.wage = o.wage;
+    g.contractYears = o.years;
+    g.releaseClause = o.clause;
+    g.meters.fans = clamp(g.meters.fans + 5, 0, 100);
+    g.meters.morale = clamp(g.meters.morale + 5, 0, 100);
+    g.news = [
+      `New deal signed at ${getClub(g.clubId).name}: ${o.years} year${o.years > 1 ? "s" : ""}. The pen was a nice one.`,
+    ];
+  } else if (o.kind === "loan") {
+    g.news = [];
+    g.parentClubId = g.clubId;
+    g.parentFans = g.meters.fans;
+    g.clubId = o.clubId;
+    g.role = o.role;
+    g.clubSeasons = 0;
+    g.meters.trust = 55;
+    g.meters.fans = 40;
+    arriveAt(g, o.clubId, rng);
+    g.news.push(
+      `Loan agreed: a season at ${getClub(o.clubId).name}. Your locker has been given to someone else 'temporarily'.`,
+    );
+  } else {
+    g.news = [];
+    if (!first) g.prevClubId = g.clubId;
+    g.parentClubId = null;
+    g.clubId = o.clubId;
+    g.role = o.role;
+    g.wage = o.wage;
+    g.contractYears = o.years;
+    g.releaseClause = o.clause;
+    g.clubSeasons = 0;
+    g.meters.trust = 55;
+    g.meters.fans = clamp(32 + g.meters.media / 8, 0, 100);
+    g.meters.morale = clamp(g.meters.morale + 8, 0, 100);
+    if (o.kind === "free" && !first) g.savings += o.wage * 8;
+    if (request && o.stance === "blocked") {
+      g.meters.media = clamp(g.meters.media - 10, 0, 100);
+      g.meters.fans = clamp(g.meters.fans - 6, 0, 100);
+    }
+    arriveAt(g, o.clubId, rng);
+    g.news.push(
+      first
+        ? `You have signed for ${getClub(o.clubId).name}. Your mum has bought four copies of the local paper.`
+        : `Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}. You held the shirt up and squinted, as is tradition.`,
+    );
+  }
+  g.offers = [];
+  g.phase = first ? "hub" : "training";
+  return g;
+}
+
+export function openWindow(g0: Game): Game {
+  const g = clone(g0);
+  g.phase = g.seasonNo === 0 ? "training" : "window";
+  return g;
+}
+
+export function stay(g0: Game): Game {
+  const g = clone(g0);
+  if (g.contractYears <= 0) return g;
+  g.offers = [];
+  g.phase = "training";
+  return g;
+}
+
+/* ------------------------------------------------------------------- cards */
+
+function starPhrase(g: Game): string {
+  const p = g.player.position;
+  if (p === "GK") return "pull off the save of the season at the death";
+  if (p === "CB" || p === "FB") return "head in the winner from a corner";
+  if (p === "DM" || p === "CM") return "arrive late in the box and score the winner";
+  return "score the winner";
+}
+
+function ctxFor(g: Game, rng: Rng): Record<string, string> {
+  const ci = myClub(g);
+  return {
+    club: ci.club.name,
+    rival: rivalOf(g, g.clubId).name,
+    mgr: g.manager,
+    mate: pick(rng, SURNAMES),
+    old: g.prevClubId ? getClub(g.prevClubId).name : "your old club",
+    parent: g.parentClubId ? getClub(g.parentClubId).name : ci.club.name,
+    nation: g.player.nation,
+    pos: POS_NAME[g.player.position],
+    first: g.player.name.split(" ")[0] ?? g.player.name,
+    country: ci.league.countryName,
+    star: starPhrase(g),
+    pendeed:
+      g.player.position === "GK"
+        ? "a full-stretch save, strong wrist"
+        : "bottom corner, keeper nowhere",
+    tournament: g.tournament?.name ?? "tournament",
+    cost: money(g.wage),
+  };
+}
+
+const wageBasis = (g: Game) => Math.max(g.wage, 400);
+
+function buildCard(
+  def: CardDef,
+  g: Game,
+  kind: CardKind,
+  stage: string,
+  rng: Rng,
+  level: number,
+): Card {
+  const ctx = ctxFor(g, rng);
+  const gates: string[] = [g.player.trait, g.player.personality];
+  let defs = def.choices.filter((c) => !c.only || c.only.some((o) => gates.includes(o)));
+  const affordable = defs.filter(
+    (c) =>
+      !(
+        c.win[1].moneyW !== undefined &&
+        c.win[1].moneyW < 0 &&
+        -c.win[1].moneyW * wageBasis(g) > g.savings
+      ),
+  );
+  if (affordable.length >= 2) defs = affordable;
+  if (defs.length > 3) {
+    const gated = defs.filter((c) => c.only);
+    const open = defs.filter((c) => !c.only);
+    defs = [...open.slice(0, Math.max(2, 3 - gated.length)), ...gated].slice(0, 3);
+  }
+  const choices: Choice[] = defs.map((c) => {
+    const mw = c.win[1].moneyW;
+    const cctx = {
+      ...ctx,
+      cost: mw !== undefined ? money(roundMoney(Math.abs(mw) * wageBasis(g))) : (ctx["cost"] ?? ""),
+    };
+    let p: number | null = null;
+    if (c.check && c.lose) {
+      let bonus = 0;
+      for (const gate of gates) bonus += c.check.bonus?.[gate as keyof typeof c.check.bonus] ?? 0;
+      const skill = catAvg(g, c.check.cat);
+      p = clamp(
+        0.5 + (skill - level + (c.check.diff ?? 0)) / 45 + bonus / 100 + (g.form - 50) / 300,
+        0.15,
+        0.92,
+      );
+    }
+    const tag = c.only ? (c.only.find((o) => gates.includes(o)) ?? null) : null;
+    return {
+      label: fill(c.label, cctx, rng),
+      tag,
+      p,
+      win: { text: fill(c.win[0], cctx, rng), fx: c.win[1] },
+      lose: c.lose && p !== null ? { text: fill(c.lose[0], cctx, rng), fx: c.lose[1] } : null,
+    };
+  });
+  return { id: def.id, kind, stage, title: def.title, body: fill(def.body, ctx, rng), choices };
+}
+
+function drawDefs(
+  pool: CardDef[],
+  g: Game,
+  recent: string[],
+  n: number,
+  rng: Rng,
+  taken: Set<string>,
+): CardDef[] {
+  const ok = pool.filter(
+    (d) =>
+      !taken.has(d.id) && (!d.pos || d.pos.includes(g.player.position)) && (!d.when || d.when(g)),
+  );
+  let fresh = ok.filter((d) => !recent.includes(d.id));
+  if (fresh.length < n) fresh = ok;
+  const out: CardDef[] = [];
+  let rest = fresh;
+  while (out.length < n && rest.length) {
+    const d = pick(rng, rest);
+    out.push(d);
+    taken.add(d.id);
+    rest = rest.filter((x) => x.id !== d.id);
+  }
+  return out;
+}
+
+function injuryCard(g: Game, rng: Rng): Card {
+  const serious = rng() < 0.15;
+  const inj = pick(
+    rng,
+    INJURIES.filter((i) => i.serious === serious),
+  );
+  g.work.injury = inj.name;
+  const p = clamp(
+    0.55 + (g.meters.fitness > 70 ? 0.1 : 0) - g.prone * 0.08 - (serious ? 0.2 : 0),
+    0.15,
+    0.75,
+  );
+  const choices: Choice[] = [
+    {
+      label: "Rush back. The team needs you.",
+      tag: null,
+      p,
+      win: {
+        text: `You are back weeks ahead of schedule, heavily strapped and privately terrified. It holds. ${g.manager} calls you 'a quick healer', as if it were a personality trait.`,
+        fx: { missed: inj.missed * 0.5, trust: 6, fitness: -6, prone: 1 },
+      },
+      lose: {
+        text: "You come back early and it goes again in your second game, in exactly the same place, with exactly the same noise. The physio does not say 'I told you so'. He doesn't need to.",
+        fx: {
+          missed: Math.min(0.85, inj.missed * 1.4),
+          fitness: -16,
+          prone: 2,
+          morale: -8,
+          trust: -2,
+        },
+      },
+    },
+    {
+      label: "Recover properly. However long it takes.",
+      tag: null,
+      p: null,
+      win: {
+        text: "Weeks of swimming pools, resistance bands and daytime television. You come back when you're ready, and not a day before. Dull. Correct.",
+        fx: { missed: inj.missed, fitness: -3, trust: -3, morale: -3 },
+      },
+      lose: null,
+    },
+  ];
+  if (g.wage >= 1500 && g.savings >= wageBasis(g) * 8) {
+    choices.push({
+      label: `See the specialist in ${pick(rng, ["Barcelona", "Munich", "Colorado"])}, at your own expense (${money(roundMoney(wageBasis(g) * 8))}).`,
+      tag: null,
+      p: null,
+      win: {
+        text: "A very calm surgeon with a very expensive watch. You're back sooner than expected and moving better than before. Worth every penny, of which there were many.",
+        fx: { moneyW: -8, missed: inj.missed * 0.7, fitness: 3 },
+      },
+      lose: null,
+    });
+  }
+  return {
+    id: "injury",
+    kind: "injury",
+    stage: "Treatment Room",
+    title: "The Treatment Room",
+    body: `You go down in ${pick(rng, ["training", "the warm-up, of all things", "the 70th minute of a game that was already won", "a challenge you didn't see coming"])} and you know before the physio gets there. The scan says ${inj.name}: ${inj.weeks}.`,
+    choices,
+  };
+}
+
+const TRAIN_FX: Record<string, Fx> = {
+  tech: {},
+  phys: { fitness: 8 },
+  ment: { trust: 5 },
+  rest: { fitness: 18, morale: 5 },
+  fun: { morale: 14, fitness: -10, media: 4 },
+};
+
+export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
+  const g = clone(g0);
+  g.training = id;
+  applyFx(g, TRAIN_FX[id] ?? {}, rng);
+  g.work = blankWork();
+  g.form = clamp(
+    40 + g.meters.morale * 0.2 - (settledNow(g) < 60 ? (60 - settledNow(g)) / 4 : 0),
+    20,
+    80,
+  );
+  g.report = null;
+
+  const ci = myClub(g);
+  const level = ci.league.base;
+  const taken = new Set<string>();
+  const evs: CardDef[] = [];
+  if (isAbroadNow(g) && settledNow(g) < 80) {
+    const spain =
+      ci.league.country === "ESP" ? drawDefs(SPAIN_EVENTS, g, g.recentEvents, 1, rng, taken) : [];
+    if (spain.length && rng() < 0.7) evs.push(...spain);
+    else evs.push(...drawDefs(ABROAD_EVENTS, g, g.recentEvents, 1, rng, taken));
+    if (settledNow(g) < 50 && rng() < 0.5)
+      evs.push(...drawDefs(ABROAD_EVENTS, g, g.recentEvents, 1, rng, taken));
+  } else if (ci.league.country === "ESP" && isAbroadNow(g) && rng() < 0.35) {
+    evs.push(...drawDefs(SPAIN_EVENTS, g, g.recentEvents, 1, rng, taken));
+  }
+  if (ci.league.money && evs.length < 2 && rng() < 0.6)
+    evs.push(...drawDefs(MONEY_EVENTS, g, g.recentEvents, 1, rng, taken));
+  evs.push(...drawDefs(EVENTS, g, g.recentEvents, 2 - Math.min(2, evs.length), rng, taken));
+
+  const forced: CardDef[] = [];
+  const need = (id2: string) => {
+    const d = MOMENTS.find((m) => m.id === id2);
+    if (d && (!d.when || d.when(g)) && !g.recentMoments.slice(-3).includes(id2)) {
+      forced.push(d);
+      taken.add(id2);
+    }
+  };
+  if (g.clubSeasons === 0) need("debut");
+  if (g.contractYears === 1 && !g.parentClubId) need("contract_year");
+  const moms = [
+    ...forced,
+    ...drawDefs(MOMENTS, g, g.recentMoments, 3 - forced.length, rng, taken),
+  ].slice(0, 3);
+
+  const cards: Card[] = [];
+  evs.slice(0, 2).forEach((d, i) => {
+    if (d.id === "new_manager")
+      g.manager = pick(
+        rng,
+        MANAGERS.filter((m) => m !== g.manager),
+      );
+    cards.push(buildCard(d, g, "event", `Summer · ${i + 1} of 2`, rng, level));
+  });
+  const injChance =
+    0.07 + Math.max(0, g.age - 29) * 0.012 + (g.meters.fitness < 45 ? 0.08 : 0) + g.prone * 0.03;
+  const injAt = rng() < injChance ? rint(rng, 1, 2) : -1;
+  moms.forEach((d, i) => {
+    cards.push(buildCard(d, g, "moment", `Match Moment · ${i + 1} of 3`, rng, level));
+    if (i + 1 === injAt) cards.push(injuryCard(g, rng));
+  });
+
+  g.recentEvents = [...g.recentEvents, ...evs.map((d) => d.id)].slice(-14);
+  g.recentMoments = [...g.recentMoments, ...moms.map((d) => d.id)].slice(-7);
+  g.cards = cards;
+  g.cardIndex = 0;
+  g.cardMode = "season";
+  g.outcome = null;
+  g.phase = "cards";
+  return g;
+}
+
+function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; good: boolean }[] {
+  const d: { label: string; amount: string; good: boolean }[] = [];
+  const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+  for (const k of METERS) {
+    const v = fx[k];
+    if (v) {
+      g.meters[k] = clamp(g.meters[k] + v, 0, 100);
+      d.push({ label: METER_LABEL[k], amount: sign(v), good: v > 0 });
+    }
+  }
+  g.maxFans = Math.max(g.maxFans, g.meters.fans);
+  if (fx.form) {
+    g.form = clamp(g.form + fx.form, 0, 100);
+    d.push({ label: "Form", amount: sign(fx.form), good: fx.form > 0 });
+  }
+  if (fx.moneyW) {
+    const amt = roundMoney(fx.moneyW * wageBasis(g));
+    g.savings = Math.max(0, g.savings + amt);
+    d.push({ label: "Savings", amount: (amt > 0 ? "+" : "") + money(amt), good: amt > 0 });
+  }
+  if (fx.star) {
+    const pos = g.player.position;
+    if (pos === "GK") {
+      g.work.cs += fx.star;
+      d.push({ label: "Clean sheets", amount: sign(fx.star), good: true });
+    } else {
+      g.work.goals += fx.star;
+      d.push({ label: "Goals", amount: sign(fx.star), good: true });
+    }
+    g.work.rating += 0.06;
+  }
+  if (fx.assists) {
+    g.work.assists += fx.assists;
+    d.push({ label: "Assists", amount: sign(fx.assists), good: true });
+  }
+  if (fx.rating) g.work.rating += fx.rating;
+  if (fx.grow) {
+    g.work.grow.push({ cat: fx.grow, reason: "big moments" });
+    d.push({
+      label: fx.grow === "phys" ? "Physical" : fx.grow === "tech" ? "Technical" : "Mental",
+      amount: "growth",
+      good: true,
+    });
+  }
+  if (fx.settle) {
+    const c = myClub(g).league.country;
+    g.settled[c] = clamp((g.settled[c] ?? 30) + fx.settle, 0, 100);
+    d.push({ label: "Settled in", amount: sign(fx.settle), good: fx.settle > 0 });
+  }
+  if (fx.cup) g.work.cup += fx.cup;
+  if (fx.missed) {
+    g.work.missed = Math.min(0.9, g.work.missed + fx.missed);
+    d.push({
+      label: "Games missed",
+      amount: `~${Math.max(1, Math.round(fx.missed * 42))}`,
+      good: false,
+    });
+  }
+  if (fx.prone) g.prone += fx.prone;
+  if (fx.won && g.tournament) g.tournament.won += fx.won;
+  void rng;
+  return d;
+}
+
+export function currentCard(g: Game): Card | null {
+  return g.cards[g.cardIndex] ?? null;
+}
+
+export function choose(g0: Game, idx: number, rng: Rng): Game {
+  const g = clone(g0);
+  const card = currentCard(g);
+  const ch = card?.choices[idx];
+  if (!card || !ch || g.outcome) return g;
+  const success = ch.p === null || !ch.lose ? null : rng() < ch.p;
+  const out = success === false && ch.lose ? ch.lose : ch.win;
+  const deltas = applyFx(g, out.fx, rng);
+  if (card.kind === "moment") {
+    if (success === true && (out.fx.star || (out.fx.form ?? 0) >= 10))
+      g.work.highlight = card.title;
+    if (success === false && (out.fx.form ?? 0) <= -8) g.work.lowlight = card.title;
+  }
+  g.outcome = { success, text: out.text, deltas };
+  return g;
+}
+
+export function next(g0: Game, rng: Rng): Game {
+  const g = clone(g0);
+  g.outcome = null;
+  if (g.cardIndex + 1 < g.cards.length) {
+    g.cardIndex += 1;
+    return g;
+  }
+  if (g.cardMode === "tournament") finishTournament(g, rng);
+  else simulateSeason(g, rng);
+  return g;
+}
+
+/* ------------------------------------------------------------------ season */
+
+const ROLE_SHARE: Record<Role, number> = { Star: 0.93, Starter: 0.82, Rotation: 0.48, Bench: 0.16 };
+const GOAL_RATE: Record<string, number> = {
+  ST: 0.42,
+  W: 0.24,
+  AM: 0.22,
+  CM: 0.1,
+  DM: 0.04,
+  FB: 0.04,
+  CB: 0.05,
+  GK: 0,
+};
+const ASSIST_RATE: Record<string, number> = {
+  ST: 0.13,
+  W: 0.25,
+  AM: 0.3,
+  CM: 0.18,
+  DM: 0.07,
+  FB: 0.13,
+  CB: 0.02,
+  GK: 0.005,
+};
+
+const inLeague = (name: string) =>
+  /^(League|La Liga|Ligue|Serie|MLS|Segunda)/.test(name) ? name : `the ${name}`;
+const ordinal = (n: number) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] ?? s[v] ?? "th");
+};
+
+function develop(g: Game, share: number, ci: ClubInfo, rng: Rng): AttrChange[] {
+  const defs = attrDefs(g.player.position);
+  const before = [...g.attrs];
+  const ovr = overall(g);
+  const a = g.age - (g.player.background === "Late Developer" ? 2 : 0);
+  const base = a < 28 ? Math.min(4.6, 4.6 * Math.pow((28 - a) / 12, 1.15)) : 0;
+  const minutesF =
+    0.3 +
+    share +
+    (ci.rating >= ovr + 8 ? 0.12 : 0) +
+    (g.player.background === "Non-League Kid" && share > 0.5 ? 0.05 : 0);
+  const gap = ovr - ci.league.base;
+  const levelF = gap > 12 ? 0.45 : gap > 8 ? 0.65 : gap > 5 ? 0.85 : 1;
+  const potF = clamp((g.potential - ovr) / 9, 0.08, 1.15);
+  const G = base * minutesF * levelF * potF;
+  const fit = g.meters.fitness;
+  const D = (a >= 29 ? Math.min(3.4, 0.4 * (a - 28)) : 0) * (fit < 40 ? 1.5 : fit > 75 ? 0.75 : 1);
+  const over = ovr >= g.potential ? 0.4 : 1;
+  const ageT = g.age < 24 ? 1 : g.age < 30 ? 0.6 : 0.35;
+  const comp = defs.map(() => ({ grow: 0, train: 0, mom: 0, dec: 0 }));
+  defs.forEach(([, cat], i) => {
+    const c = comp[i];
+    if (!c) return;
+    c.grow = G * rnd(rng, 0.7, 1.3);
+    c.dec = -D * (cat === "phys" ? 1.5 : cat === "tech" ? 0.9 : 0.4) * rnd(rng, 0.7, 1.3);
+    if (g.training === cat) c.train = 1.3 * ageT * over;
+  });
+  for (const gr of g.work.grow) {
+    const idxs = defs.map((d, i) => (d[1] === gr.cat ? i : -1)).filter((i) => i >= 0);
+    if (!idxs.length) continue;
+    const c = comp[pick(rng, idxs)];
+    if (c) c.mom += 0.5 * over;
+  }
+  g.attrs = g.attrs.map((v, i) => {
+    const c = comp[i];
+    return c ? clamp(v + c.grow + c.train + c.mom + c.dec, 25, 99) : v;
+  });
+  const changes: AttrChange[] = [];
+  defs.forEach(([name], i) => {
+    const from = Math.round(before[i] ?? 0);
+    const to = Math.round(g.attrs[i] ?? 0);
+    const c = comp[i];
+    if (from === to || !c) return;
+    const parts: [number, string][] = [
+      [
+        c.grow,
+        share >= 0.6
+          ? "regular first-team football"
+          : share >= 0.3
+            ? "minutes here and there"
+            : "training-ground work, mostly",
+      ],
+      [c.train, "summer training focus"],
+      [c.mom, "big-match moments"],
+      [
+        Math.abs(c.dec),
+        fit < 40 ? "age, hurried along by neglected fitness" : "age, which remains undefeated",
+      ],
+    ];
+    const up = to > from;
+    const cand = up ? parts.slice(0, 3) : parts.slice(3);
+    cand.sort((x, y) => y[0] - x[0]);
+    changes.push({ name, from, to, reason: cand[0]?.[1] ?? "" });
+  });
+  return changes;
+}
+
+function simulateSeason(g: Game, rng: Rng) {
+  const ci = myClub(g);
+  const L = ci.league;
+  const pos = g.player.position;
+  const w = g.work;
+  const ovr0 = overall(g);
+  const roleFrom = g.role;
+  const season = seasonLabel(g.year);
+  const valueFrom = valueOf(ovr0, g.age, g.lastRating);
+  const wageFrom = g.wage;
+  const savingsFrom = g.savings;
+
+  let share =
+    ROLE_SHARE[g.role] * (0.82 + (g.meters.trust / 100) * 0.3) * (0.9 + g.meters.fitness / 1000);
+  share = Math.min(0.97, share) * (1 - Math.min(0.9, w.missed));
+  const games = L.games + rint(rng, 3, 7) + Math.min(4, w.cup * 2);
+  const apps = Math.max(share > 0.05 ? 1 : 0, Math.round(games * share));
+  const lvlEdge = ovr0 - L.base;
+  const rating =
+    apps === 0
+      ? 0
+      : Math.round(
+          clamp(
+            6.7 + lvlEdge / 14 + (g.form - 50) / 70 + w.rating + rnd(rng, -0.15, 0.15),
+            5.6,
+            8.9,
+          ) * 100,
+        ) / 100;
+  const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
+  const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
+  const goals = Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.goals;
+  const assists =
+    Math.round(apps * (ASSIST_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.assists;
+  const keepsSheets = pos === "GK" || pos === "CB" || pos === "FB";
+  const cs = keepsSheets
+    ? Math.min(
+        apps,
+        Math.round(
+          apps *
+            clamp(0.2 + (4 - ci.tier) * 0.05 + lvlEdge / 100, 0.08, 0.55) *
+            rnd(rng, 0.85, 1.15),
+        ) + w.cs,
+      )
+    : null;
+
+  // League finish
+  const n = L.size;
+  const band = [
+    [0.0, 0.32],
+    [0.15, 0.55],
+    [0.35, 0.8],
+    [0.6, 1],
+  ][ci.tier - 1] ?? [0.3, 0.8];
+  let place = Math.ceil(rnd(rng, band[0] ?? 0, band[1] ?? 1) * n);
+  place = clamp(place - Math.round(clamp((rating - 6.9) * 2 * share, -2, 2)), 1, n);
+  const finishNotes: string[] = [];
+  const trophies: string[] = [];
+  const medal = apps >= 5;
+  let finish = `${ordinal(place)} in ${inLeague(L.name)}`;
+  let leagueMove: "up" | "down" | null = null;
+  const autoUp = L.id === "nl" ? 1 : 2;
+  const downN = L.id === "l2" ? 2 : 3;
+  if (place === 1) {
+    finish = `Champions of ${inLeague(L.name)}`;
+    if (medal) trophies.push(`${L.name} title`);
+  }
+  if (L.up) {
+    if (place <= autoUp) leagueMove = "up";
+    else if (place <= autoUp + 4 && rng() < 0.25) {
+      leagueMove = "up";
+      finishNotes.push(
+        "Promoted through the play-offs, at Wembley or its local equivalent, by the skin of everyone's teeth.",
+      );
+    }
+    if (leagueMove === "up" && place <= autoUp)
+      finishNotes.push(
+        `Promoted to ${inLeague(getLeague(L.up).name)}. The open-top bus has been booked, and it's raining.`,
+      );
+  }
+  if (L.down && place > n - downN) {
+    leagueMove = "down";
+    finishNotes.push(
+      `Relegated to ${inLeague(getLeague(L.down).name)}. The chairman's statement uses the word 'rebuild' four times.`,
+    );
+  } else if (!L.down && place === n) {
+    finishNotes.push(
+      "Bottom of the table, and spared only by a relegation play-off nobody enjoyed.",
+    );
+  }
+  const lowCup = L.cup === "EFL Trophy" || L.cup === "FA Trophy";
+  const cupP = Math.min(
+    0.5,
+    ([0.07, 0.03, 0.01, 0.004][ci.tier - 1] ?? 0.01) * (lowCup ? 2.2 : L.base >= 76 ? 1 : 1.3) +
+      w.cup * 0.06,
+  );
+  if (rng() < cupP) {
+    if (medal) trophies.push(L.cup);
+    finishNotes.push(
+      `${ci.club.name} won the ${L.cup}.${medal ? "" : " You didn't play enough to get a medal, but you were in the photo."}`,
+    );
+  }
+  if (
+    L.base >= 76 &&
+    !L.money &&
+    rng() < (ci.tier === 1 ? 0.035 + w.cup * 0.015 : ci.tier === 2 ? 0.008 : 0)
+  ) {
+    if (medal) trophies.push("Champions League");
+    finishNotes.push(`${ci.club.name} won the Champions League. This is not a typo.`);
+  }
+  for (const t of trophies) g.trophies.push({ year: g.year + 1, name: t });
+  if (leagueMove === "up" && L.up) g.clubMeta[g.clubId] = { league: L.up, tier: 4 };
+  if (leagueMove === "down" && L.down)
+    g.clubMeta[g.clubId] = { league: L.down, tier: Math.max(1, ci.tier - 2) };
+
+  // Development
+  const attrChanges = develop(g, share, ci, rng);
+  const ovr1 = overall(g);
+  g.peakOvr = Math.max(g.peakOvr, ovr1);
+
+  // Meters drift
+  g.meters.fitness = clamp(g.meters.fitness - (3 + Math.max(0, g.age - 28) + share * 3), 0, 100);
+  if (rating > 0) g.meters.trust = clamp(g.meters.trust + (rating - 6.8) * 12, 0, 100);
+  if (rating > 0)
+    g.meters.fans = clamp(
+      g.meters.fans + (rating - 6.8) * 10 + trophies.length * 6 + (leagueMove === "up" ? 6 : 0),
+      0,
+      100,
+    );
+  g.meters.media = clamp(
+    g.meters.media + (rating - 6.8) * 6 + (L.base - 62) / 6 + trophies.length * 4,
+    0,
+    100,
+  );
+  g.meters.morale = clamp(
+    g.meters.morale +
+      (55 - g.meters.morale) * 0.3 +
+      (share < 0.3 ? -8 : 3) +
+      (leagueMove === "up" ? 8 : leagueMove === "down" ? -8 : 0),
+    0,
+    100,
+  );
+  g.maxFans = Math.max(g.maxFans, g.meters.fans);
+  const c = L.country;
+  if (!isHome(g, c)) g.settled[c] = clamp((g.settled[c] ?? 30) + 10, 0, 100);
+
+  // Role and wage
+  let wageNote: string | null = null;
+  const after = myClub(g);
+  let roleTo = g.role;
+  if (!g.parentClubId) {
+    roleTo = roleFor(
+      ovr1 - after.rating + (g.meters.trust - 50) / 10 + (rating > 0 ? (rating - 6.8) * 3 : -2),
+    );
+    if (leagueMove === "up") {
+      g.wage = roundMoney(g.wage * 1.4);
+      wageNote = "Promotion clause triggered. Your agent has sent a thumbs-up emoji.";
+    } else if (leagueMove === "down") {
+      g.wage = roundMoney(g.wage * 0.75);
+      wageNote = "Relegation clause triggered, which your agent once described as 'standard'.";
+    }
+    if (ROLE_RANK[roleTo] > ROLE_RANK[roleFrom]) {
+      const better = wageFor(after, roleTo, ovr1, g.age + 1, g.meters.media);
+      if (better > g.wage * 1.1) {
+        g.wage = better;
+        wageNote = "The club, sensing your agent circling, has improved your terms.";
+      }
+    }
+    g.role = roleTo;
+  }
+  g.savings += Math.round(wageFrom * 52 * 0.45);
+
+  // International
+  const nat = nationOf(g);
+  let intlText: string;
+  let intlCalled = false;
+  let intlChance = 0;
+  if (g.intlActive) {
+    if (ovr1 < nat.lvl - 6 || (g.age >= 37 && ovr1 < nat.lvl)) {
+      g.intlActive = false;
+      intlText = `${nat.name} have stopped calling. Nobody announced anything. International retirement by mutual silence, on ${g.caps} caps.`;
+    } else {
+      const add = rint(rng, 4, 9);
+      g.caps += add;
+      intlCalled = true;
+      intlChance = 1;
+      intlText = `${add} more caps for ${nat.name}, taking you to ${g.caps}. You know all the words to the anthem by now.`;
+    }
+  } else {
+    const baseC = clamp((ovr1 - (nat.lvl - 4)) / 8, 0, 0.9) * (share > 0.4 ? 1 : 0.4);
+    intlChance = baseC > 0 ? clamp(baseC + g.meters.media / 1000, 0, 0.95) : 0;
+    if (g.age <= 36 && rng() < intlChance) {
+      g.intlActive = true;
+      intlCalled = true;
+      const add = rint(rng, 1, 4);
+      g.caps += add;
+      intlText =
+        g.caps === add
+          ? `Called up by ${nat.name}. Your first cap came as a 78th-minute substitute in a friendly, and your mum has framed the shirt.`
+          : `Back in the ${nat.name} squad. ${add} more caps.`;
+    } else if (intlChance <= 0) {
+      intlText = `${nat.name}: not on the radar. The manager has never heard of you, and at this level that's reasonable.`;
+    } else {
+      intlText = `${nat.name}: in the conversation, not in the squad. Chance this year was about ${Math.round(intlChance * 100)}%.`;
+    }
+  }
+
+  const valueTo = valueOf(ovr1, g.age + 1, rating);
+  g.lastRating = rating;
+  const rec = {
+    season,
+    age: g.age,
+    clubId: g.clubId,
+    leagueName: L.name,
+    loan: g.parentClubId !== null,
+    apps,
+    goals,
+    assists,
+    cs,
+    rating,
+    ovr: Math.round(ovr1),
+    finish,
+    trophies,
+  };
+  g.history.push(rec);
+  g.report = {
+    season,
+    clubId: g.clubId,
+    leagueName: L.name,
+    story: story(
+      g,
+      {
+        apps,
+        goals,
+        assists,
+        cs,
+        rating,
+        share,
+        place,
+        n,
+        leagueMove,
+        trophies,
+        ovr0,
+        ovr1,
+        roleFrom,
+      },
+      rng,
+    ),
+    apps,
+    goals,
+    assists,
+    cs,
+    rating,
+    ovrFrom: Math.round(ovr0),
+    ovrTo: Math.round(ovr1),
+    attrChanges,
+    valueFrom,
+    valueTo,
+    wageFrom,
+    wageTo: g.wage,
+    wageNote,
+    savingsFrom,
+    savingsTo: g.savings,
+    finish,
+    finishNotes,
+    trophies,
+    roleFrom,
+    roleTo,
+    intlText,
+    intlCalled,
+    intlChance,
+  };
+  g.phase = "report";
+}
+
+interface StoryIn {
+  apps: number;
+  goals: number;
+  assists: number;
+  cs: number | null;
+  rating: number;
+  share: number;
+  place: number;
+  n: number;
+  leagueMove: "up" | "down" | null;
+  trophies: string[];
+  ovr0: number;
+  ovr1: number;
+  roleFrom: Role;
+}
+function story(g: Game, s: StoryIn, rng: Rng): string {
+  const club = getClub(g.clubId).name;
+  const first = g.player.name.split(" ")[0] ?? g.player.name;
+  const parts: string[] = [];
+  if (s.apps === 0) {
+    parts.push(
+      `A season spent almost entirely in a tracksuit. ${first} did not play a single minute for ${club}, and became something of an expert on the bench's upholstery.`,
+    );
+  } else if (s.share < 0.3) {
+    parts.push(
+      pick(rng, [
+        `${first} spent most of the year at ${club} warming up along a touchline, ${s.apps} appearances in all, several of them longer than five minutes.`,
+        `A watching brief at ${club}: ${s.apps} appearances, a lot of bibs, and a thorough education in how cold a dugout gets.`,
+      ]),
+    );
+  } else if (s.rating >= 7.5) {
+    parts.push(
+      pick(rng, [
+        `An outstanding year. ${first} was, by common consent and one fanzine poll, ${club}'s best player, averaging ${s.rating.toFixed(2)} over ${s.apps} games.`,
+        `${s.apps} games, a ${s.rating.toFixed(2)} average, and a growing suspicion around ${club} that they won't be able to keep him.`,
+      ]),
+    );
+  } else if (s.rating >= 6.9) {
+    parts.push(
+      pick(rng, [
+        `A solid season: ${s.apps} appearances for ${club} and a ${s.rating.toFixed(2)} average. Nobody wrote a song about it, but nobody wrote a letter either.`,
+        `${first} was quietly good for ${club}, which is the hardest kind of good to get paid for. ${s.apps} appearances, ${s.rating.toFixed(2)} average.`,
+      ]),
+    );
+  } else if (s.rating >= 6.4) {
+    parts.push(
+      pick(rng, [
+        `A mixed bag. ${s.apps} games for ${club}, some of them good, a few of them best discussed in the past tense.`,
+        `${first} had what managers call 'a learning season' and supporters call something shorter. ${s.apps} appearances, ${s.rating.toFixed(2)} average.`,
+      ]),
+    );
+  } else {
+    parts.push(
+      pick(rng, [
+        `A difficult year. ${s.apps} appearances for ${club} and a ${s.rating.toFixed(2)} average that the local paper described, generously, as 'honest'.`,
+        `Not one for the scrapbook. ${first} played ${s.apps} times and looked, for long stretches, like a man trying to remember where he'd parked.`,
+      ]),
+    );
+  }
+  const pos = g.player.position;
+  if (s.apps > 0) {
+    if ((pos === "ST" || pos === "W" || pos === "AM") && s.goals >= 15)
+      parts.push(`${s.goals} goals, which at any level is a lot of goals.`);
+    else if (pos === "ST" && s.goals <= 4 && s.share > 0.5)
+      parts.push(`${s.goals} goals from a striker is a number best said quickly.`);
+    else if (s.cs !== null && s.cs >= 14)
+      parts.push(`${s.cs} clean sheets, each one celebrated by the back line like a small birth.`);
+    else if (s.assists >= 10)
+      parts.push(`${s.assists} assists; the strikers have been told to send a card.`);
+  }
+  if (g.work.injury)
+    parts.push(
+      `There was the small matter of ${g.work.injury}, and a long acquaintance with the physio's radio station of choice.`,
+    );
+  if (g.work.highlight)
+    parts.push(
+      `The high point was the day now filed under "${g.work.highlight}", which will be mentioned at family gatherings for years.`,
+    );
+  else if (g.work.lowlight)
+    parts.push(
+      `The less said about "${g.work.lowlight}", the better - so naturally everyone talked about it.`,
+    );
+  if (s.trophies.length)
+    parts.push(
+      `And there is silverware: ${s.trophies.join(" and ")}. An actual medal, in an actual box.`,
+    );
+  else if (s.leagueMove === "up")
+    parts.push(`${club} went up, and the town has not been entirely sober since.`);
+  else if (s.leagueMove === "down")
+    parts.push(`${club} went down, in the end, with a whimper and a goal-difference calculation.`);
+  else if (s.place <= 3) parts.push(`${club} finished ${ordinal(s.place)}: close enough to hurt.`);
+  else if (s.place >= s.n - 3)
+    parts.push(
+      `${club} finished ${ordinal(s.place)}, surviving in the way one survives a long-haul flight.`,
+    );
+  else parts.push(`${club} finished ${ordinal(s.place)}, which is to say they finished.`);
+  const d = Math.round(s.ovr1) - Math.round(s.ovr0);
+  if (d >= 3) parts.push("He is plainly a better player than he was in August.");
+  else if (d <= -2)
+    parts.push(
+      pick(rng, ["The legs are beginning to file objections.", "Time, as ever, is unbeaten."]),
+    );
+  if (g.age >= 37 && s.apps > 0) parts.push(`He is ${g.age}. Somebody should probably tell him.`);
+  return parts.join(" ");
+}
+
+/* -------------------------------------------------------------- tournament */
+
+export function afterReport(g0: Game, rng: Rng): Game {
+  const g = clone(g0);
+  const endYear = g.year + 1;
+  if (endYear % 2 === 0 && g.intlActive) {
+    const nat = nationOf(g);
+    const wc = endYear % 4 === 2;
+    const name = `${endYear} ${wc ? "World Cup" : CONTINENTAL[nat.conf]}`;
+    const qualP = ([0.3, 0.55, 0.8, 0.95, 1][nat.str - 1] ?? 0.5) + (wc ? 0 : 0.15);
+    if (rng() < qualP) {
+      g.tournament = { name, stage: "", text: "", won: 0 };
+      g.form = 55;
+      const opener = TOURNAMENT_MOMENTS[0];
+      const second = pick(rng, TOURNAMENT_MOMENTS.slice(1));
+      const defs = opener ? [opener, second] : [second];
+      g.cards = defs.map((d, i) =>
+        buildCard(d, g, "tournament", `${name} · ${i + 1} of ${defs.length}`, rng, nat.lvl - 2),
+      );
+      g.cardIndex = 0;
+      g.cardMode = "tournament";
+      g.outcome = null;
+      g.phase = "cards";
+      return g;
+    }
+    startSummer(g, rng);
+    g.news.unshift(
+      `${nat.name} did not qualify for the ${name}. You watched it from a sun lounger, offering advice to a television.`,
+    );
+    return g;
+  }
+  startSummer(g, rng);
+  return g;
+}
+
+function finishTournament(g: Game, rng: Rng) {
+  const nat = nationOf(g);
+  const t = g.tournament;
+  if (!t) return;
+  const score = nat.str * 0.9 + t.won * 0.7 + rng() * 3.2;
+  const stage =
+    score >= 8.2
+      ? "Winners"
+      : score >= 7.2
+        ? "Runners-up"
+        : score >= 6.2
+          ? "Semi-finals"
+          : score >= 5
+            ? "Quarter-finals"
+            : score >= 3.8
+              ? "Last 16"
+              : "Group stage";
+  const texts: Record<string, string> = {
+    Winners: `${nat.name} have won the ${t.name}. You have a medal, a hangover and a place in a photograph that will hang in pubs for fifty years. There is talk of a stamp.`,
+    "Runners-up": `${nat.name} lost the final. You collected your medal, took it straight off, and will spend the rest of your life being told how proud everyone was. They were, too.`,
+    "Semi-finals": `Out in the semi-finals. The country went through all five stages of grief in about ninety minutes and then, grudgingly, bought the commemorative mug.`,
+    "Quarter-finals": `Out in the quarter-finals, which for ${nat.name} is somewhere between a triumph and a tradition.`,
+    "Last 16": `Out in the first knockout round. The flight home was quiet. Somebody's headphones were leaking and nobody had the energy to complain.`,
+    "Group stage": `Home after the group stage. Three games, one hotel, and a very thorough knowledge of its breakfast buffet.`,
+  };
+  t.stage = stage;
+  t.text = texts[stage] ?? "";
+  g.caps +=
+    stage === "Group stage"
+      ? 3
+      : stage === "Last 16"
+        ? 4
+        : stage === "Quarter-finals"
+          ? 5
+          : stage === "Semi-finals"
+            ? 6
+            : 7;
+  if (stage === "Winners") {
+    g.trophies.push({ year: g.year + 1, name: t.name.replace(/^\d+ /, "") });
+    g.meters.media = clamp(g.meters.media + 20, 0, 100);
+    g.meters.fans = clamp(g.meters.fans + 10, 0, 100);
+    const last = g.history[g.history.length - 1];
+    if (last) last.trophies.push(t.name.replace(/^\d+ /, ""));
+  }
+  g.meters.fitness = clamp(g.meters.fitness - 4, 0, 100);
+  g.phase = "tournamentResult";
+}
+
+export function afterTournament(g0: Game, rng: Rng): Game {
+  const g = clone(g0);
+  startSummer(g, rng);
+  return g;
+}
+
+/* ------------------------------------------------------------------ summer */
+
+function startSummer(g: Game, rng: Rng) {
+  g.age += 1;
+  g.year += 1;
+  g.seasonNo += 1;
+  g.clubSeasons += 1;
+  g.news = [];
+  g.tournament = g.phase === "tournamentResult" ? null : g.tournament;
+  g.tournament = null;
+  g.contractYears = Math.max(0, g.contractYears - 1);
+  if (g.parentClubId) {
+    const loanClub = getClub(g.clubId).name;
+    g.prevClubId = g.clubId;
+    g.clubId = g.parentClubId;
+    g.parentClubId = null;
+    const ci = myClub(g);
+    g.role = roleFor(overall(g) - ci.rating + (g.lastRating > 0 ? (g.lastRating - 6.8) * 2 : 0));
+    g.meters.trust = clamp(50 + (g.lastRating > 0 ? (g.lastRating - 6.8) * 20 : -5), 0, 100);
+    g.meters.fans = g.parentFans;
+    g.clubSeasons = 1;
+    g.manager = pick(rng, MANAGERS);
+    g.news.push(
+      `Back at ${ci.club.name} after the loan at ${loanClub}. Your locker has someone else's name on it. They've said they'll sort it.`,
+    );
+  }
+  g.offers = generateOffers(g, rng);
+  g.training = null;
+  g.cards = [];
+  g.outcome = null;
+  if (g.contractYears <= 0) {
+    if (g.offers.length === 0) {
+      endCareer(g, "forced");
+      return;
+    }
+    g.news.push(
+      `Your contract at ${getClub(g.clubId).name} has expired. You are, for the moment, a free agent with a kit bag.`,
+    );
+  } else if (g.offers.length === 0) {
+    g.news.push(
+      pick(rng, [
+        "The phone did not ring this summer. You checked it was switched on. It was.",
+        "No offers this summer. Your agent says the market is 'quiet', from a beach.",
+      ]),
+    );
+  }
+  g.phase = "hub";
+}
+
+/* ------------------------------------------------------------------ ending */
+
+export interface Summary {
+  seasons: number;
+  apps: number;
+  goals: number;
+  assists: number;
+  cs: number;
+  clubs: string[];
+  permClubs: string[];
+  peak: number;
+  trophies: { year: number; name: string }[];
+  caps: number;
+  best: number;
+  lastLeague: string;
+}
+export function careerSummary(g: Game): Summary {
+  const h = g.history;
+  const uniq = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) === i);
+  const all = uniq(h.map((r) => r.clubId));
+  const perm = uniq(h.filter((r) => !r.loan).map((r) => r.clubId));
+  if (!all.length && g.clubId) all.push(g.clubId);
+  return {
+    seasons: h.length,
+    apps: h.reduce((a, r) => a + r.apps, 0),
+    goals: h.reduce((a, r) => a + r.goals, 0),
+    assists: h.reduce((a, r) => a + r.assists, 0),
+    cs: h.reduce((a, r) => a + (r.cs ?? 0), 0),
+    clubs: all,
+    permClubs: perm,
+    peak: Math.round(g.peakOvr),
+    trophies: g.trophies,
+    caps: g.caps,
+    best: h.reduce((a, r) => Math.max(a, r.rating), 0),
+    lastLeague: h[h.length - 1]?.leagueName ?? "",
+  };
+}
+
+const LOW = ["National League", "League Two"];
+const MAJOR =
+  /^(Premier League|La Liga|Bundesliga|Serie A|Ligue 1) title$|^Champions League$|^World Cup$|^Euros$|^Copa America$|^Africa Cup of Nations$/;
+export function legacyTitle(g: Game): { title: string; blurb: string } {
+  const s = careerSummary(g);
+  const low = g.history.filter((r) => LOW.includes(r.leagueName)).length;
+  const majors = s.trophies.filter((t) => MAJOR.test(t.name)).length;
+  const wc = s.trophies.some((t) => t.name === "World Cup");
+  if (s.peak >= 88 || (s.peak >= 86 && majors >= 6) || (wc && s.peak >= 85))
+    return {
+      title: "World Beater",
+      blurb:
+        "One of the best of a generation. Children had the shirt. Adults, more worryingly, had the haircut.",
+    };
+  if (s.permClubs.length === 1 && s.seasons >= 10)
+    return {
+      title: "One-Club Legend",
+      blurb:
+        "One club, one badge, and a stand that will probably be named after you once the paperwork clears.",
+    };
+  if (
+    (s.seasons >= 6 && low >= s.seasons * 0.5) ||
+    (s.lastLeague === "National League" && g.age >= 36)
+  )
+    return {
+      title: "Non-League Romantic",
+      blurb:
+        "Muddy pitches, long coach trips and no regrets. You played because it was Saturday and that is what Saturday is for.",
+    };
+  if (s.peak >= 80 && majors === 0)
+    return {
+      title: "Nearly Man",
+      blurb:
+        "So much talent, so many semi-finals. The big cabinet is empty but beautifully dusted.",
+    };
+  if (s.clubs.length >= 6)
+    return {
+      title: "Journeyman",
+      blurb:
+        "Have boots, will travel. You've had more clubs than a golf bag and a story about every one of them.",
+    };
+  if (g.maxFans >= 85 || s.clubs.length <= 3)
+    return {
+      title: "Cult Hero",
+      blurb: "Never the best player on the pitch. Always the one they sang about.",
+    };
+  return {
+    title: "Journeyman",
+    blurb:
+      "Have boots, will travel. A career of new dressing rooms, new nicknames and the same pre-match meal.",
+  };
+}
+
+function endCareer(g: Game, kind: "retired" | "forced") {
+  const s = careerSummary(g);
+  const club = g.clubId ? getClub(g.clubId).name : "nobody";
+  const first = g.player.name.split(" ")[0] ?? g.player.name;
+  let text: string;
+  if (kind === "forced") {
+    text =
+      g.age >= 40
+        ? `At ${g.age}, the phone finally stopped ringing. No club, no contract, and a body that has been sending polite letters of resignation for years. ${first} did not retire so much as get gently overtaken by the calendar - ${s.apps} games after it all began. He has kept the boots. He says it's for five-a-side. Nobody believes him.`
+        : g.age >= 34
+          ? `The contract at ${club} ran out and, this time, nothing came in to replace it. At ${g.age}, ${first} waited by the phone until the season started without him, then went and mowed the lawn. ${s.apps} appearances. A proper career, ended the way most are: quietly, on a Tuesday.`
+          : `Released by ${club} at ${g.age}, and no other club picked up the phone. It ends earlier than anyone would like. ${first} played ${s.apps} games of professional football, which is ${s.apps} more than almost everyone who ever dreamed of it.`;
+  } else {
+    text =
+      g.age >= 40
+        ? `${first} has retired at ${g.age}, on his own terms and several years after medical science expected. ${s.apps} games. The farewell statement thanked the fans, the physios and 'whoever invented ibuprofen'.`
+        : `${first} has called time at ${g.age}, walking away from ${club} while he could still walk. ${s.apps} games, ${s.clubs.length} club${s.clubs.length === 1 ? "" : "s"}, and no testimonial yet, though he's left the date free.`;
+  }
+  const lt = legacyTitle(g);
+  g.ending = { kind, text, title: lt.title, blurb: lt.blurb };
+  g.phase = "legacy";
+}
+
+export function canRetire(g: Game): boolean {
+  return g.age >= 30 && g.phase === "hub";
+}
+export function retire(g0: Game): Game {
+  const g = clone(g0);
+  if (g.age < 30) return g;
+  endCareer(g, "retired");
+  return g;
+}
+
+export function shareText(g: Game): string {
+  const s = careerSummary(g);
+  const lines = [
+    `THE LONG WAY UP`,
+    `${g.player.name} - ${g.ending?.title ?? "Career"}`,
+    `${g.player.nation} ${POS_NAME[g.player.position]}, retired at ${g.age}`,
+    `Peak overall ${s.peak} | ${s.apps} apps | ${s.goals} goals | ${s.assists} assists`,
+    `${s.clubs.length} club${s.clubs.length === 1 ? "" : "s"}: ${s.clubs.map((id) => getClub(id).name).join(", ")}`,
+    s.trophies.length
+      ? `Trophies (${s.trophies.length}): ${s.trophies.map((t) => `${t.name} ${t.year}`).join(", ")}`
+      : `Trophies: none, but thanks for asking`,
+    s.caps ? `${s.caps} caps for ${g.player.nation}` : ``,
+    `Built by Rob Spitz Labs - https://robspitz.com`,
+  ];
+  return lines.filter(Boolean).join("\n");
+}
+
+/* -------------------------------------------------------------------- save */
+
+export function loadGame(raw: string | null): Game | null {
+  if (!raw) return null;
+  try {
+    const g = JSON.parse(raw) as Game;
+    if (g && g.v === 1 && g.player && Array.isArray(g.attrs)) return g;
+  } catch {
+    /* corrupt save: start again */
+  }
+  return null;
+}

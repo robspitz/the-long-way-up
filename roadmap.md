@@ -1,12 +1,8 @@
-# The Long Way Up - Phase 1 roadmap
+# The Long Way Up - roadmap
 
-Done
-- Project set up; "Edit with Lovable" badge hidden.
-- Game content in `src/game`: 16 leagues with real clubs (colours, tier, note), nations, positions and attributes, traits, personalities, backgrounds, 24 match moments, 3 tournament moments, 56 story events (general, abroad, Spain, money leagues), shared helpers (`core.ts`) and types.
+Phase 1 is built and playable: creation, real clubs, summer hub, transfers and loans, events, match moments, injuries, season reports, internationals and tournaments, endings, legacy card, local saves.
 
-Still to build
-- Game engine (`src/game/engine.ts`): create player, offers/transfers/loans, season cards, season simulation, growth and decline, injuries, contracts, internationals and tournaments, endings and legacy titles.
-- Save/load in browser local storage.
-- Screens: title, player creation, offers, summer hub, training, decision cards, season report, tournament result, legacy and share card.
-- Dark pitch-green and amber design, CSS club crests, animated meters, footer "Built by Rob Spitz Labs".
-- Page title/description, tests for the balancing rules, and a balancing run.
+Ideas for later phases (not started)
+- Share card as a downloadable image.
+- More events and match moments; real rival fixtures for more clubs.
+- Individual awards and a manager career after retirement.

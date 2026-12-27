@@ -1,0 +1,188 @@
+import type { CSSProperties, ReactNode } from "react";
+import { getClub } from "@/game/core";
+import { initials } from "@/game/core";
+import { cn } from "@/lib/utils";
+
+function isLight(hex: string): boolean {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150;
+}
+
+/** Club crest drawn in CSS from the club's two colours and its initials. */
+export function Crest({ clubId, size = 44 }: { clubId: string; size?: number }) {
+  const club = getClub(clubId);
+  const ini = initials(club.name);
+  const style = {
+    "--c1": club.c1,
+    "--c2": club.c2,
+    width: size,
+    height: size * 1.16,
+    fontSize: size * (ini.length >= 3 ? 0.32 : 0.4),
+    color: isLight(club.c1) ? "#101614" : "#ffffff",
+    textShadow: isLight(club.c1) ? "none" : "0 1px 2px rgba(0,0,0,.55)",
+  } as CSSProperties;
+  return (
+    <span className="inline-flex drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]" aria-hidden="true">
+      <span className="crest" style={style}>
+        {ini}
+      </span>
+    </span>
+  );
+}
+
+export function Meter({
+  label,
+  value,
+  compact = false,
+}: {
+  label: string;
+  value: number;
+  compact?: boolean;
+}) {
+  const v = Math.round(Math.max(0, Math.min(100, value)));
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <span className={cn("label-caps", compact && "text-[0.62rem]")}>{label}</span>
+        <span
+          className={cn(
+            "font-display font-bold tabular-nums",
+            compact ? "text-sm" : "text-base",
+            v < 30 ? "text-destructive" : "text-foreground",
+          )}
+        >
+          {v}
+        </span>
+      </div>
+      <div
+        className={cn("overflow-hidden rounded-full bg-muted", compact ? "h-1.5" : "h-2.5")}
+        role="meter"
+        aria-label={label}
+        aria-valuenow={v}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="meter-fill"
+          style={{ width: `${v}%`, ...(v < 30 ? { background: "var(--destructive)" } : {}) }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function Panel({
+  children,
+  className,
+  pitch = false,
+  i,
+}: {
+  children: ReactNode;
+  className?: string;
+  pitch?: boolean;
+  i?: number;
+}) {
+  return (
+    <section
+      className={cn(pitch ? "panel-pitch" : "panel", "rise-in p-4", className)}
+      style={i !== undefined ? ({ "--i": i } as CSSProperties) : undefined}
+    >
+      {children}
+    </section>
+  );
+}
+
+export function Btn({
+  children,
+  onClick,
+  variant = "primary",
+  className,
+  disabled = false,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  variant?: "primary" | "ghost" | "danger" | "pitch";
+  className?: string;
+  disabled?: boolean;
+}) {
+  const styles = {
+    primary:
+      "bg-(image:--gradient-amber) text-primary-foreground shadow-(--shadow-glow) hover:brightness-110",
+    pitch: "bg-pitch text-primary-foreground hover:brightness-110",
+    ghost: "border border-input bg-secondary/60 text-foreground hover:bg-accent",
+    danger:
+      "border border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20",
+  }[variant];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 font-display text-lg font-bold uppercase tracking-wider transition duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        styles,
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Chip({
+  children,
+  tone = "muted",
+}: {
+  children: ReactNode;
+  tone?: "muted" | "amber" | "pitch" | "bad";
+}) {
+  const t = {
+    muted: "bg-muted text-muted-foreground",
+    amber: "bg-amber-soft text-primary",
+    pitch: "bg-pitch/15 text-pitch",
+    bad: "bg-destructive/15 text-destructive",
+  }[tone];
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider",
+        t,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
+      <div className="label-caps">{label}</div>
+      <div className="truncate font-display text-2xl font-bold leading-tight">{value}</div>
+      {sub ? <div className="truncate text-xs text-muted-foreground">{sub}</div> : null}
+    </div>
+  );
+}
+
+export function Heading({
+  kicker,
+  title,
+  children,
+}: {
+  kicker?: string;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <header className="screen-in mb-4 pt-2">
+      {kicker ? <div className="label-caps mb-1.5 text-primary">{kicker}</div> : null}
+      <h1 className="text-[2.6rem] font-extrabold text-balance">{title}</h1>
+      {children ? (
+        <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{children}</p>
+      ) : null}
+    </header>
+  );
+}

@@ -1,12 +1,6 @@
 export type Position = "GK" | "CB" | "FB" | "DM" | "CM" | "AM" | "W" | "ST";
 export type Trait =
-  | "Pace Merchant"
-  | "Playmaker"
-  | "Poacher"
-  | "Engine"
-  | "Leader"
-  | "Technician"
-  | "Brick Wall";
+  "Pace Merchant" | "Playmaker" | "Poacher" | "Engine" | "Leader" | "Technician" | "Brick Wall";
 export type Personality = "Professional" | "Maverick" | "Quiet" | "Showman";
 export type Background = "Big Academy" | "Non-League Kid" | "Late Developer" | "Street Footballer";
 export type Role = "Star" | "Starter" | "Rotation" | "Bench";

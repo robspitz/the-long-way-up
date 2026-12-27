@@ -78,7 +78,9 @@ export function rivalOf(g: Game, id: string): Club {
     const ri = clubInfo(g.clubMeta, r);
     if (ri.league.id === me.league.id) return ri.club;
   }
-  const same = CLUBS.filter((c) => c.id !== id && clubInfo(g.clubMeta, c.id).league.id === me.league.id);
+  const same = CLUBS.filter(
+    (c) => c.id !== id && clubInfo(g.clubMeta, c.id).league.id === me.league.id,
+  );
   const idx = same.length ? Math.abs(hash(id)) % same.length : 0;
   return same[idx] ?? me.club;
 }
@@ -117,7 +119,8 @@ export function youthWage(age: number): number {
 export function wageFor(ci: ClubInfo, role: Role, ovr: number, age: number, media: number): number {
   const tierMult = TIER_WAGE[ci.tier - 1] ?? 1;
   const edge = Math.exp(clamp(ovr - ci.rating, -8, 10) / 14);
-  const raw = ci.league.wage * tierMult * ROLE_WAGE[role] * edge * youthWage(age) * (1 + media / 1000);
+  const raw =
+    ci.league.wage * tierMult * ROLE_WAGE[role] * edge * youthWage(age) * (1 + media / 1000);
   return roundMoney(Math.max(120, raw));
 }
 export function wageBand(ci: ClubInfo): [number, number] {
@@ -130,7 +133,8 @@ export function roundMoney(v: number): number {
   return Math.round(v / step) * step;
 }
 export function valueOf(ovr: number, age: number, rating: number): number {
-  const ageF = age < 22 ? 1.3 : age < 28 ? 1.15 : age < 31 ? 0.85 : age < 34 ? 0.45 : age < 37 ? 0.18 : 0.05;
+  const ageF =
+    age < 22 ? 1.3 : age < 28 ? 1.15 : age < 31 ? 0.85 : age < 34 ? 0.45 : age < 37 ? 0.18 : 0.05;
   const formF = rating > 0 ? clamp(1 + (rating - 6.8) * 0.25, 0.75, 1.4) : 0.9;
   return roundMoney(Math.max(5000, 50000 * Math.pow(1.2, ovr - 50) * ageF * formF));
 }
@@ -145,8 +149,16 @@ export function money(v: number): string {
 export const wageText = (w: number) => `${money(w)}/wk`;
 
 export function initials(name: string): string {
-  const words = name.replace(/[.&]/g, " ").split(/[\s-]+/).filter((w) => w && !/^(FC|AFC|SC|CP|05|1|of|La|de)$/i.test(w));
-  if (words.length >= 2) return words.slice(0, 3).map((w) => w[0] ?? "").join("").toUpperCase();
+  const words = name
+    .replace(/[.&]/g, " ")
+    .split(/[\s-]+/)
+    .filter((w) => w && !/^(FC|AFC|SC|CP|05|1|of|La|de)$/i.test(w));
+  if (words.length >= 2)
+    return words
+      .slice(0, 3)
+      .map((w) => w[0] ?? "")
+      .join("")
+      .toUpperCase();
   return (words[0] ?? name).slice(0, 3).toUpperCase();
 }
 

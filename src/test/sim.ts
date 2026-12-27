@@ -1,0 +1,96 @@
+import { clubInfo, myClub, overall, seeded } from "@/game/core";
+import {
+  acceptOffer,
+  afterReport,
+  afterTournament,
+  chooseTraining,
+  choose,
+  currentCard,
+  newGame,
+  next,
+  openWindow,
+  retire,
+  stay,
+} from "@/game/engine";
+import { BACKGROUNDS, NATIONS, POSITIONS, PERSONALITIES, TRAITS } from "@/game/data";
+import { ROLE_RANK } from "@/game/core";
+import type { Game, Rng } from "@/game/types";
+
+export type Policy = "smart" | "bench" | "low";
+
+/** Plays a whole career with a simple bot. Used for tests and balancing. */
+export function playCareer(
+  seed: number,
+  policy: Policy = "smart",
+  retireAt = 99,
+  onSeason?: (g: Game) => void,
+): Game {
+  const rng: Rng = seeded(seed);
+  const at = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)] as T;
+  let g = newGame(
+    {
+      name: "Test Player",
+      nation: at(NATIONS).name,
+      position: at(POSITIONS).id,
+      foot: "Right",
+      trait: at(TRAITS).id,
+      personality: at(PERSONALITIES).id,
+      background: at(BACKGROUNDS).id,
+    },
+    rng,
+  );
+  const score = (id: string, role: keyof typeof ROLE_RANK) => {
+    const r = clubInfo(g.clubMeta, id).rating;
+    if (policy === "bench") return r;
+    if (policy === "low") return -r;
+    return (ROLE_RANK[role] >= 2 ? 100 : ROLE_RANK[role] === 1 ? 50 : 0) + r;
+  };
+  let guard = 0;
+  while (g.phase !== "legacy" && guard++ < 5000) {
+    if (g.phase === "firstOffers") {
+      const best = [...g.offers].sort(
+        (a, b) => score(b.clubId, b.role) - score(a.clubId, a.role),
+      )[0];
+      if (!best) throw new Error("no first offers");
+      g = acceptOffer(g, best.id, rng);
+    } else if (g.phase === "hub") {
+      if (g.age >= retireAt && g.age >= 30) g = retire(g);
+      else g = openWindow(g);
+    } else if (g.phase === "window") {
+      const best = [...g.offers].sort(
+        (a, b) => score(b.clubId, b.role) - score(a.clubId, a.role),
+      )[0];
+      const cur = score(g.clubId, g.role);
+      if (g.contractYears <= 0) {
+        if (!best) throw new Error("expired with no offers should have ended");
+        g = acceptOffer(g, best.id, rng, true);
+      } else if (best && score(best.clubId, best.role) > cur + 1)
+        g = acceptOffer(g, best.id, rng, true);
+      else g = stay(g);
+    } else if (g.phase === "training") {
+      const t =
+        g.meters.fitness < 55 ? "rest" : (["tech", "phys", "ment"][g.seasonNo % 3] ?? "tech");
+      g = chooseTraining(g, t, rng);
+    } else if (g.phase === "cards") {
+      const c = currentCard(g);
+      if (!c) throw new Error("no card");
+      if (!g.outcome) {
+        let bi = 0;
+        let bp = -1;
+        c.choices.forEach((ch, i) => {
+          const p = ch.p ?? 0.6;
+          if (p > bp) {
+            bp = p;
+            bi = i;
+          }
+        });
+        g = choose(g, bi, rng);
+      } else g = next(g, rng);
+    } else if (g.phase === "report") {
+      onSeason?.(g);
+      g = afterReport(g, rng);
+    } else if (g.phase === "tournamentResult") g = afterTournament(g, rng);
+  }
+  return g;
+}
+export { myClub, overall };

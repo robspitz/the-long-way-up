@@ -14,21 +14,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Play it cool. It's just another game.",
         check: { cat: "ment", bonus: { Professional: 10, Quiet: 8 } },
-        win: ["You play as though it is a Tuesday in pre-season. Calm, tidy, a quiet eight out of ten. {club} win and you are home before the pubs turn.", { form: 8, trust: 8, fans: 5, rating: 0.08 }],
-        lose: ["It was not just another game. It went past you at some speed. The local paper gives you a five and calls it generous.", { form: -8, fans: -5, trust: -3 }],
+        win: [
+          "You play as though it is a Tuesday in pre-season. Calm, tidy, a quiet eight out of ten. {club} win and you are home before the pubs turn.",
+          { form: 8, trust: 8, fans: 5, rating: 0.08 },
+        ],
+        lose: [
+          "It was not just another game. It went past you at some speed. The local paper gives you a five and calls it generous.",
+          { form: -8, fans: -5, trust: -3 },
+        ],
       },
       {
         label: "Go in hard, early. Let them know you're there.",
         check: { cat: "phys", bonus: { "Brick Wall": 12, Engine: 6, Leader: 6 } },
-        win: ["A thunderous but technically legal challenge in the second minute. The crowd makes a noise usually reserved for goals. {rival} are never quite the same.", { fans: 12, form: 8, trust: 4, grow: "phys" }],
-        lose: ["The referee, a man with no feel for occasion, produces a red card after eleven minutes. You watch the defeat from a very quiet dressing room.", { fans: -6, trust: -12, form: -10, media: -4, missed: 0.06 }],
+        win: [
+          "A thunderous but technically legal challenge in the second minute. The crowd makes a noise usually reserved for goals. {rival} are never quite the same.",
+          { fans: 12, form: 8, trust: 4, grow: "phys" },
+        ],
+        lose: [
+          "The referee, a man with no feel for occasion, produces a red card after eleven minutes. You watch the defeat from a very quiet dressing room.",
+          { fans: -6, trust: -12, form: -10, media: -4, missed: 0.06 },
+        ],
       },
       {
         label: "Wind up the away end. Then back it up.",
         only: ["Showman", "Maverick"],
         check: { cat: "tech", diff: -2, bonus: { Showman: 6 } },
-        win: ["You cup an ear at the away end during the warm-up, then {star} in front of it. Somewhere, a banner is being commissioned.", { fans: 15, media: 10, form: 10, star: 1 }],
-        lose: ["You cup an ear at the away end. They are still singing about it at full time, three-nil up.", { fans: -8, media: 6, form: -8, morale: -6 }],
+        win: [
+          "You cup an ear at the away end during the warm-up, then {star} in front of it. Somewhere, a banner is being commissioned.",
+          { fans: 15, media: 10, form: 10, star: 1 },
+        ],
+        lose: [
+          "You cup an ear at the away end. They are still singing about it at full time, three-nil up.",
+          { fans: -8, media: 6, form: -8, morale: -6 },
+        ],
       },
     ],
   },
@@ -41,18 +59,33 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Treat it like a cup final. Leave nothing.",
         check: { cat: "phys", bonus: { Engine: 10, Professional: 6, Leader: 6 } },
-        win: ["You run until your legs file a complaint. {club} win 1-0 and a pundit calls it 'the magic of the cup' as if he'd just thought of it.", { fans: 14, media: 12, form: 10, cup: 1, trust: 6, rating: 0.1 }],
-        lose: ["You leave nothing, and it turns out nothing was required: they score four. Their fans applaud you off, which is somehow worse.", { form: -4, fitness: -4, fans: 2 }],
+        win: [
+          "You run until your legs file a complaint. {club} win 1-0 and a pundit calls it 'the magic of the cup' as if he'd just thought of it.",
+          { fans: 14, media: 12, form: 10, cup: 1, trust: 6, rating: 0.1 },
+        ],
+        lose: [
+          "You leave nothing, and it turns out nothing was required: they score four. Their fans applaud you off, which is somehow worse.",
+          { form: -4, fitness: -4, fans: 2 },
+        ],
       },
       {
         label: "Try something outrageous. They'll never expect it.",
         check: { cat: "tech", diff: -4, bonus: { Technician: 10, Maverick: 8, Showman: 6 } },
-        win: ["You {star} with something you have only ever attempted in the garden. It is replayed nineteen times before the adverts.", { media: 18, fans: 12, form: 12, star: 1, cup: 1, grow: "tech" }],
-        lose: ["The outrageous thing goes into the car park. {mgr} asks, quite calmly, what that was. You do not have an answer.", { trust: -8, form: -6, media: 3 }],
+        win: [
+          "You {star} with something you have only ever attempted in the garden. It is replayed nineteen times before the adverts.",
+          { media: 18, fans: 12, form: 12, star: 1, cup: 1, grow: "tech" },
+        ],
+        lose: [
+          "The outrageous thing goes into the car park. {mgr} asks, quite calmly, what that was. You do not have an answer.",
+          { trust: -8, form: -6, media: 3 },
+        ],
       },
       {
         label: "Enjoy the day. Swap shirts with someone famous.",
-        win: ["You lose 3-0 and get a Premier League shirt out of it. It doesn't fit and you will never wash it.", { morale: 8, fans: -3, trust: -3 }],
+        win: [
+          "You lose 3-0 and get a Premier League shirt out of it. It doesn't fit and you will never wash it.",
+          { morale: 8, fans: -3, trust: -3 },
+        ],
       },
     ],
   },
@@ -65,19 +98,34 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Be professional. Get through, get on the bus.",
         check: { cat: "ment", diff: 4, bonus: { Professional: 10, Quiet: 5 } },
-        win: ["An entirely forgettable 2-0. {mgr} says 'job done' eleven times in the post-match interview. That is the highest praise he has.", { trust: 8, form: 5, cup: 1 }],
-        lose: ["Their centre-half is a plumber. He marks you out of the game and then offers to look at your boiler. {club} go out on penalties.", { trust: -6, form: -8, media: -8, fans: -5 }],
+        win: [
+          "An entirely forgettable 2-0. {mgr} says 'job done' eleven times in the post-match interview. That is the highest praise he has.",
+          { trust: 8, form: 5, cup: 1 },
+        ],
+        lose: [
+          "Their centre-half is a plumber. He marks you out of the game and then offers to look at your boiler. {club} go out on penalties.",
+          { trust: -6, form: -8, media: -8, fans: -5 },
+        ],
       },
       {
         label: "Demand the ball and run the game.",
         only: ["Playmaker", "Technician", "Leader"],
         check: { cat: "tech", diff: 4 },
-        win: ["You see more of the ball than their goalkeeper, who sees quite a lot. Four-nil. One of their fans asks for your shirt and you give it to him.", { trust: 8, form: 10, fans: 6, assists: 1, cup: 1, rating: 0.1 }],
-        lose: ["You demand the ball. On that pitch it arrives at shin, knee and face height, in that order. You lose 1-0 to a goal off somebody's backside.", { form: -8, media: -8, trust: -4 }],
+        win: [
+          "You see more of the ball than their goalkeeper, who sees quite a lot. Four-nil. One of their fans asks for your shirt and you give it to him.",
+          { trust: 8, form: 10, fans: 6, assists: 1, cup: 1, rating: 0.1 },
+        ],
+        lose: [
+          "You demand the ball. On that pitch it arrives at shin, knee and face height, in that order. You lose 1-0 to a goal off somebody's backside.",
+          { form: -8, media: -8, trust: -4 },
+        ],
       },
       {
         label: "Ask to be rested. The league matters more.",
-        win: ["You watch from the stand in a big coat. {club} scrape through. A man behind you says you 'don't fancy it', loudly, twice.", { fitness: 6, trust: -5, fans: -4 }],
+        win: [
+          "You watch from the stand in a big coat. {club} scrape through. A man behind you says you 'don't fancy it', loudly, twice.",
+          { fitness: 6, trust: -5, fans: -4 },
+        ],
       },
     ],
   },
@@ -90,18 +138,33 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Pick a corner. Hit it properly.",
         check: { cat: "tech", diff: 3, bonus: { Professional: 8, Poacher: 10, Technician: 6 } },
-        win: ["Low, hard, side netting. The keeper goes the right way and it doesn't matter. You are underneath nine team-mates within four seconds.", { form: 12, fans: 10, trust: 8, star: 1, grow: "ment" }],
-        lose: ["Low, hard, post. The noise the ball makes will stay with you for some years. The keeper pats you on the head, which is worse.", { form: -12, fans: -6, morale: -8 }],
+        win: [
+          "Low, hard, side netting. The keeper goes the right way and it doesn't matter. You are underneath nine team-mates within four seconds.",
+          { form: 12, fans: 10, trust: 8, star: 1, grow: "ment" },
+        ],
+        lose: [
+          "Low, hard, post. The noise the ball makes will stay with you for some years. The keeper pats you on the head, which is worse.",
+          { form: -12, fans: -6, morale: -8 },
+        ],
       },
       {
         label: "Down the middle. He'll dive.",
         check: { cat: "ment", bonus: { Maverick: 10, Showman: 8, Leader: 4 } },
-        win: ["He dives. You don't. The ball goes in at roughly walking pace and the stadium loses its mind. {mgr} has aged visibly.", { form: 12, fans: 14, media: 8, star: 1, grow: "ment" }],
-        lose: ["He does not dive. He simply stands there, like a man waiting for a bus, and catches it. You would like the ground to open. It declines.", { form: -14, fans: -8, media: -6, morale: -8 }],
+        win: [
+          "He dives. You don't. The ball goes in at roughly walking pace and the stadium loses its mind. {mgr} has aged visibly.",
+          { form: 12, fans: 14, media: 8, star: 1, grow: "ment" },
+        ],
+        lose: [
+          "He does not dive. He simply stands there, like a man waiting for a bus, and catches it. You would like the ground to open. It declines.",
+          { form: -14, fans: -8, media: -6, morale: -8 },
+        ],
       },
       {
         label: "Hand it to someone else.",
-        win: ["You give the ball to {mate}, who scores, and is very gracious about it in a way you will remember for a long time.", { trust: -4, fans: -4, morale: -5 }],
+        win: [
+          "You give the ball to {mate}, who scores, and is very gracious about it in a way you will remember for a long time.",
+          { trust: -4, fans: -4, morale: -5 },
+        ],
       },
     ],
   },
@@ -114,21 +177,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Stay big. Stand up as long as you can.",
         check: { cat: "ment", bonus: { Professional: 8, Quiet: 8, "Brick Wall": 8 } },
-        win: ["He waits for you to move. You don't. He panics and hits it straight at your shins. It counts.", { form: 12, fans: 12, trust: 10, star: 1, grow: "ment" }],
-        lose: ["You stand up beautifully. He rolls it into the corner you were not standing in.", { form: -5, morale: -4 }],
+        win: [
+          "He waits for you to move. You don't. He panics and hits it straight at your shins. It counts.",
+          { form: 12, fans: 12, trust: 10, star: 1, grow: "ment" },
+        ],
+        lose: [
+          "You stand up beautifully. He rolls it into the corner you were not standing in.",
+          { form: -5, morale: -4 },
+        ],
       },
       {
         label: "You've done the homework. Go early, go left.",
         check: { cat: "phys", bonus: { Professional: 10, "Pace Merchant": 6 } },
-        win: ["Left it is. Full stretch, fingertips, round the post. You are buried under ten outfield players, one of whom is crying.", { form: 14, fans: 12, trust: 8, star: 1, grow: "phys" }],
-        lose: ["He goes right. The homework, it turns out, was from last season.", { form: -5, morale: -4 }],
+        win: [
+          "Left it is. Full stretch, fingertips, round the post. You are buried under ten outfield players, one of whom is crying.",
+          { form: 14, fans: 12, trust: 8, star: 1, grow: "phys" },
+        ],
+        lose: [
+          "He goes right. The homework, it turns out, was from last season.",
+          { form: -5, morale: -4 },
+        ],
       },
       {
         label: "Do the wobbly legs.",
         only: ["Showman", "Maverick"],
         check: { cat: "ment", diff: -2 },
-        win: ["You do the wobbly legs. He blazes it into the upper tier. You will be shown this clip at your own wedding.", { form: 12, fans: 16, media: 14, star: 1 }],
-        lose: ["You do the wobbly legs. He scores, then does them back at you. It has four million views by morning.", { form: -10, media: -8, fans: -6, trust: -6 }],
+        win: [
+          "You do the wobbly legs. He blazes it into the upper tier. You will be shown this clip at your own wedding.",
+          { form: 12, fans: 16, media: 14, star: 1 },
+        ],
+        lose: [
+          "You do the wobbly legs. He scores, then does them back at you. It has four million views by morning.",
+          { form: -10, media: -8, fans: -6, trust: -6 },
+        ],
       },
     ],
   },
@@ -141,21 +222,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Keep it simple. Don't lose the ball.",
         check: { cat: "ment", diff: 5, bonus: { Professional: 8, Quiet: 8 } },
-        win: ["Eleven passes, eleven completed, one sensible foul. {mgr} nods at you afterwards. In his language this is a sonnet.", { trust: 10, form: 6 }],
-        lose: ["Your first touch goes out for a throw-in. So does your second. The third is a back-pass that makes the keeper swear in two languages.", { trust: -8, form: -6, morale: -5 }],
+        win: [
+          "Eleven passes, eleven completed, one sensible foul. {mgr} nods at you afterwards. In his language this is a sonnet.",
+          { trust: 10, form: 6 },
+        ],
+        lose: [
+          "Your first touch goes out for a throw-in. So does your second. The third is a back-pass that makes the keeper swear in two languages.",
+          { trust: -8, form: -6, morale: -5 },
+        ],
       },
       {
         label: "Try to win it on your own.",
         check: { cat: "tech", diff: -3, bonus: { Maverick: 10, Showman: 6, Poacher: 8 } },
-        win: ["You take the ball off your own team-mate and {star}. Nobody mentions the first part afterwards.", { trust: 12, fans: 12, form: 12, media: 6, star: 1 }],
-        lose: ["You try to beat four men. You beat one, twice. {mgr} writes something down, which he never does.", { trust: -10, form: -6 }],
+        win: [
+          "You take the ball off your own team-mate and {star}. Nobody mentions the first part afterwards.",
+          { trust: 12, fans: 12, form: 12, media: 6, star: 1 },
+        ],
+        lose: [
+          "You try to beat four men. You beat one, twice. {mgr} writes something down, which he never does.",
+          { trust: -10, form: -6 },
+        ],
       },
       {
         label: "Run at the tired full-back. Repeatedly.",
         only: ["Pace Merchant", "Engine"],
         check: { cat: "phys", diff: 5 },
-        win: ["He has played eighty minutes; you have played none. It is not a fair contest and you do not make it one. Two crosses, one goal.", { trust: 12, fans: 8, form: 10, assists: 1, grow: "phys" }],
-        lose: ["He may be tired but he is also six foot three and from Rotherham. You bounce off him three times and then the whistle goes.", { trust: -4, form: -4 }],
+        win: [
+          "He has played eighty minutes; you have played none. It is not a fair contest and you do not make it one. Two crosses, one goal.",
+          { trust: 12, fans: 8, form: 10, assists: 1, grow: "phys" },
+        ],
+        lose: [
+          "He may be tired but he is also six foot three and from Rotherham. You bounce off him three times and then the whistle goes.",
+          { trust: -4, form: -4 },
+        ],
       },
     ],
   },
@@ -168,20 +267,38 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Play for the team. The rest follows.",
         check: { cat: "ovr", diff: 3, bonus: { Professional: 10, Leader: 8, Engine: 5 } },
-        win: ["You have your most consistent run of the season. The word 'reliable' appears in three match reports, which is footballing code for 'pay the man'.", { trust: 12, form: 10, fans: 6, rating: 0.12 }],
-        lose: ["You play for the team. The team, regrettably, is not very good, and nobody remembers who the tidy one was.", { form: -3, morale: -4 }],
+        win: [
+          "You have your most consistent run of the season. The word 'reliable' appears in three match reports, which is footballing code for 'pay the man'.",
+          { trust: 12, form: 10, fans: 6, rating: 0.12 },
+        ],
+        lose: [
+          "You play for the team. The team, regrettably, is not very good, and nobody remembers who the tidy one was.",
+          { form: -3, morale: -4 },
+        ],
       },
       {
         label: "Play for the shop window.",
         check: { cat: "tech", bonus: { Showman: 10, Maverick: 6, Poacher: 6 } },
-        win: ["You take every free kick, most of the throw-ins and one goal kick. It works: you {star} and your agent's phone melts.", { media: 14, form: 10, trust: -4, star: 1 }],
-        lose: ["You shoot from everywhere, including once from inside your own half. The scouts leave at half time.", { media: -6, trust: -10, form: -8 }],
+        win: [
+          "You take every free kick, most of the throw-ins and one goal kick. It works: you {star} and your agent's phone melts.",
+          { media: 14, form: 10, trust: -4, star: 1 },
+        ],
+        lose: [
+          "You shoot from everywhere, including once from inside your own half. The scouts leave at half time.",
+          { media: -6, trust: -10, form: -8 },
+        ],
       },
       {
         label: "Tell the gaffer you want it sorted. Now.",
         check: { cat: "ment", diff: -2, bonus: { Leader: 10, Professional: 4 } },
-        win: ["{mgr} respects the directness. He says he'll 'have a word upstairs', and for once that isn't a euphemism.", { trust: 8, morale: 10 }],
-        lose: ["{mgr} says contracts are 'above his pay grade' and drops you for a fortnight to underline the point.", { trust: -8, morale: -8, form: -5 }],
+        win: [
+          "{mgr} respects the directness. He says he'll 'have a word upstairs', and for once that isn't a euphemism.",
+          { trust: 8, morale: 10 },
+        ],
+        lose: [
+          "{mgr} says contracts are 'above his pay grade' and drops you for a fortnight to underline the point.",
+          { trust: -8, morale: -8, form: -5 },
+        ],
       },
     ],
   },
@@ -194,21 +311,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "First touch simple. Grow into it.",
         check: { cat: "ment", diff: 5, bonus: { Professional: 8, Quiet: 8 } },
-        win: ["A quiet first ten, a tidy first half, and by the hour you look like you've been here years. A man in row F announces you'll 'do'.", { trust: 10, fans: 8, form: 8 }],
-        lose: ["The first touch is simple. It is also straight to their striker. You spend the rest of the afternoon apologising with your eyebrows.", { trust: -6, fans: -4, form: -8 }],
+        win: [
+          "A quiet first ten, a tidy first half, and by the hour you look like you've been here years. A man in row F announces you'll 'do'.",
+          { trust: 10, fans: 8, form: 8 },
+        ],
+        lose: [
+          "The first touch is simple. It is also straight to their striker. You spend the rest of the afternoon apologising with your eyebrows.",
+          { trust: -6, fans: -4, form: -8 },
+        ],
       },
       {
         label: "Announce yourself.",
         check: { cat: "ovr", diff: -3, bonus: { Showman: 10, Maverick: 6, "Pace Merchant": 5 } },
-        win: ["Inside twenty minutes you {star}. The stadium announcer gets your name wrong, joyfully, at great volume.", { fans: 16, form: 12, media: 8, trust: 6, star: 1 }],
-        lose: ["You announce yourself with a forty-yard shot that hits a steward. He is fine. Your reputation needs a few weeks.", { fans: -5, form: -6, trust: -4 }],
+        win: [
+          "Inside twenty minutes you {star}. The stadium announcer gets your name wrong, joyfully, at great volume.",
+          { fans: 16, form: 12, media: 8, trust: 6, star: 1 },
+        ],
+        lose: [
+          "You announce yourself with a forty-yard shot that hits a steward. He is fine. Your reputation needs a few weeks.",
+          { fans: -5, form: -6, trust: -4 },
+        ],
       },
       {
         label: "Organise everyone. Loudly.",
         only: ["Leader"],
         check: { cat: "ment", diff: 3 },
-        win: ["Ninety minutes of pointing. By the end, players ten years older are going where you tell them. {mgr} looks thoughtful.", { trust: 14, form: 8, fans: 6 }],
-        lose: ["The club captain asks, during a break in play, exactly who you think you are. It is a fair question on day one.", { trust: -4, morale: -5 }],
+        win: [
+          "Ninety minutes of pointing. By the end, players ten years older are going where you tell them. {mgr} looks thoughtful.",
+          { trust: 14, form: 8, fans: 6 },
+        ],
+        lose: [
+          "The club captain asks, during a break in play, exactly who you think you are. It is a fair question on day one.",
+          { trust: -4, morale: -5 },
+        ],
       },
     ],
   },
@@ -221,21 +356,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Fight for everything. Ugly is fine.",
         check: { cat: "phys", diff: 3, bonus: { Engine: 10, "Brick Wall": 10, Leader: 5 } },
-        win: ["It is a dreadful game of football and you are magnificent in it. One-nil, from a corner, off a shin. Nobody will ever watch it again and nobody needs to.", { fans: 12, trust: 10, form: 10, rating: 0.1, grow: "phys" }],
-        lose: ["You fight for everything and win roughly a third of it. A point apiece, which helps nobody, least of all the people who paid to watch.", { form: -4, fitness: -4 }],
+        win: [
+          "It is a dreadful game of football and you are magnificent in it. One-nil, from a corner, off a shin. Nobody will ever watch it again and nobody needs to.",
+          { fans: 12, trust: 10, form: 10, rating: 0.1, grow: "phys" },
+        ],
+        lose: [
+          "You fight for everything and win roughly a third of it. A point apiece, which helps nobody, least of all the people who paid to watch.",
+          { form: -4, fitness: -4 },
+        ],
       },
       {
         label: "Be the one calm head out there.",
         check: { cat: "ment", bonus: { Professional: 10, Quiet: 8, Playmaker: 8 } },
-        win: ["While twenty-one other people panic, you put your foot on the ball. It's contagious. {club} play their best half of the season and win 2-0.", { trust: 12, form: 10, fans: 8, assists: 1, grow: "ment" }],
-        lose: ["You put your foot on the ball. Their number eight takes it, and your dignity, and they score from it.", { trust: -8, fans: -8, form: -10 }],
+        win: [
+          "While twenty-one other people panic, you put your foot on the ball. It's contagious. {club} play their best half of the season and win 2-0.",
+          { trust: 12, form: 10, fans: 8, assists: 1, grow: "ment" },
+        ],
+        lose: [
+          "You put your foot on the ball. Their number eight takes it, and your dignity, and they score from it.",
+          { trust: -8, fans: -8, form: -10 },
+        ],
       },
       {
         label: "Tell the dressing room you'll win it for them.",
         only: ["Showman", "Leader", "Maverick"],
         check: { cat: "ovr", diff: -2 },
-        win: ["You say it, and then - which is the unusual part - you do it. You {star}. The kit man hugs you. He does not hug.", { fans: 16, trust: 10, form: 12, media: 8, star: 1 }],
-        lose: ["You say it. Ninety goalless minutes later, {mate} asks if the offer still stands.", { trust: -6, morale: -8, form: -6 }],
+        win: [
+          "You say it, and then - which is the unusual part - you do it. You {star}. The kit man hugs you. He does not hug.",
+          { fans: 16, trust: 10, form: 12, media: 8, star: 1 },
+        ],
+        lose: [
+          "You say it. Ninety goalless minutes later, {mate} asks if the offer still stands.",
+          { trust: -6, morale: -8, form: -6 },
+        ],
       },
     ],
   },
@@ -248,21 +401,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Same routine. Same breakfast. Change nothing.",
         check: { cat: "ment", diff: 2, bonus: { Professional: 12, Quiet: 6 } },
-        win: ["Porridge, banana, win. Porridge, banana, win. You are extremely boring for three weeks and it is worth every minute.", { form: 12, trust: 8, rating: 0.12, cup: 1 }],
-        lose: ["Porridge, banana, nil-nil. The routine survives intact. The title challenge less so.", { form: -6, morale: -6 }],
+        win: [
+          "Porridge, banana, win. Porridge, banana, win. You are extremely boring for three weeks and it is worth every minute.",
+          { form: 12, trust: 8, rating: 0.12, cup: 1 },
+        ],
+        lose: [
+          "Porridge, banana, nil-nil. The routine survives intact. The title challenge less so.",
+          { form: -6, morale: -6 },
+        ],
       },
       {
         label: "Demand the ball. This is what you're here for.",
         check: { cat: "tech", bonus: { Playmaker: 10, Technician: 8, Poacher: 8, Leader: 5 } },
-        win: ["Every attack goes through you, and most of them go somewhere. You {star} in the big one. People in the stand are hugging strangers.", { form: 14, fans: 14, media: 10, star: 1, cup: 1, grow: "ment" }],
-        lose: ["You demand the ball and receive it, along with two defenders, every time. {club} blink first.", { form: -8, fans: -5, morale: -6 }],
+        win: [
+          "Every attack goes through you, and most of them go somewhere. You {star} in the big one. People in the stand are hugging strangers.",
+          { form: 14, fans: 14, media: 10, star: 1, cup: 1, grow: "ment" },
+        ],
+        lose: [
+          "You demand the ball and receive it, along with two defenders, every time. {club} blink first.",
+          { form: -8, fans: -5, morale: -6 },
+        ],
       },
       {
         label: "Organise a team night out to ease the tension.",
         only: ["Maverick", "Showman", "Leader"],
         check: { cat: "ment", diff: -3 },
-        win: ["Go-karting, then a curry. {mate} cries laughing at something that wasn't that funny. On Saturday the team plays like it has remembered football is a game.", { morale: 12, form: 10, trust: 4, fans: 4, cup: 1 }],
-        lose: ["Go-karting. {mate} breaks a wrist on turn three. {mgr} would like a word, and several of the words are short.", { trust: -14, morale: -4, form: -6 }],
+        win: [
+          "Go-karting, then a curry. {mate} cries laughing at something that wasn't that funny. On Saturday the team plays like it has remembered football is a game.",
+          { morale: 12, form: 10, trust: 4, fans: 4, cup: 1 },
+        ],
+        lose: [
+          "Go-karting. {mate} breaks a wrist on turn three. {mgr} would like a word, and several of the words are short.",
+          { trust: -14, morale: -4, form: -6 },
+        ],
       },
     ],
   },
@@ -274,21 +445,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Roll your sleeves up.",
         check: { cat: "phys", diff: 2, bonus: { Engine: 10, "Brick Wall": 8, Professional: 5 } },
-        win: ["You win headers you have no business winning. A 1-0 nobody enjoyed, and the coach home has chips. Perfect.", { trust: 10, form: 8, fans: 5, grow: "phys" }],
-        lose: ["You roll your sleeves up. It is very cold and this turns out to be the game's main talking point. Beaten 2-0.", { form: -6, fitness: -3 }],
+        win: [
+          "You win headers you have no business winning. A 1-0 nobody enjoyed, and the coach home has chips. Perfect.",
+          { trust: 10, form: 8, fans: 5, grow: "phys" },
+        ],
+        lose: [
+          "You roll your sleeves up. It is very cold and this turns out to be the game's main talking point. Beaten 2-0.",
+          { form: -6, fitness: -3 },
+        ],
       },
       {
         label: "Rise above it. Play your football.",
         check: { cat: "tech", diff: -2, bonus: { Technician: 10, Playmaker: 8, Quiet: 5 } },
-        win: ["On a pitch like a ploughed car park you somehow play carpet football. The home fans go quiet, then start applauding, against their will.", { form: 12, media: 8, trust: 6, assists: 1, grow: "tech" }],
-        lose: ["You try a drag-back in a puddle. The ball stays. You do not.", { form: -8, trust: -5 }],
+        win: [
+          "On a pitch like a ploughed car park you somehow play carpet football. The home fans go quiet, then start applauding, against their will.",
+          { form: 12, media: 8, trust: 6, assists: 1, grow: "tech" },
+        ],
+        lose: [
+          "You try a drag-back in a puddle. The ball stays. You do not.",
+          { form: -8, trust: -5 },
+        ],
       },
       {
         label: "Give some back to the crowd.",
         only: ["Maverick", "Showman"],
         check: { cat: "ment", diff: -2 },
-        win: ["You blow kisses at the home end all night and then {star}. The police ask you to leave by a side door, for everyone's sake.", { fans: 12, media: 12, form: 10, star: 1 }],
-        lose: ["You blow kisses at the home end. Their left-back, who lives locally, takes it personally for seventy minutes.", { form: -8, fitness: -5, media: -4 }],
+        win: [
+          "You blow kisses at the home end all night and then {star}. The police ask you to leave by a side door, for everyone's sake.",
+          { fans: 12, media: 12, form: 10, star: 1 },
+        ],
+        lose: [
+          "You blow kisses at the home end. Their left-back, who lives locally, takes it personally for seventy minutes.",
+          { form: -8, fitness: -5, media: -4 },
+        ],
       },
     ],
   },
@@ -301,21 +490,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Shoot.",
         check: { cat: "tech", bonus: { Poacher: 12, Maverick: 4 } },
-        win: ["Across the keeper, in off the far post. You make it look like you meant every inch.", { form: 10, fans: 8, star: 1, grow: "tech" }],
-        lose: ["Straight at the keeper's legs. {mate} has his arms out like a man describing a very large fish.", { form: -8, morale: -4 }],
+        win: [
+          "Across the keeper, in off the far post. You make it look like you meant every inch.",
+          { form: 10, fans: 8, star: 1, grow: "tech" },
+        ],
+        lose: [
+          "Straight at the keeper's legs. {mate} has his arms out like a man describing a very large fish.",
+          { form: -8, morale: -4 },
+        ],
       },
       {
         label: "Square it.",
         check: { cat: "ment", diff: 6, bonus: { Playmaker: 10, Professional: 6, Quiet: 6 } },
-        win: ["You roll it across. {mate} taps in and points at you all the way back to the halfway line. {mgr} uses the word 'unselfish' in a press conference.", { trust: 10, form: 6, assists: 1 }],
-        lose: ["You square it a yard behind him. He looks at the ball, then at you, then at the sky.", { form: -6, trust: -3 }],
+        win: [
+          "You roll it across. {mate} taps in and points at you all the way back to the halfway line. {mgr} uses the word 'unselfish' in a press conference.",
+          { trust: 10, form: 6, assists: 1 },
+        ],
+        lose: [
+          "You square it a yard behind him. He looks at the ball, then at you, then at the sky.",
+          { form: -6, trust: -3 },
+        ],
       },
       {
         label: "Round the keeper. Obviously.",
         only: ["Technician", "Showman", "Pace Merchant"],
         check: { cat: "tech", diff: -3 },
-        win: ["A drop of the shoulder and the keeper is sitting down, wondering where his afternoon went. You walk it in.", { form: 14, fans: 14, media: 8, star: 1 }],
-        lose: ["You round the keeper. You round him so thoroughly that you end up near the corner flag, with the ball and no ideas.", { form: -8, fans: -3, media: -3 }],
+        win: [
+          "A drop of the shoulder and the keeper is sitting down, wondering where his afternoon went. You walk it in.",
+          { form: 14, fans: 14, media: 8, star: 1 },
+        ],
+        lose: [
+          "You round the keeper. You round him so thoroughly that you end up near the corner flag, with the ball and no ideas.",
+          { form: -8, fans: -3, media: -3 },
+        ],
       },
     ],
   },
@@ -328,20 +535,35 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Commit. Win the ball.",
         check: { cat: "tech", bonus: { "Brick Wall": 12, Engine: 5 } },
-        win: ["Perfectly timed. You take ball, man and a fair amount of turf, in that order, and the referee waves play on.", { form: 10, fans: 10, trust: 6, star: 1, grow: "tech" }],
-        lose: ["Perfectly timed, for a different striker on a different day. Penalty, and a card to go with it.", { form: -10, trust: -6, missed: 0.03 }],
+        win: [
+          "Perfectly timed. You take ball, man and a fair amount of turf, in that order, and the referee waves play on.",
+          { form: 10, fans: 10, trust: 6, star: 1, grow: "tech" },
+        ],
+        lose: [
+          "Perfectly timed, for a different striker on a different day. Penalty, and a card to go with it.",
+          { form: -10, trust: -6, missed: 0.03 },
+        ],
       },
       {
         label: "Hold your ground. Make him decide.",
         check: { cat: "ment", diff: 3, bonus: { Professional: 8, Quiet: 8, Leader: 6 } },
-        win: ["You wait. He hesitates. In the gap between those two things, the danger simply evaporates. Nobody in the crowd notices, which is the mark of it.", { trust: 10, form: 8, star: 1, grow: "ment" }],
+        win: [
+          "You wait. He hesitates. In the gap between those two things, the danger simply evaporates. Nobody in the crowd notices, which is the mark of it.",
+          { trust: 10, form: 8, star: 1, grow: "ment" },
+        ],
         lose: ["You wait. He does not. One-nil.", { form: -6, morale: -4 }],
       },
       {
         label: "Take him out. Take the consequences.",
         check: { cat: "phys", diff: 8 },
-        win: ["A 'professional foul', in the sense that you are a professional and it was a foul. Yellow card, free kick wasted. {mgr} winks.", { trust: 6, fans: 4, form: 3 }],
-        lose: ["Red card. As you walk off, their striker asks if you're all right, which is the most insulting part.", { trust: -8, form: -8, missed: 0.06 }],
+        win: [
+          "A 'professional foul', in the sense that you are a professional and it was a foul. Yellow card, free kick wasted. {mgr} winks.",
+          { trust: 6, fans: 4, form: 3 },
+        ],
+        lose: [
+          "Red card. As you walk off, their striker asks if you're all right, which is the most insulting part.",
+          { trust: -8, form: -8, missed: 0.06 },
+        ],
       },
     ],
   },
@@ -354,21 +576,39 @@ export const MOMENTS: CardDef[] = [
         label: "Stand up and say something.",
         only: ["Leader", "Showman"],
         check: { cat: "ment", diff: 4 },
-        win: ["You don't remember exactly what you said. Something about pride and something about the bus fare home. {club} draw 2-2 and it feels like a win.", { trust: 14, fans: 8, form: 10, morale: 6 }],
-        lose: ["You give a stirring speech. {club} concede within ninety seconds of the restart. The speech is not mentioned again.", { trust: -4, morale: -6 }],
+        win: [
+          "You don't remember exactly what you said. Something about pride and something about the bus fare home. {club} draw 2-2 and it feels like a win.",
+          { trust: 14, fans: 8, form: 10, morale: 6 },
+        ],
+        lose: [
+          "You give a stirring speech. {club} concede within ninety seconds of the restart. The speech is not mentioned again.",
+          { trust: -4, morale: -6 },
+        ],
       },
       {
         label: "Head down. Do your own job better.",
         check: { cat: "ovr", diff: 2, bonus: { Professional: 10, Quiet: 10, Engine: 5 } },
-        win: ["You are the best player on the pitch in the second half. {club} still lose, 2-1, but {mgr} singles you out, and he isn't a singling-out man.", { trust: 10, form: 8, rating: 0.08 }],
-        lose: ["You do your job exactly as badly as in the first half. Consistency, at least.", { form: -6, trust: -4 }],
+        win: [
+          "You are the best player on the pitch in the second half. {club} still lose, 2-1, but {mgr} singles you out, and he isn't a singling-out man.",
+          { trust: 10, form: 8, rating: 0.08 },
+        ],
+        lose: [
+          "You do your job exactly as badly as in the first half. Consistency, at least.",
+          { form: -6, trust: -4 },
+        ],
       },
       {
         label: "Tell the gaffer the tactics are the problem.",
         only: ["Maverick"],
         check: { cat: "ment", diff: -5 },
-        win: ["A long silence. Then {mgr} changes the shape. {club} win 3-2. He never mentions it again and neither, if you are wise, will you.", { trust: 6, fans: 8, form: 12, media: 4 }],
-        lose: ["You are substituted before the second half begins, which you had not realised was allowed.", { trust: -18, form: -8, media: 4 }],
+        win: [
+          "A long silence. Then {mgr} changes the shape. {club} win 3-2. He never mentions it again and neither, if you are wise, will you.",
+          { trust: 6, fans: 8, form: 12, media: 4 },
+        ],
+        lose: [
+          "You are substituted before the second half begins, which you had not realised was allowed.",
+          { trust: -18, form: -8, media: 4 },
+        ],
       },
       {
         label: "Say nothing. Eat an orange.",
@@ -384,17 +624,29 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Declare yourself fit.",
         check: { cat: "phys", diff: 2, bonus: { Engine: 8, "Brick Wall": 6 } },
-        win: ["It holds. You get through ninety minutes and {mgr} tells the press you're 'a warrior', which is not a medical term.", { trust: 10, form: 6, fitness: -4 }],
-        lose: ["It goes on the half hour, with a feeling like a snapped guitar string. Six weeks. The physio says 'I did say' with his whole face.", { trust: 2, fitness: -12, missed: 0.15, form: -8, prone: 1 }],
+        win: [
+          "It holds. You get through ninety minutes and {mgr} tells the press you're 'a warrior', which is not a medical term.",
+          { trust: 10, form: 6, fitness: -4 },
+        ],
+        lose: [
+          "It goes on the half hour, with a feeling like a snapped guitar string. Six weeks. The physio says 'I did say' with his whole face.",
+          { trust: 2, fitness: -12, missed: 0.15, form: -8, prone: 1 },
+        ],
       },
       {
         label: "Tell the truth and sit it out.",
-        win: ["You miss the game. {club} [win|lose|draw] without you. {mgr} says he 'appreciates the honesty', through his teeth.", { fitness: 5, trust: -4, missed: 0.03 }],
+        win: [
+          "You miss the game. {club} [win|lose|draw] without you. {mgr} says he 'appreciates the honesty', through his teeth.",
+          { fitness: 5, trust: -4, missed: 0.03 },
+        ],
       },
       {
         label: "Take the injection.",
         only: ["Maverick", "Showman", "Leader", "Brick Wall"],
-        win: ["You can't feel your leg below the knee, which makes for a carefree performance. The bill arrives on Sunday morning.", { trust: 8, form: 8, fitness: -10, prone: 1, rating: 0.05 }],
+        win: [
+          "You can't feel your leg below the knee, which makes for a carefree performance. The bill arrives on Sunday morning.",
+          { trust: 8, form: 8, fitness: -10, prone: 1, rating: 0.05 },
+        ],
       },
     ],
   },
@@ -407,18 +659,33 @@ export const MOMENTS: CardDef[] = [
       {
         label: "If you score, you celebrate.",
         check: { cat: "tech", diff: -2, bonus: { Showman: 8, Maverick: 8, Poacher: 6 } },
-        win: ["You {star}, and you slide the full length of the technical area on your knees. Your old neighbours will be cool with you for a decade.", { fans: 14, form: 12, media: 10, star: 1 }],
-        lose: ["You spend the whole game trying to score and the whole game not scoring. The home end enjoys both halves of that sentence.", { form: -8, morale: -6 }],
+        win: [
+          "You {star}, and you slide the full length of the technical area on your knees. Your old neighbours will be cool with you for a decade.",
+          { fans: 14, form: 12, media: 10, star: 1 },
+        ],
+        lose: [
+          "You spend the whole game trying to score and the whole game not scoring. The home end enjoys both halves of that sentence.",
+          { form: -8, morale: -6 },
+        ],
       },
       {
         label: "Hands up. Muted. Respectful.",
         check: { cat: "ovr", bonus: { Professional: 8, Quiet: 8 } },
-        win: ["You {star} and raise two apologetic palms. Both sets of fans applaud. It is the most civilised afternoon of your career.", { fans: 8, form: 10, media: 6, morale: 6, star: 1 }],
-        lose: ["A respectful, muted nil-nil in which you respectfully touched the ball about nine times.", { form: -4 }],
+        win: [
+          "You {star} and raise two apologetic palms. Both sets of fans applaud. It is the most civilised afternoon of your career.",
+          { fans: 8, form: 10, media: 6, morale: 6, star: 1 },
+        ],
+        lose: [
+          "A respectful, muted nil-nil in which you respectfully touched the ball about nine times.",
+          { form: -4 },
+        ],
       },
       {
         label: "Just get through it.",
-        win: ["You get through it. Nobody boos, nobody cheers. An old steward says 'all right, son?' and that, oddly, is what gets you.", { morale: 3, form: 1 }],
+        win: [
+          "You get through it. Nobody boos, nobody cheers. An old steward says 'all right, son?' and that, oddly, is what gets you.",
+          { morale: 3, form: 1 },
+        ],
       },
     ],
   },
@@ -430,21 +697,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Do the simple things well.",
         check: { cat: "ment", diff: 4, bonus: { Professional: 10, Quiet: 6 } },
-        win: ["The co-commentator calls you 'a proper footballer' four times. Your nan records it and watches it back with the sound up.", { media: 8, trust: 8, form: 6, rating: 0.06 }],
-        lose: ["You do the simple things nervously. The camera, which adds ten pounds, also adds three misplaced passes.", { media: -6, form: -6 }],
+        win: [
+          "The co-commentator calls you 'a proper footballer' four times. Your nan records it and watches it back with the sound up.",
+          { media: 8, trust: 8, form: 6, rating: 0.06 },
+        ],
+        lose: [
+          "You do the simple things nervously. The camera, which adds ten pounds, also adds three misplaced passes.",
+          { media: -6, form: -6 },
+        ],
       },
       {
         label: "Try the thing you've been practising.",
         check: { cat: "tech", diff: -4, bonus: { Technician: 12, Maverick: 8 } },
-        win: ["It comes off. It comes off so cleanly the director shows it from five angles, including one from a drone.", { media: 16, fans: 10, form: 12, star: 1, grow: "tech" }],
-        lose: ["It doesn't come off. It is shown from five angles, including one from a drone.", { media: -10, form: -8, trust: -4 }],
+        win: [
+          "It comes off. It comes off so cleanly the director shows it from five angles, including one from a drone.",
+          { media: 16, fans: 10, form: 12, star: 1, grow: "tech" },
+        ],
+        lose: [
+          "It doesn't come off. It is shown from five angles, including one from a drone.",
+          { media: -10, form: -8, trust: -4 },
+        ],
       },
       {
         label: "Play to the cameras.",
         only: ["Showman"],
         check: { cat: "ovr", diff: -1 },
-        win: ["You find the lens after every decent touch. The broadcaster makes you Player of the Match partly, you suspect, for the content.", { media: 20, fans: 8, form: 8, trust: -2 }],
-        lose: ["You find the lens. Unfortunately the ball finds their winger, repeatedly, in the space you were posing in.", { media: -4, trust: -10, form: -6 }],
+        win: [
+          "You find the lens after every decent touch. The broadcaster makes you Player of the Match partly, you suspect, for the content.",
+          { media: 20, fans: 8, form: 8, trust: -2 },
+        ],
+        lose: [
+          "You find the lens. Unfortunately the ball finds their winger, repeatedly, in the space you were posing in.",
+          { media: -4, trust: -10, form: -6 },
+        ],
       },
     ],
   },
@@ -456,21 +741,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Do exactly as asked.",
         check: { cat: "ment", diff: 4, bonus: { Professional: 12, Quiet: 6, Engine: 6 } },
-        win: ["You touch the ball eleven times and are {mgr}'s man of the match. 'Discipline,' he says, misty-eyed.", { trust: 14, form: 4, grow: "ment" }],
-        lose: ["You do as asked, badly, in a role you hate. It shows.", { trust: -3, form: -6, morale: -5 }],
+        win: [
+          "You touch the ball eleven times and are {mgr}'s man of the match. 'Discipline,' he says, misty-eyed.",
+          { trust: 14, form: 4, grow: "ment" },
+        ],
+        lose: [
+          "You do as asked, badly, in a role you hate. It shows.",
+          { trust: -3, form: -6, morale: -5 },
+        ],
       },
       {
         label: "Nod. Then play your own game.",
         check: { cat: "tech", diff: -2, bonus: { Maverick: 10, Technician: 5 } },
-        win: ["You ignore every instruction and {star}. {mgr} tells the press it was 'exactly what we worked on'.", { fans: 10, form: 12, trust: -2, star: 1 }],
-        lose: ["You ignore every instruction. {club} lose and {mgr} has the video ready on Monday, with a laser pointer.", { trust: -14, form: -6 }],
+        win: [
+          "You ignore every instruction and {star}. {mgr} tells the press it was 'exactly what we worked on'.",
+          { fans: 10, form: 12, trust: -2, star: 1 },
+        ],
+        lose: [
+          "You ignore every instruction. {club} lose and {mgr} has the video ready on Monday, with a laser pointer.",
+          { trust: -14, form: -6 },
+        ],
       },
       {
         label: "Suggest a tweak. Quietly, in private.",
         only: ["Leader", "Playmaker", "Professional"],
         check: { cat: "ment", diff: 2 },
-        win: ["He listens. He adopts roughly half of it and presents it back to you as his own idea. Everybody wins.", { trust: 10, form: 8, morale: 4 }],
-        lose: ["He listens, nods and says 'noted' - a word that has never once preceded good news.", { trust: -5 }],
+        win: [
+          "He listens. He adopts roughly half of it and presents it back to you as his own idea. Everybody wins.",
+          { trust: 10, form: 8, morale: 4 },
+        ],
+        lose: [
+          "He listens, nods and says 'noted' - a word that has never once preceded good news.",
+          { trust: -5 },
+        ],
       },
     ],
   },
@@ -482,21 +785,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Walk away.",
         check: { cat: "ment", diff: 4, bonus: { Professional: 14, Quiet: 10 } },
-        win: ["You walk away. Ten minutes later he gets himself sent off out of sheer frustration. You wave, just the once.", { trust: 8, form: 6, grow: "ment" }],
-        lose: ["You walk away. Then, on reflection, you walk back. Three-match ban.", { trust: -10, form: -8, missed: 0.07, media: 4 }],
+        win: [
+          "You walk away. Ten minutes later he gets himself sent off out of sheer frustration. You wave, just the once.",
+          { trust: 8, form: 6, grow: "ment" },
+        ],
+        lose: [
+          "You walk away. Then, on reflection, you walk back. Three-match ban.",
+          { trust: -10, form: -8, missed: 0.07, media: 4 },
+        ],
       },
       {
         label: "Get him back - within the laws of the game.",
         check: { cat: "phys", bonus: { "Brick Wall": 12, Engine: 6 } },
-        win: ["A shoulder-to-shoulder challenge of such perfect legality that the referee applauds. He is quiet after that.", { fans: 10, form: 8, trust: 4 }],
-        lose: ["The laws of the game take a different view. Yellow card, and he's laughing.", { form: -6, morale: -4 }],
+        win: [
+          "A shoulder-to-shoulder challenge of such perfect legality that the referee applauds. He is quiet after that.",
+          { fans: 10, form: 8, trust: 4 },
+        ],
+        lose: [
+          "The laws of the game take a different view. Yellow card, and he's laughing.",
+          { form: -6, morale: -4 },
+        ],
       },
       {
         label: "Say something devastating.",
         only: ["Maverick", "Showman"],
         check: { cat: "ment", diff: -1 },
-        win: ["You won't repeat it, but it concerned his recent transfer fee. He doesn't complete another pass.", { form: 10, fans: 6, media: 6, morale: 6 }],
-        lose: ["You say something devastating. A pitch-side microphone picks it up. The FA would like a word.", { media: -10, trust: -8, missed: 0.05 }],
+        win: [
+          "You won't repeat it, but it concerned his recent transfer fee. He doesn't complete another pass.",
+          { form: 10, fans: 6, media: 6, morale: 6 },
+        ],
+        lose: [
+          "You say something devastating. A pitch-side microphone picks it up. The FA would like a word.",
+          { media: -10, trust: -8, missed: 0.05 },
+        ],
       },
     ],
   },
@@ -509,19 +830,31 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Lead by example.",
         check: { cat: "ovr", diff: 2, bonus: { Leader: 14, Professional: 8, Engine: 5 } },
-        win: ["You don't say much, but you are everywhere. At full time the actual captain texts 'don't get comfortable'. He's joking, mostly.", { trust: 12, fans: 10, form: 8, rating: 0.08, grow: "ment" }],
+        win: [
+          "You don't say much, but you are everywhere. At full time the actual captain texts 'don't get comfortable'. He's joking, mostly.",
+          { trust: 12, fans: 10, form: 8, rating: 0.08, grow: "ment" },
+        ],
         lose: ["You lead by example. The example is a 3-0 defeat.", { form: -6, morale: -4 }],
       },
       {
         label: "Have a word with the referee. Every time.",
         check: { cat: "ment", diff: -2, bonus: { Leader: 10, Showman: 6 } },
-        win: ["By half time you and the referee are on first-name terms. {club} get a very soft penalty. Coincidence, obviously.", { trust: 8, form: 6, fans: 6 }],
-        lose: ["The referee books you for dissent in the ninth minute and stops listening altogether.", { trust: -6, form: -5 }],
+        win: [
+          "By half time you and the referee are on first-name terms. {club} get a very soft penalty. Coincidence, obviously.",
+          { trust: 8, form: 6, fans: 6 },
+        ],
+        lose: [
+          "The referee books you for dissent in the ninth minute and stops listening altogether.",
+          { trust: -6, form: -5 },
+        ],
       },
       {
         label: "Give it to someone who wants it more.",
         only: ["Quiet", "Maverick"],
-        win: ["You hand it to {mate} in the tunnel. He nearly cries. You get on with your football, undisturbed.", { morale: 5, trust: -4, form: 4 }],
+        win: [
+          "You hand it to {mate} in the tunnel. He nearly cries. You get on with your football, undisturbed.",
+          { morale: 5, trust: -4, form: 4 },
+        ],
       },
     ],
   },
@@ -534,21 +867,39 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Play your normal game.",
         check: { cat: "ovr", diff: 3, bonus: { Professional: 8, Quiet: 10 } },
-        win: ["{mate} has a shocker. You don't. The scout stays to the end and is seen writing down a name that takes longer to spell than his.", { media: 12, form: 8, trust: 4 }],
-        lose: ["You play your normal game on what turns out to be an abnormal day. The scout leaves after an hour for a train.", { form: -4 }],
+        win: [
+          "{mate} has a shocker. You don't. The scout stays to the end and is seen writing down a name that takes longer to spell than his.",
+          { media: 12, form: 8, trust: 4 },
+        ],
+        lose: [
+          "You play your normal game on what turns out to be an abnormal day. The scout leaves after an hour for a train.",
+          { form: -4 },
+        ],
       },
       {
         label: "Make it impossible to watch anyone else.",
         check: { cat: "tech", diff: -3, bonus: { Showman: 10, Maverick: 6, "Pace Merchant": 6 } },
-        win: ["You {star}, nutmeg a man for no tactical reason and applaud the crowd on the way off. The scout asks for a programme.", { media: 16, fans: 8, form: 10, star: 1 }],
-        lose: ["You try so hard to be noticed that you are - by {mgr}, who takes you off at half time.", { trust: -8, form: -6 }],
+        win: [
+          "You {star}, nutmeg a man for no tactical reason and applaud the crowd on the way off. The scout asks for a programme.",
+          { media: 16, fans: 8, form: 10, star: 1 },
+        ],
+        lose: [
+          "You try so hard to be noticed that you are - by {mgr}, who takes you off at half time.",
+          { trust: -8, form: -6 },
+        ],
       },
       {
         label: "Make {mate} look brilliant.",
         only: ["Playmaker", "Leader", "Engine"],
         check: { cat: "ment", diff: 4 },
-        win: ["You feed him all afternoon. He gets his move in January and tells every journalist who will listen that it was down to you.", { trust: 8, morale: 8, media: 6, assists: 1, form: 6 }],
-        lose: ["You give him chance after chance. He misses them all. The scout is seen leaving with his head in his hands.", { form: -2, morale: -3 }],
+        win: [
+          "You feed him all afternoon. He gets his move in January and tells every journalist who will listen that it was down to you.",
+          { trust: 8, morale: 8, media: 6, assists: 1, form: 6 },
+        ],
+        lose: [
+          "You give him chance after chance. He misses them all. The scout is seen leaving with his head in his hands.",
+          { form: -2, morale: -3 },
+        ],
       },
     ],
   },
@@ -561,19 +912,34 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Treat it like the first team.",
         check: { cat: "ovr", diff: 10, bonus: { Professional: 10, Engine: 6 } },
-        win: ["You are a level above everyone on the pitch and it is obvious to both dogs. {mgr} finishes his coffee and says 'train with us Thursday'.", { trust: 14, form: 10, morale: 8, grow: "tech" }],
-        lose: ["You treat it like the first team, by which we mean you barely get a kick.", { trust: -5, morale: -6 }],
+        win: [
+          "You are a level above everyone on the pitch and it is obvious to both dogs. {mgr} finishes his coffee and says 'train with us Thursday'.",
+          { trust: 14, form: 10, morale: 8, grow: "tech" },
+        ],
+        lose: [
+          "You treat it like the first team, by which we mean you barely get a kick.",
+          { trust: -5, morale: -6 },
+        ],
       },
       {
         label: "Show them every trick you own.",
         check: { cat: "tech", diff: 6, bonus: { Technician: 10, Showman: 8, Maverick: 6 } },
-        win: ["Three goals, one from the halfway line. A dog barks. {mgr} allows himself a small, private smile.", { trust: 10, form: 12, media: 4, morale: 8 }],
-        lose: ["A 34-year-old centre-half on his way back from a knee operation kicks you into the advertising hoardings. Twice. 'Welcome to football,' he says.", { fitness: -6, form: -5, morale: -4 }],
+        win: [
+          "Three goals, one from the halfway line. A dog barks. {mgr} allows himself a small, private smile.",
+          { trust: 10, form: 12, media: 4, morale: 8 },
+        ],
+        lose: [
+          "A 34-year-old centre-half on his way back from a knee operation kicks you into the advertising hoardings. Twice. 'Welcome to football,' he says.",
+          { fitness: -6, form: -5, morale: -4 },
+        ],
       },
       {
         label: "Stay behind and ask the gaffer what he wants.",
         only: ["Professional", "Quiet", "Leader"],
-        win: ["He talks for forty minutes. You understand perhaps half of it. But he knows your name now, and that isn't nothing.", { trust: 8, grow: "ment" }],
+        win: [
+          "He talks for forty minutes. You understand perhaps half of it. But he knows your name now, and that isn't nothing.",
+          { trust: 8, grow: "ment" },
+        ],
       },
     ],
   },
@@ -585,18 +951,33 @@ export const MOMENTS: CardDef[] = [
       {
         label: "One last big effort.",
         check: { cat: "phys", diff: 2, bonus: { Engine: 10, Professional: 8 } },
-        win: ["You find one more gear in legs that had been promised a beach. A win, a lap of appreciation, a toddler on your shoulders that isn't yours.", { fans: 10, form: 8, trust: 6, rating: 0.08 }],
-        lose: ["The legs have already gone on holiday. The rest of you joins them around the hour mark.", { form: -4, fitness: -3 }],
+        win: [
+          "You find one more gear in legs that had been promised a beach. A win, a lap of appreciation, a toddler on your shoulders that isn't yours.",
+          { fans: 10, form: 8, trust: 6, rating: 0.08 },
+        ],
+        lose: [
+          "The legs have already gone on holiday. The rest of you joins them around the hour mark.",
+          { form: -4, fitness: -3 },
+        ],
       },
       {
         label: "Enjoy it. Try things.",
         check: { cat: "tech", diff: -1, bonus: { Technician: 10, Showman: 8, Maverick: 8 } },
-        win: ["With the pressure off, you play like you're back in the park. You {star}. The man dressed as a nun applauds.", { fans: 12, form: 10, morale: 8, star: 1 }],
-        lose: ["You try things. {mgr}, who wanted three points and an early night, does not enjoy any of them.", { trust: -6, form: -4 }],
+        win: [
+          "With the pressure off, you play like you're back in the park. You {star}. The man dressed as a nun applauds.",
+          { fans: 12, form: 10, morale: 8, star: 1 },
+        ],
+        lose: [
+          "You try things. {mgr}, who wanted three points and an early night, does not enjoy any of them.",
+          { trust: -6, form: -4 },
+        ],
       },
       {
         label: "Give your shirt to a kid and your boots to another.",
-        win: ["You walk off in your socks. The kid with the boots is about four and they are bigger than his head. Someone takes a photo that ends up in the club shop.", { fans: 10, morale: 6 }],
+        win: [
+          "You walk off in your socks. The kid with the boots is about four and they are bigger than his head. Someone takes a photo that ends up in the club shop.",
+          { fans: 10, morale: 6 },
+        ],
       },
     ],
   },
@@ -609,20 +990,35 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Use your head. Position, anticipation, a quiet word.",
         check: { cat: "ment", diff: 8, bonus: { Professional: 8, Leader: 8, Quiet: 6 } },
-        win: ["You are always two yards from where he wants to be. By the hour he has stopped asking for the ball. You tell him he'll be a player one day. He will. Not today.", { trust: 10, fans: 10, form: 10, morale: 8, rating: 0.1 }],
-        lose: ["You read the game perfectly. Your legs, sadly, are on a different page, some way behind.", { form: -8, morale: -8 }],
+        win: [
+          "You are always two yards from where he wants to be. By the hour he has stopped asking for the ball. You tell him he'll be a player one day. He will. Not today.",
+          { trust: 10, fans: 10, form: 10, morale: 8, rating: 0.1 },
+        ],
+        lose: [
+          "You read the game perfectly. Your legs, sadly, are on a different page, some way behind.",
+          { form: -8, morale: -8 },
+        ],
       },
       {
         label: "Race him.",
         check: { cat: "phys", diff: -8, bonus: { "Pace Merchant": 10, Engine: 6 } },
-        win: ["For one glorious thirty-yard sprint it is fifteen years ago. You get there first. You then need a short lie down.", { fans: 14, form: 10, morale: 12, fitness: -5 }],
-        lose: ["You race him. A hamstring registers its objection around the fifteen-yard mark.", { form: -8, fitness: -10, missed: 0.1, morale: -6 }],
+        win: [
+          "For one glorious thirty-yard sprint it is fifteen years ago. You get there first. You then need a short lie down.",
+          { fans: 14, form: 10, morale: 12, fitness: -5 },
+        ],
+        lose: [
+          "You race him. A hamstring registers its objection around the fifteen-yard mark.",
+          { form: -8, fitness: -10, missed: 0.1, morale: -6 },
+        ],
       },
       {
         label: "Leave one on him early. Old school.",
         only: ["Brick Wall", "Maverick", "Leader"],
         check: { cat: "phys", diff: 6 },
-        win: ["A firm, educational challenge in the third minute. He spends the rest of the game on the other wing, learning.", { fans: 8, form: 8, trust: 4 }],
+        win: [
+          "A firm, educational challenge in the third minute. He spends the rest of the game on the other wing, learning.",
+          { fans: 8, form: 8, trust: 4 },
+        ],
         lose: ["He skips over it and you tackle the linesman.", { form: -6, media: 4, trust: -4 }],
       },
     ],
@@ -638,14 +1034,26 @@ export const TOURNAMENT_MOMENTS: CardDef[] = [
       {
         label: "Breathe. It's still eleven against eleven.",
         check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8, Leader: 6 } },
-        win: ["You play as if you were born in this stadium. {nation} win the opener and the country quietly starts to believe, which is the dangerous bit.", { won: 1, media: 12, fans: 6, morale: 8, grow: "ment" }],
-        lose: ["The occasion wins. You are replaced on the hour and spend the rest of the match under a towel.", { media: -6, morale: -8 }],
+        win: [
+          "You play as if you were born in this stadium. {nation} win the opener and the country quietly starts to believe, which is the dangerous bit.",
+          { won: 1, media: 12, fans: 6, morale: 8, grow: "ment" },
+        ],
+        lose: [
+          "The occasion wins. You are replaced on the hour and spend the rest of the match under a towel.",
+          { media: -6, morale: -8 },
+        ],
       },
       {
         label: "This is your stage. Take it.",
         check: { cat: "tech", diff: -2, bonus: { Showman: 12, Maverick: 6, Poacher: 6 } },
-        win: ["You {star}, and run to the corner where your family are losing their minds. Somebody back home names a baby after you. Possibly several people.", { won: 1, media: 20, fans: 10, morale: 12 }],
-        lose: ["You try to win the tournament in the first twenty minutes. The tournament has other plans.", { media: -8, morale: -6 }],
+        win: [
+          "You {star}, and run to the corner where your family are losing their minds. Somebody back home names a baby after you. Possibly several people.",
+          { won: 1, media: 20, fans: 10, morale: 12 },
+        ],
+        lose: [
+          "You try to win the tournament in the first twenty minutes. The tournament has other plans.",
+          { media: -8, morale: -6 },
+        ],
       },
     ],
   },
@@ -657,18 +1065,33 @@ export const TOURNAMENT_MOMENTS: CardDef[] = [
       {
         label: "'I'll take one. Put me first.'",
         check: { cat: "ment", diff: -1, bonus: { Leader: 12, Professional: 6, Showman: 6 } },
-        win: ["You go first and do your job - {pendeed}. The rest follow your lead. {nation} go through and a nation exhales as one.", { won: 1, media: 16, fans: 10, morale: 12, grow: "ment" }],
-        lose: ["You go first. It doesn't go to plan, and it turns out to set the tone. You will see this in montages for the rest of your natural life.", { media: -12, morale: -14, fans: -4 }],
+        win: [
+          "You go first and do your job - {pendeed}. The rest follow your lead. {nation} go through and a nation exhales as one.",
+          { won: 1, media: 16, fans: 10, morale: 12, grow: "ment" },
+        ],
+        lose: [
+          "You go first. It doesn't go to plan, and it turns out to set the tone. You will see this in montages for the rest of your natural life.",
+          { media: -12, morale: -14, fans: -4 },
+        ],
       },
       {
         label: "'Fifth. Give me the big one.'",
         check: { cat: "ment", diff: -5, bonus: { Maverick: 10, Showman: 10, Poacher: 8 } },
-        win: ["It all comes down to you. Of course it does. One breath - {pendeed} - and you are sprinting nowhere in particular with your arms out.", { won: 1.5, media: 24, fans: 14, morale: 16 }],
-        lose: ["It comes down to you, and it doesn't go your way. The walk back to the halfway line is the longest of your life.", { media: -16, morale: -18, fans: -6 }],
+        win: [
+          "It all comes down to you. Of course it does. One breath - {pendeed} - and you are sprinting nowhere in particular with your arms out.",
+          { won: 1.5, media: 24, fans: 14, morale: 16 },
+        ],
+        lose: [
+          "It comes down to you, and it doesn't go your way. The walk back to the halfway line is the longest of your life.",
+          { media: -16, morale: -18, fans: -6 },
+        ],
       },
       {
         label: "Look at the floor until he's gone past.",
-        win: ["Someone else steps up. {nation} [go through|go out] without you having to find out what you're made of. You do wonder, though.", { morale: -6, won: 0.4 }],
+        win: [
+          "Someone else steps up. {nation} [go through|go out] without you having to find out what you're made of. You do wonder, though.",
+          { morale: -6, won: 0.4 },
+        ],
       },
     ],
   },
@@ -680,14 +1103,26 @@ export const TOURNAMENT_MOMENTS: CardDef[] = [
       {
         label: "Work. Just work.",
         check: { cat: "phys", bonus: { Engine: 12, "Brick Wall": 10, Professional: 6 } },
-        win: ["You cover every blade. In the 88th minute you are still closing people down, and one of them panics. That's the goal. That's the game.", { won: 1, media: 12, fans: 10, morale: 10, grow: "phys" }],
-        lose: ["You run yourself into the ground. They pass around the hole where you used to be.", { fitness: -6, morale: -6 }],
+        win: [
+          "You cover every blade. In the 88th minute you are still closing people down, and one of them panics. That's the goal. That's the game.",
+          { won: 1, media: 12, fans: 10, morale: 10, grow: "phys" },
+        ],
+        lose: [
+          "You run yourself into the ground. They pass around the hole where you used to be.",
+          { fitness: -6, morale: -6 },
+        ],
       },
       {
         label: "Wait for the one moment. Then be ruthless.",
         check: { cat: "tech", bonus: { Poacher: 12, Technician: 8, Playmaker: 8, Quiet: 5 } },
-        win: ["One moment arrives, in the 71st minute. You were ready. It is being painted on the side of a pub by Tuesday.", { won: 1.2, media: 20, fans: 12, morale: 14 }],
-        lose: ["The one moment arrives. You are half a yard late. That half a yard has its own Wikipedia entry now.", { media: -8, morale: -10 }],
+        win: [
+          "One moment arrives, in the 71st minute. You were ready. It is being painted on the side of a pub by Tuesday.",
+          { won: 1.2, media: 20, fans: 12, morale: 14 },
+        ],
+        lose: [
+          "The one moment arrives. You are half a yard late. That half a yard has its own Wikipedia entry now.",
+          { media: -8, morale: -10 },
+        ],
       },
     ],
   },
@@ -699,6 +1134,16 @@ export const INJURIES: { name: string; weeks: string; missed: number; serious: b
   { name: "a broken metatarsal", weeks: "ten weeks", missed: 0.26, serious: false },
   { name: "a groin strain that will not shift", weeks: "six weeks", missed: 0.16, serious: false },
   { name: "a dislocated shoulder", weeks: "eight weeks", missed: 0.2, serious: false },
-  { name: "a ruptured cruciate ligament", weeks: "eight or nine months", missed: 0.7, serious: true },
-  { name: "a stress fracture in the back", weeks: "four to five months", missed: 0.45, serious: true },
+  {
+    name: "a ruptured cruciate ligament",
+    weeks: "eight or nine months",
+    missed: 0.7,
+    serious: true,
+  },
+  {
+    name: "a stress fracture in the back",
+    weeks: "four to five months",
+    missed: 0.45,
+    serious: true,
+  },
 ];
