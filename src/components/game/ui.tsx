@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { BADGES } from "@/game/badges";
+import { FLAG } from "@/game/data";
 import { getClub } from "@/game/core";
 import { initials } from "@/game/core";
 import { cn } from "@/lib/utils";
@@ -11,8 +13,7 @@ function isLight(hex: string): boolean {
   return (r * 299 + g * 587 + b * 114) / 1000 > 150;
 }
 
-/** Club crest drawn in CSS from the club's two colours and its initials. */
-export function Crest({ clubId, size = 44 }: { clubId: string; size?: number }) {
+function CssCrest({ clubId, size }: { clubId: string; size: number }) {
   const club = getClub(clubId);
   const ini = initials(club.name);
   const style = {
@@ -25,11 +26,58 @@ export function Crest({ clubId, size = 44 }: { clubId: string; size?: number }) 
     textShadow: isLight(club.c1) ? "none" : "0 1px 2px rgba(0,0,0,.55)",
   } as CSSProperties;
   return (
-    <span className="inline-flex drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]" aria-hidden="true">
+    <span
+      className="inline-flex shrink-0 drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]"
+      aria-hidden="true"
+    >
       <span className="crest" style={style}>
         {ini}
       </span>
     </span>
+  );
+}
+
+/** The club's real badge, falling back to a crest drawn from its colours and initials. */
+export function Crest({ clubId, size = 44 }: { clubId: string; size?: number }) {
+  const src = BADGES[clubId];
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!src || failed === src) return <CssCrest clubId={clubId} size={size} />;
+  return (
+    <span
+      className="inline-grid shrink-0 place-items-center drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]"
+      style={{ width: size, height: size * 1.16 }}
+    >
+      <img
+        src={`${src}/small`}
+        alt=""
+        data-badge={clubId}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(src)}
+        className="max-h-full max-w-full object-contain"
+      />
+    </span>
+  );
+}
+
+export function Flag({ nation, size = 20 }: { nation: string; size?: number }) {
+  const code = FLAG[nation];
+  const [failed, setFailed] = useState(false);
+  if (!code || failed) return null;
+  return (
+    <img
+      src={`https://flagcdn.com/w40/${code}.png`}
+      alt=""
+      width={size}
+      height={Math.round(size * 0.7)}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="inline-block shrink-0 rounded-[3px] object-cover"
+      style={{ width: size, height: Math.round(size * 0.7) }}
+    />
   );
 }
 
@@ -171,15 +219,22 @@ export function Heading({
   kicker,
   title,
   children,
+  crestId,
 }: {
   kicker?: string;
   title: string;
   children?: ReactNode;
+  crestId?: string;
 }) {
   return (
     <header className="screen-in mb-4 pt-2">
       {kicker ? <div className="label-caps mb-1.5 text-primary">{kicker}</div> : null}
-      <h1 className="text-[2.6rem] font-extrabold text-balance">{title}</h1>
+      <div
+        className={crestId ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3" : undefined}
+      >
+        {crestId ? <Crest clubId={crestId} size={52} /> : null}
+        <h1 className="text-[2.6rem] font-extrabold text-balance">{title}</h1>
+      </div>
       {children ? (
         <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{children}</p>
       ) : null}

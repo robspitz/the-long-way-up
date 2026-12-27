@@ -10,6 +10,7 @@ import {
   getLeague,
   isAbroadNow,
   isHome,
+  isNW,
   money,
   myClub,
   nationOf,
@@ -29,7 +30,7 @@ import {
   type ClubInfo,
 } from "./core";
 import { ATTRS, BACKGROUNDS, CONTINENTAL, MANAGERS, POS_NAME, SURNAMES, TRAITS } from "./data";
-import { ABROAD_EVENTS, EVENTS, MONEY_EVENTS, SPAIN_EVENTS } from "./events";
+import { ABROAD_EVENTS, EVENTS, MONEY_EVENTS, NW_EVENTS, SPAIN_EVENTS } from "./events";
 import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
 import type {
   AttrChange,
@@ -216,6 +217,12 @@ const REASONS = {
     "Their manager remembers you having a good game against them. You don't, but still.",
     "Similar level, different motorway.",
   ],
+  nw: [
+    "Twenty minutes from your mum's. She has already worked out the bus.",
+    "You could get there on the tram, which settles it, really.",
+    "Their chairman went to school with your uncle. This counts as scouting round here.",
+    "Close enough to home that your dad can watch, and tell you afterwards where you went wrong.",
+  ],
   renewal: [
     "The club would like to keep you. The offer shows exactly how much.",
     "Familiar faces, same parking space, slightly different numbers.",
@@ -268,6 +275,7 @@ function mkOffer(
     const d = ci.rating - myClub(g).rating;
     key = d >= 3 ? "up" : d <= -3 ? "down" : "level";
   } else key = "level";
+  if (!reasonKey && isNW(g) && kind !== "renewal" && kind !== "loan" && rng() < 0.4) key = "nw";
   const reason = fill(pick(rng, REASONS[key]), { pos: POS_NAME[g.player.position] }, rng);
   offerSeq += 1;
   return {
@@ -298,32 +306,51 @@ function weightedPick<T>(rng: Rng, items: T[], w: (t: T) => number): T | null {
 
 function firstOffers(g: Game, rng: Rng): Offer[] {
   const ovr = overall(g);
-  const all = CLUBS.map((c) => clubInfo(g.clubMeta, c.id)).filter((ci) => !ci.league.money);
+  const nw = isNW(g);
+  const all = CLUBS.map((c) => clubInfo(g.clubMeta, c.id)).filter(
+    (ci) => !ci.league.money && (!nw || ci.club.nw),
+  );
   const used = new Set<string>();
   const out: Offer[] = [];
-  const add = (filter: (ci: ClubInfo) => boolean, key: keyof typeof REASONS, homeOnly: boolean) => {
-    let pool = all.filter((ci) => filter(ci) && !used.has(ci.club.id));
+  const add = (
+    filter: (ci: ClubInfo) => boolean,
+    key: keyof typeof REASONS,
+    homeOnly: boolean,
+    local = false,
+  ) => {
+    let pool = all.filter((ci) => filter(ci) && !used.has(ci.club.id) && (!local || ci.club.nw));
     const home = pool.filter((ci) => isHome(g, ci.league.country));
     if (homeOnly && home.length) pool = home;
     const ci = weightedPick(rng, pool, (c) => (isHome(g, c.league.country) ? 3 : 1));
-    if (!ci) return;
+    if (!ci) return false;
     used.add(ci.club.id);
-    out.push(mkOffer(g, ci.club.id, "free", rng, key));
+    out.push(mkOffer(g, ci.club.id, "free", rng, local && rng() < 0.5 ? "nw" : key));
+    return true;
   };
   const bgA = g.player.background;
-  if (bgA === "Big Academy" || (bgA === "Street Footballer" && rng() < 0.5) || rng() < 0.2)
+  const academy =
+    bgA === "Big Academy" || (bgA === "Street Footballer" && rng() < 0.5) || rng() < 0.2;
+  // The North West start: one local club that would play you, and usually a second.
+  add((ci) => ci.rating >= ovr - 9 && ci.rating <= ovr + 2, "youthLow", false, true);
+  if (nw || rng() < 0.75) {
+    if (academy && rng() < 0.6)
+      add((ci) => ci.league.base >= 76 && ci.tier <= 2, "academy", false, true);
+    else add((ci) => ci.rating >= ovr + 2 && ci.rating <= ovr + 13, "youthMid", false, true);
+  }
+  if (academy && !out.some((o) => clubInfo(g.clubMeta, o.clubId).league.base >= 76))
     add((ci) => ci.league.base >= 76 && ci.tier <= 2, "academy", false);
   add((ci) => ci.rating >= ovr + 3 && ci.rating <= ovr + 11, "youthMid", true);
   add((ci) => ci.rating >= ovr - 3.5 && ci.rating <= ovr + 2, "youthLow", true);
-  add((ci) => ci.rating <= ovr - 4, "youthLow", true);
-  add(
-    (ci) => !isHome(g, ci.league.country) && ci.rating >= ovr && ci.rating <= ovr + 14,
-    "abroad",
-    false,
-  );
+  if (!nw)
+    add(
+      (ci) => !isHome(g, ci.league.country) && ci.rating >= ovr && ci.rating <= ovr + 14,
+      "abroad",
+      false,
+    );
+  if (out.length < 4) add((ci) => ci.rating <= ovr - 4, "youthLow", true);
   if (out.length < 3) add((ci) => ci.rating <= ovr + 4, "youthLow", false);
   if (out.length < 3) add((ci) => ci.rating <= ovr + 8, "youthLow", false);
-  return out;
+  return out.slice(0, 5);
 }
 
 function generateOffers(g: Game, rng: Rng): Offer[] {
@@ -357,13 +384,14 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
   n = clamp(n, 0, 4);
   if (g.age >= 36) n = Math.min(n, 2);
 
-  const pool = CLUBS.filter((c) => c.id !== g.clubId && c.id !== g.parentClubId)
+  const nw = isNW(g);
+  const pool = CLUBS.filter((c) => c.id !== g.clubId && c.id !== g.parentClubId && (!nw || c.nw))
     .map((c) => clubInfo(g.clubMeta, c.id))
     .filter((ci) => {
       const diff = ovr - ci.rating;
       if (ci.league.money) return g.age >= 30 && g.peakOvr >= ci.league.fame && diff >= -6;
-      const lower = g.age <= 20 ? -13 : -8;
-      const upper = g.age >= 30 || expired ? 18 : 7;
+      const lower = (g.age <= 20 ? -13 : -8) - (nw ? 2 : 0);
+      const upper = g.age >= 30 || expired ? 18 : nw ? 12 : 7;
       return diff >= lower && diff <= upper;
     });
   const weight = (ci: ClubInfo) => {
@@ -404,7 +432,9 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
 
   if (expired && out.length === 0 && g.age < 34) {
     const lowest = [
-      ...CLUBS.filter((c) => c.id !== g.clubId).map((c) => clubInfo(g.clubMeta, c.id)),
+      ...CLUBS.filter((c) => c.id !== g.clubId && (!nw || c.nw)).map((c) =>
+        clubInfo(g.clubMeta, c.id),
+      ),
     ]
       .filter((ci) => !ci.league.money && ovr - ci.rating >= -8)
       .sort((a, b) => a.rating - b.rating);
@@ -716,6 +746,8 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
   }
   if (ci.league.money && evs.length < 2 && rng() < 0.6)
     evs.push(...drawDefs(MONEY_EVENTS, g, g.recentEvents, 1, rng, taken));
+  if (isNW(g) && evs.length < 2 && rng() < 0.65)
+    evs.push(...drawDefs(NW_EVENTS, g, g.recentEvents, 1, rng, taken));
   evs.push(...drawDefs(EVENTS, g, g.recentEvents, 2 - Math.min(2, evs.length), rng, taken));
 
   const forced: CardDef[] = [];
@@ -727,6 +759,7 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
     }
   };
   if (g.clubSeasons === 0) need("debut");
+  if (isNW(g) && rng() < 0.5) need("derby");
   if (g.contractYears === 1 && !g.parentClubId) need("contract_year");
   const moms = [
     ...forced,
@@ -1348,6 +1381,10 @@ export function afterReport(g0: Game, rng: Rng): Game {
     const qualP = ([0.3, 0.55, 0.8, 0.95, 1][nat.str - 1] ?? 0.5) + (wc ? 0 : 0.15);
     if (rng() < qualP) {
       g.tournament = { name, stage: "", text: "", won: 0 };
+      if (nat.str <= 3)
+        g.news = [
+          `${nat.name} have qualified for the ${name}${nat.str <= 2 ? ", through the play-offs, on a night that will be replayed at weddings" : ""}. You are in the squad.`,
+        ];
       g.form = 55;
       const opener = TOURNAMENT_MOMENTS[0];
       const second = pick(rng, TOURNAMENT_MOMENTS.slice(1));
@@ -1363,7 +1400,11 @@ export function afterReport(g0: Game, rng: Rng): Game {
     }
     startSummer(g, rng);
     g.news.unshift(
-      `${nat.name} did not qualify for the ${name}. You watched it from a sun lounger, offering advice to a television.`,
+      pick(rng, [
+        `${nat.name} did not qualify for the ${name}, losing a play-off on penalties after a qualifying campaign that had briefly looked like a good idea. You watched the finals from a sun lounger, offering advice to a television.`,
+        `${nat.name} missed out on the ${name} by a single point, a fact you will be reminded of by taxi drivers for some years. Still: caps are caps.`,
+        `Qualification for the ${name} came down to the last night. ${nat.name} needed a win and got a draw. The whole country went to bed early.`,
+      ]),
     );
     return g;
   }
@@ -1512,7 +1553,7 @@ export function careerSummary(g: Game): Summary {
   };
 }
 
-const LOW = ["National League", "League Two"];
+const LOW = ["National League", "League Two", "National League North", "Northern Premier League"];
 const MAJOR =
   /^(Premier League|La Liga|Bundesliga|Serie A|Ligue 1) title$|^Champions League$|^World Cup$|^Euros$|^Copa America$|^Africa Cup of Nations$/;
 export function legacyTitle(g: Game): { title: string; blurb: string } {
@@ -1520,6 +1561,43 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
   const low = g.history.filter((r) => LOW.includes(r.leagueName)).length;
   const majors = s.trophies.filter((t) => MAJOR.test(t.name)).length;
   const wc = s.trophies.some((t) => t.name === "World Cup");
+  if (isNW(g)) {
+    if (s.peak >= 86 || majors >= 3)
+      return {
+        title: "King of the North West",
+        blurb:
+          "The world came calling and you let it ring. Everything you won, you won within an hour of your mum's.",
+      };
+    if (s.permClubs.length === 1 && s.seasons >= 10)
+      return {
+        title: "One-Town Legend",
+        blurb:
+          "One club, one town, one chippy that named a meal deal after you. They will never take it off the menu.",
+      };
+    if (s.seasons >= 6 && low >= s.seasons * 0.5)
+      return {
+        title: "Northern Soul",
+        blurb:
+          "Wet pitches, short coach trips and a pie at every ground. You never left, and it never occurred to you to.",
+      };
+    if (s.clubs.length >= 5)
+      return {
+        title: "M60 Journeyman",
+        blurb:
+          "You played for half the clubs on the ring road and never once needed a removal van.",
+      };
+    if (g.maxFans >= 85)
+      return {
+        title: "Local Hero",
+        blurb:
+          "Never the best player in the country. Comfortably the best-loved player in the postcode.",
+      };
+    return {
+      title: "Never Left",
+      blurb:
+        "London rang. Madrid rang. You were at your nan's. A whole career without once changing your accent.",
+    };
+  }
   if (s.peak >= 88 || (s.peak >= 86 && majors >= 6) || (wc && s.peak >= 85))
     return {
       title: "World Beater",
@@ -1610,6 +1688,7 @@ export function shareText(g: Game): string {
       ? `Trophies (${s.trophies.length}): ${s.trophies.map((t) => `${t.name} ${t.year}`).join(", ")}`
       : `Trophies: none, but thanks for asking`,
     s.caps ? `${s.caps} caps for ${g.player.nation}` : ``,
+    isNW(g) ? `Mode: Never Leave The North West` : ``,
     `Built by Rob Spitz Labs - https://robspitz.com`,
   ];
   return lines.filter(Boolean).join("\n");

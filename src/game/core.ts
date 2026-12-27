@@ -78,9 +78,11 @@ export function rivalOf(g: Game, id: string): Club {
     const ri = clubInfo(g.clubMeta, r);
     if (ri.league.id === me.league.id) return ri.club;
   }
-  const same = CLUBS.filter(
+  const sameAll = CLUBS.filter(
     (c) => c.id !== id && clubInfo(g.clubMeta, c.id).league.id === me.league.id,
   );
+  const local = sameAll.filter((c) => c.nw === me.club.nw);
+  const same = me.club.nw && local.length ? local : sameAll;
   const idx = same.length ? Math.abs(hash(id)) % same.length : 0;
   return same[idx] ?? me.club;
 }
@@ -89,6 +91,8 @@ function hash(s: string): number {
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return h;
 }
+
+export const isNW = (g: Game) => g.player.mode === "northwest";
 
 export function nationOf(g: Game): Nation {
   const n = NATION_BY_NAME[g.player.nation];

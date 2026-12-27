@@ -8,6 +8,7 @@ export type Cat = "phys" | "tech" | "ment";
 export type MeterKey = "morale" | "fitness" | "trust" | "fans" | "media";
 export type Gate = Trait | Personality;
 export type Rng = () => number;
+export type Mode = "open" | "northwest";
 
 export interface PlayerSetup {
   name: string;
@@ -17,6 +18,7 @@ export interface PlayerSetup {
   trait: Trait;
   personality: Personality;
   background: Background;
+  mode: Mode;
 }
 
 /** Effects a choice can have. All optional; omitted means no change. */

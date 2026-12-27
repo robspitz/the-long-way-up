@@ -1,4 +1,4 @@
-import { isAbroadNow, myClub, settledNow } from "./core";
+import { isAbroadNow, isNW, myClub, settledNow } from "./core";
 import type { CardDef, Game } from "./types";
 
 const lowLeague = (g: Game) => myClub(g).league.base <= 58;
@@ -1754,6 +1754,227 @@ export const MONEY_EVENTS: CardDef[] = [
         win: [
           "It's the truth, and it reads like the truth. Nobody who has ever had a mortgage holds it against you.",
           { media: 6, morale: 4 },
+        ],
+      },
+    ],
+  },
+];
+
+/** Flavour for a career spent entirely in the North West. */
+export const NW_EVENTS: CardDef[] = [
+  {
+    id: "nw_london",
+    title: "London Calling",
+    when: (g) => isNW(g) && g.age >= 19,
+    body: "A [London|south-coast|very wealthy London] club has rung your agent with an offer worth [double|nearly triple|a silly multiple of] your wage. Your agent has not stopped pacing. Your mum has said she 'wouldn't dream of interfering', and then interfered for forty minutes.",
+    choices: [
+      {
+        label: "Turn it down. You're not moving for a four-quid coffee.",
+        win: [
+          "You say no. Your agent has a little sit down. The fans find out by Thursday and you do not buy your own pint for a year.",
+          { fans: 14, morale: 8, media: 4 },
+        ],
+      },
+      {
+        label: "Turn it down, and use it to get a rise here.",
+        check: { cat: "ment", diff: 2, bonus: { Professional: 8, Leader: 6 } },
+        win: [
+          "The chairman, pale at the thought of the back page, finds some money down the back of the club sofa.",
+          { moneyW: 12, fans: 6, trust: -2 },
+        ],
+        lose: [
+          "The chairman calls your bluff, wishes you well in London and goes back to his sandwich. You are staying anyway, obviously, and now everybody knows it.",
+          { morale: -6, trust: -4 },
+        ],
+      },
+      {
+        label: "Tell the papers you'd 'rather play in the car park here'.",
+        only: ["Showman", "Maverick"],
+        win: [
+          "It is on a banner by the weekend. The London club's fans are upset, which is a bonus.",
+          { fans: 18, media: 12, morale: 6 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "nw_family",
+    title: "Sunday Dinner",
+    when: isNW,
+    body: "Sunday at your mum's, as ever. [Your nan has views on the left-back.|Your uncle has brought a notebook of tactical suggestions.|Your dad has the match on record and a finger on the pause button.] There is enough gravy to float a ferry.",
+    choices: [
+      {
+        label: "Sit there and take it. Second helpings.",
+        win: [
+          "Your nan says you 'looked tired on Saturday' and gives you an extra Yorkshire. It is the best sports science you get all week.",
+          { morale: 12, fitness: -2 },
+        ],
+      },
+      {
+        label: "Get everyone tickets for the next home game.",
+        win: [
+          "Fourteen of them, in a row, all shouting your name whenever you touch the ball, and several times when you don't.",
+          { morale: 10, fans: 6, moneyW: -1 },
+        ],
+      },
+      {
+        label: "Help your dad with the allotment first.",
+        only: ["Quiet", "Professional", "Engine"],
+        win: [
+          "Two hours of digging in silence. He says 'you did all right Saturday' while looking at a cabbage. You nearly cry.",
+          { morale: 14, fitness: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "nw_derby_week",
+    title: "Derby Week",
+    when: isNW,
+    body: "It's {rival} on Saturday. [The lad who delivers your post supports them and has stopped delivering your post.|Your cousin supports them and has changed his profile picture.|Half your old school supports them and the group chat is a war zone.]",
+    choices: [
+      {
+        label: "Keep your head down all week.",
+        win: [
+          "You go to training, you go home, you put your phone in a drawer. By Saturday you are the calmest man in Lancashire.",
+          { form: 6, trust: 4 },
+        ],
+      },
+      {
+        label: "Give as good as you get in the group chat.",
+        check: { cat: "ment", diff: 0, bonus: { Maverick: 8, Showman: 8 } },
+        win: [
+          "You win the group chat on Tuesday and the match on Saturday. Your cousin has left the country, or at least the conversation.",
+          { form: 8, fans: 10, morale: 8 },
+        ],
+        lose: [
+          "Your best line gets screenshotted and pinned up in their dressing room. Their centre-half has it laminated.",
+          { form: -6, media: 4, trust: -4 },
+        ],
+      },
+      {
+        label: "Take the squad round the supporters' club on Thursday.",
+        only: ["Leader", "Showman"],
+        win: [
+          "Pie, peas and a quiz. An eighty-year-old woman grabs your arm and tells you what it would mean. You don't sleep much. You play like a man possessed.",
+          { fans: 14, form: 8, morale: 6 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "nw_mural",
+    title: "The Mural",
+    when: (g) => isNW(g) && g.meters.fans >= 60,
+    body: "Someone has painted you on the gable end of [a chip shop|a tyre fitter's|the pub by the ground]. It is forty feet high. The likeness is [generous|uncanny from the nose down|closer to your dad, if anything].",
+    choices: [
+      {
+        label: "Go down and thank the artist.",
+        win: [
+          "He is seventeen and did it with his own money. You sign the wall and pay for the paint. The chip shop gives you a card for free chips for life, which you intend to test.",
+          { fans: 12, morale: 10, moneyW: -1 },
+        ],
+      },
+      {
+        label: "Pretend you haven't seen it.",
+        only: ["Quiet"],
+        win: [
+          "You drive the long way round for a month. Everyone finds this far more endearing than if you had posed in front of it.",
+          { fans: 10, morale: 4 },
+        ],
+      },
+      {
+        label: "Pose in front of it, pointing.",
+        win: [
+          "The photo makes the front of the local paper under the headline 'WALL DONE'. Somebody had been waiting years to use that.",
+          { fans: 8, media: 8 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "nw_rain",
+    title: "Weather",
+    when: isNW,
+    body: "It has rained for [eleven|sixteen|twenty-three] days. The training pitch is [a lake|a rumour|being described as 'heavy' by people who are lying]. A new signing from somewhere warm has asked, sincerely, when it stops.",
+    choices: [
+      {
+        label: "Train in it. It's only water.",
+        win: [
+          "You were raised in this. By the end the new lad is blue and you are whistling.",
+          { fitness: 6, trust: 6, morale: 2 },
+        ],
+      },
+      {
+        label: "Tell the new lad it clears up in July.",
+        only: ["Maverick", "Showman", "Leader"],
+        win: [
+          "He believes you. The whole squad keeps it going for a fortnight. Team spirit has rarely been better.",
+          { morale: 10, trust: 2 },
+        ],
+      },
+      {
+        label: "Buy the new lad a proper coat ({cost}).",
+        win: [
+          "A big one, with a hood. He wears it indoors until April and tells everyone back home that you saved his life.",
+          { moneyW: -1, morale: 6, fans: 3, trust: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "nw_school",
+    title: "The Old School",
+    when: isNW,
+    body: "Your old PE teacher, who once told you to 'forget football and learn a trade', has asked you to hand out the prizes at sports day. [He has not changed his tracksuit.|He still calls you by your surname.|He claims he 'always knew'.]",
+    choices: [
+      {
+        label: "Do it graciously.",
+        win: [
+          "You hand out forty certificates and say something about hard work. A girl in Year 8 megs you in the staff-versus-pupils game. You are delighted for her.",
+          { fans: 8, morale: 8 },
+        ],
+      },
+      {
+        label: "Do it, and bring up the 'learn a trade' thing in the speech.",
+        only: ["Maverick", "Showman"],
+        win: [
+          "It gets the biggest laugh of the afternoon. He takes it well, considering, and buys you a pint with visible effort.",
+          { fans: 10, media: 6, morale: 10 },
+        ],
+      },
+      {
+        label: "Send a signed shirt.",
+        win: ["It is raffled to fix the minibus. The minibus is still not fixed.", { fans: 2 }],
+      },
+    ],
+  },
+  {
+    id: "nw_abroad_agent",
+    title: "The Brochure",
+    when: (g) => isNW(g) && g.age >= 22,
+    body: "Your agent has had a brochure printed. It has pictures of [a villa in Spain|a lake in Italy|a penthouse in Dubai] and a number with a lot of noughts. He slides it across the table of a motorway services near [Wigan|Bolton|Warrington].",
+    choices: [
+      {
+        label: "Slide it back.",
+        win: [
+          "'I can see Winter Hill from my bedroom,' you say. He does not know what that means, and that is rather the point.",
+          { morale: 8, fans: 8 },
+        ],
+      },
+      {
+        label: "Keep the brochure. You're still not going.",
+        win: [
+          "It goes in the drawer with the others. On bad days you look at the villa. Then it rains, and you feel better.",
+          { morale: 2, media: 3 },
+        ],
+      },
+      {
+        label: "Ask if the club abroad would move to Stockport.",
+        only: ["Maverick", "Showman", "Quiet"],
+        win: [
+          "Your agent laughs. You do not. He rings them and actually asks. They have not replied.",
+          { morale: 10, media: 6, fans: 6 },
         ],
       },
     ],

@@ -191,18 +191,22 @@ export const NATIONS: Nation[] = [
   N("Wales", "UEFA", 69, 2, UK),
   N("Ireland", "UEFA", 68, 2, UK),
   N("Northern Ireland", "UEFA", 65, 1, UK),
+  N("Israel", "UEFA", 70, 2),
   N("Argentina", "CONMEBOL", 83, 5, [], ["ESP"]),
   N("Australia", "AFC", 70, 2, [], UK),
+  N("Austria", "UEFA", 76, 3, [], ["GER"]),
   N("Belgium", "UEFA", 79, 4, [], ["FRA", "NED"]),
   N("Brazil", "CONMEBOL", 83, 5, [], ["POR"]),
   N("Canada", "CONCACAF", 71, 2, [], ["USA", "ENG", "SCO"]),
   N("Colombia", "CONMEBOL", 77, 3, [], ["ESP"]),
   N("Croatia", "UEFA", 77, 4),
+  N("Czechia", "UEFA", 74, 3),
   N("Denmark", "UEFA", 76, 3),
   N("Egypt", "CAF", 73, 3),
   N("France", "UEFA", 83, 5, ["FRA"]),
   N("Germany", "UEFA", 82, 5, ["GER"]),
   N("Ghana", "CAF", 72, 2, [], UK),
+  N("Greece", "UEFA", 73, 2),
   N("Italy", "UEFA", 81, 4, ["ITA"]),
   N("Ivory Coast", "CAF", 75, 3, [], ["FRA"]),
   N("Jamaica", "CONCACAF", 66, 1, [], UK),
@@ -218,12 +222,80 @@ export const NATIONS: Nation[] = [
   N("South Korea", "AFC", 74, 3),
   N("Spain", "UEFA", 83, 5, ["ESP"]),
   N("Sweden", "UEFA", 74, 3),
-  N("United States", "CONCACAF", 74, 3, ["USA"], UK),
+  N("Switzerland", "UEFA", 77, 3, [], ["GER", "FRA", "ITA"]),
+  N("Turkey", "UEFA", 76, 3),
+  N("Ukraine", "UEFA", 75, 3),
   N("Uruguay", "CONMEBOL", 78, 4, [], ["ESP"]),
+  N("USA", "CONCACAF", 74, 3, ["USA"], UK),
 ];
 export const NATION_BY_NAME: Record<string, Nation> = Object.fromEntries(
   NATIONS.map((n) => [n.name, n]),
 );
+
+// Careers saved before the rename still say "United States".
+const usa = NATION_BY_NAME["USA"];
+if (usa) NATION_BY_NAME["United States"] = usa;
+
+/** flagcdn.com country codes, for the small flag beside a nationality. */
+export const FLAG: Record<string, string> = {
+  England: "gb-eng",
+  Scotland: "gb-sct",
+  Wales: "gb-wls",
+  Ireland: "ie",
+  "Northern Ireland": "gb-nir",
+  Israel: "il",
+  Argentina: "ar",
+  Australia: "au",
+  Austria: "at",
+  Belgium: "be",
+  Brazil: "br",
+  Canada: "ca",
+  Colombia: "co",
+  Croatia: "hr",
+  Czechia: "cz",
+  Denmark: "dk",
+  Egypt: "eg",
+  France: "fr",
+  Germany: "de",
+  Ghana: "gh",
+  Greece: "gr",
+  Italy: "it",
+  "Ivory Coast": "ci",
+  Jamaica: "jm",
+  Japan: "jp",
+  Mexico: "mx",
+  Morocco: "ma",
+  Netherlands: "nl",
+  Nigeria: "ng",
+  Norway: "no",
+  Poland: "pl",
+  Portugal: "pt",
+  Senegal: "sn",
+  "South Korea": "kr",
+  Spain: "es",
+  Sweden: "se",
+  Switzerland: "ch",
+  Turkey: "tr",
+  Ukraine: "ua",
+  Uruguay: "uy",
+  USA: "us",
+  "United States": "us",
+};
+
+export const MODES: { id: "open" | "northwest"; name: string; blurb: string }[] = [
+  {
+    id: "open",
+    name: "The Long Way Up",
+    blurb:
+      "Go anywhere. Spain, Germany, Saudi Arabia, Gateshead. The whole world is your away day.",
+  },
+  {
+    id: "northwest",
+    name: "Never Leave The North West",
+    blurb:
+      "Every club for your whole career is in the North West. Your mum can always get to the match, and will.",
+  },
+];
 
 export const CONTINENTAL: Record<Nation["conf"], string> = {
   UEFA: "Euros",

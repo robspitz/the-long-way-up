@@ -27,6 +27,8 @@ export interface Club {
   c1: string;
   c2: string;
   note: string;
+  /** Manchester / North West of England. */
+  nw: boolean;
 }
 
 const L = (
@@ -64,6 +66,10 @@ export const LEAGUES: League[] = [
   L("l1", "League One", "ENG", "England", 63, 3500, 46, 24, "EFL Trophy", { up: "ch", down: "l2" }),
   L("l2", "League Two", "ENG", "England", 57, 1800, 46, 24, "EFL Trophy", { up: "l1", down: "nl" }),
   L("nl", "National League", "ENG", "England", 52, 800, 46, 24, "FA Trophy", { up: "l2" }),
+  L("nln", "National League North", "ENG", "England", 46, 400, 46, 24, "FA Trophy", { up: "nl" }),
+  L("npl", "Northern Premier League", "ENG", "England", 42, 220, 42, 22, "FA Trophy", {
+    up: "nln",
+  }),
   L("spl", "Scottish Premiership", "SCO", "Scotland", 63, 5000, 38, 12, "Scottish Cup", {
     spread: 4,
   }),
@@ -100,6 +106,31 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+const NORTH_WEST = new Set([
+  "Manchester City",
+  "Manchester United",
+  "Liverpool",
+  "Everton",
+  "Burnley",
+  "Preston North End",
+  "Blackburn Rovers",
+  "Bolton Wanderers",
+  "Wigan Athletic",
+  "Blackpool",
+  "Stockport County",
+  "Tranmere Rovers",
+  "Crewe Alexandra",
+  "Salford City",
+  "Oldham Athletic",
+  "Accrington Stanley",
+  "Morecambe",
+  "Rochdale",
+  "Altrincham",
+  "Macclesfield",
+  "Bury",
+  "FC United of Manchester",
+]);
+
 const league = (id: string, rows: Row[]): Club[] =>
   rows.map(([name, tier, c1, c2, note]) => ({
     id: slug(name),
@@ -109,6 +140,7 @@ const league = (id: string, rows: Row[]): Club[] =>
     c1,
     c2,
     note,
+    nw: NORTH_WEST.has(name),
   }));
 
 export const CLUBS: Club[] = [
@@ -135,6 +167,7 @@ export const CLUBS: Club[] = [
     ["Brentford", 4, "#E30613", "#FFFFFF", "Set pieces and a very clever laptop."],
     ["Bournemouth", 4, "#DA291C", "#000000", "A small ground punching well above its postcode."],
     ["Wolverhampton Wanderers", 4, "#FDB913", "#231F20", "Old gold, new anxieties."],
+    ["Burnley", 4, "#6C1D45", "#99D6EA", "Claret, blue and permanently between divisions."],
   ]),
   ...league("ch", [
     ["Leeds United", 1, "#FFFFFF", "#1D428A", "Marching on together, usually sideways."],
@@ -155,6 +188,13 @@ export const CLUBS: Club[] = [
     ["Stoke City", 3, "#E03A3E", "#FFFFFF", "Yes, it is windy. Yes, it is Tuesday."],
     ["Millwall", 3, "#001D5E", "#FFFFFF", "No one likes them. They have made peace with it."],
     ["Preston North End", 3, "#FFFFFF", "#000055", "Invincible in 1889. Mid-table since."],
+    [
+      "Blackburn Rovers",
+      3,
+      "#009EE0",
+      "#FFFFFF",
+      "Bought the league in 1995. Still has the receipt.",
+    ],
     ["Queens Park Rangers", 3, "#1D5BA4", "#FFFFFF", "Hoops, a tight ground and tighter budgets."],
     [
       "Bristol City",
@@ -176,6 +216,13 @@ export const CLUBS: Club[] = [
     ["Barnsley", 2, "#D71921", "#FFFFFF", "It's just like watching Brazil. It isn't."],
     ["Reading", 2, "#004494", "#FFFFFF", "Royals, technically."],
     ["Wigan Athletic", 2, "#1D59AF", "#FFFFFF", "Won the FA Cup and got relegated the same week."],
+    [
+      "Stockport County",
+      2,
+      "#0B4EA2",
+      "#FFFFFF",
+      "The Hatters. Under the flight path and on the up.",
+    ],
     ["Blackpool", 3, "#F68712", "#FFFFFF", "Tangerine, seaside, bracing."],
     ["Peterborough United", 3, "#005CA9", "#FFFFFF", "Will find a 30-goal striker in a car park."],
     ["Lincoln City", 3, "#D71920", "#000000", "Imps with ideas above their station."],
@@ -206,6 +253,8 @@ export const CLUBS: Club[] = [
     ["Port Vale", 2, "#FFFFFF", "#000000", "The other team in Stoke, which is in Burslem."],
     ["Gillingham", 2, "#0033A0", "#FFFFFF", "Kent's only league club, by default."],
     ["Walsall", 2, "#E21A23", "#FFFFFF", "You can see the ground from the M6. Many do."],
+    ["Salford City", 2, "#E2001A", "#FFFFFF", "Owned by famous ex-players. You may have heard."],
+    ["Oldham Athletic", 3, "#0A53A1", "#FFFFFF", "Founder members of the Premier League. Honest."],
     [
       "Grimsby Town",
       3,
@@ -230,7 +279,6 @@ export const CLUBS: Club[] = [
   ]),
   ...league("nl", [
     ["York City", 1, "#D4161D", "#12284B", "A cathedral city with a chairman on social media."],
-    ["Oldham Athletic", 1, "#0A53A1", "#FFFFFF", "Founder members of the Premier League. Honest."],
     [
       "Southend United",
       1,
@@ -262,6 +310,25 @@ export const CLUBS: Club[] = [
       "#000000",
       "#FFFFFF",
       "Oldest ground in continuous use. The toilets agree.",
+    ],
+  ]),
+  ...league("nln", [
+    [
+      "Macclesfield",
+      1,
+      "#1B4B9B",
+      "#FFFFFF",
+      "Went bust, came back, and bought a bar with a pitch attached.",
+    ],
+  ]),
+  ...league("npl", [
+    ["Bury", 1, "#FFFFFF", "#1B2A6B", "Thrown out of the league in 2019. Refuses to stay dead."],
+    [
+      "FC United of Manchester",
+      2,
+      "#E2001A",
+      "#000000",
+      "Founded in a curry house out of protest. Still protesting.",
     ],
   ]),
   ...league("spl", [
@@ -515,6 +582,11 @@ const pairs: [string, string][] = [
   ["Leeds United", "Sheffield United"],
   ["Bristol City", "Plymouth Argyle"],
   ["Bolton Wanderers", "Wigan Athletic"],
+  ["Blackburn Rovers", "Preston North End"],
+  ["Oldham Athletic", "Salford City"],
+  ["Rochdale", "Altrincham"],
+  ["Bury", "FC United of Manchester"],
+  ["Stockport County", "Blackpool"],
   ["Barnsley", "Rotherham United"],
   ["Notts County", "Nottingham Forest"],
   ["Port Vale", "Crewe Alexandra"],

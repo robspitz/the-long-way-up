@@ -3,8 +3,10 @@ import { CLUBS, LEAGUES } from "@/game/clubs";
 import { overall, seeded } from "@/game/core";
 import { BACKGROUNDS, NATIONS } from "@/game/data";
 import { canRetire, newGame, retire } from "@/game/engine";
+import { getClub } from "@/game/core";
+import type { PlayerSetup } from "@/game/types";
 import { ABROAD_EVENTS, EVENTS, MONEY_EVENTS, SPAIN_EVENTS } from "@/game/events";
-import { playCareer } from "./sim";
+import { playCareer, playCareerAs } from "./sim";
 
 const REQUIRED = [
   "Premier League",
@@ -55,6 +57,7 @@ describe("balancing", () => {
             trait: "Poacher",
             personality: "Quiet",
             background: bg.id,
+            mode: "open",
           },
           seeded(s),
         );
@@ -111,6 +114,7 @@ describe("endings", () => {
         trait: "Leader",
         personality: "Showman",
         background: "Big Academy",
+        mode: "open",
       },
       seeded(1),
     );
@@ -121,4 +125,131 @@ describe("endings", () => {
     expect(g.age).toBe(30);
     expect(g.ending?.title).toBeTruthy();
   });
+});
+
+describe("North West", () => {
+  const setup = (mode: PlayerSetup["mode"], nation = "England"): PlayerSetup => ({
+    name: "T",
+    nation,
+    position: "CM",
+    foot: "Right",
+    trait: "Engine",
+    personality: "Quiet",
+    background: "Non-League Kid",
+    mode,
+  });
+
+  it("has the named North West clubs", () => {
+    for (const n of [
+      "Stockport County",
+      "Oldham Athletic",
+      "Rochdale",
+      "Salford City",
+      "Altrincham",
+      "Macclesfield",
+    ]) {
+      const c = CLUBS.find((x) => x.name === n);
+      expect(c?.nw, n).toBe(true);
+    }
+  });
+
+  it("gives a normal career at least one North West first offer, usually two", () => {
+    let two = 0;
+    const runs = 200;
+    for (let s = 1; s <= runs; s++) {
+      const g = newGame(setup("open", s % 2 ? "England" : "Israel"), seeded(s));
+      const nw = g.offers.filter((o) => getClub(o.clubId).nw).length;
+      expect(nw).toBeGreaterThanOrEqual(1);
+      if (nw >= 2) two++;
+    }
+    expect(two / runs).toBeGreaterThan(0.5);
+  });
+
+  it("only ever offers North West clubs in Never Leave The North West mode", () => {
+    for (let i = 0; i < 40; i++) {
+      const g = playCareer(
+        i * 19 + 4,
+        "smart",
+        99,
+        (s) => {
+          for (const o of s.offers) expect(getClub(o.clubId).nw).toBe(true);
+        },
+        "northwest",
+      );
+      for (const o of newGame(setup("northwest"), seeded(i + 1)).offers)
+        expect(getClub(o.clubId).nw).toBe(true);
+      for (const h of g.history) expect(getClub(h.clubId).nw, h.clubId).toBe(true);
+      expect([
+        "King of the North West",
+        "One-Town Legend",
+        "Northern Soul",
+        "M60 Journeyman",
+        "Local Hero",
+        "Never Left",
+      ]).toContain(g.ending?.title);
+    }
+  }, 60000);
+});
+
+describe("nationalities", () => {
+  it("includes Israel and the rest of the requested list", () => {
+    const want = [
+      "England",
+      "Scotland",
+      "Wales",
+      "Ireland",
+      "Israel",
+      "Spain",
+      "France",
+      "Germany",
+      "Italy",
+      "Netherlands",
+      "Portugal",
+      "Belgium",
+      "Croatia",
+      "Denmark",
+      "Norway",
+      "Sweden",
+      "Poland",
+      "Turkey",
+      "Greece",
+      "Austria",
+      "Switzerland",
+      "Czechia",
+      "Ukraine",
+      "Brazil",
+      "Argentina",
+      "Uruguay",
+      "Colombia",
+      "Mexico",
+      "USA",
+      "Canada",
+      "Japan",
+      "South Korea",
+      "Australia",
+      "Nigeria",
+      "Ghana",
+      "Senegal",
+      "Morocco",
+      "Egypt",
+    ];
+    for (const n of want)
+      expect(
+        NATIONS.some((x) => x.name === n),
+        n,
+      ).toBe(true);
+  });
+
+  it("calls Israeli players up for Israel and sends them to tournament summers", () => {
+    let capped = 0;
+    let tournaments = 0;
+    for (let i = 0; i < 40; i++) {
+      const g = playCareerAs("Israel", i * 23 + 7, (s) => {
+        if (s.phase === "tournamentResult") tournaments++;
+      });
+      if (g.caps > 0) capped++;
+    }
+    expect(capped).toBeGreaterThan(10);
+    expect(tournaments).toBeGreaterThan(0);
+  }, 60000);
 });

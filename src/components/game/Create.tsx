@@ -7,10 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BACKGROUNDS, NATIONS, PERSONALITIES, POSITIONS, TRAITS } from "@/game/data";
+import { BACKGROUNDS, MODES, NATIONS, PERSONALITIES, POSITIONS, TRAITS } from "@/game/data";
 import type { PlayerSetup } from "@/game/types";
 import { cn } from "@/lib/utils";
-import { Btn, Heading, Panel } from "./ui";
+import { Btn, Flag, Heading, Panel } from "./ui";
 
 function Option({
   active,
@@ -52,6 +52,7 @@ const STEPS = [
   "What's your thing?",
   "What are you like?",
   "Where did you come from?",
+  "How far will you go?",
 ];
 
 export function Create({
@@ -63,13 +64,14 @@ export function Create({
 }) {
   const [step, setStep] = useState(0);
   const [p, setP] = useState<PlayerSetup>({
-    name: "",
+    name: "Rob Spitz",
     nation: "England",
     position: "CM",
     foot: "Right",
     trait: "Engine",
     personality: "Professional",
     background: "Non-League Kid",
+    mode: "open",
   });
   const set = <K extends keyof PlayerSetup>(k: K, v: PlayerSetup[K]) =>
     setP((o) => ({ ...o, [k]: v }));
@@ -103,7 +105,7 @@ export function Create({
               id="pname"
               value={p.name}
               onChange={(e) => set("name", e.target.value.slice(0, 28))}
-              placeholder="e.g. Danny Hargreaves"
+              placeholder="e.g. Rob Spitz"
               autoComplete="off"
               className="h-12 w-full rounded-xl border border-input bg-muted/60 px-4 text-lg outline-hidden placeholder:text-muted-foreground/60 focus-visible:border-primary"
             />
@@ -122,7 +124,10 @@ export function Create({
               <SelectContent className="max-h-72">
                 {NATIONS.map((n) => (
                   <SelectItem key={n.name} value={n.name}>
-                    {n.name}
+                    <span className="flex items-center gap-2.5">
+                      <Flag nation={n.name} />
+                      {n.name}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -224,6 +229,19 @@ export function Create({
               blurb={t.blurb}
               extra={`Starts ${t.start[0]}-${t.start[1]}`}
               onClick={() => set("background", t.id)}
+            />
+          ))}
+        </div>
+      )}
+      {step === 5 && (
+        <div className="space-y-2">
+          {MODES.map((m) => (
+            <Option
+              key={m.id}
+              active={p.mode === m.id}
+              title={m.name}
+              blurb={m.blurb}
+              onClick={() => set("mode", m.id)}
             />
           ))}
         </div>

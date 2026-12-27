@@ -16,6 +16,7 @@ import {
   clubInfo,
   getClub,
   isHome,
+  isNW,
   money,
   myClub,
   ovrInt,
@@ -25,11 +26,11 @@ import {
   wageBand,
   wageText,
 } from "@/game/core";
-import { TRAINING } from "@/game/data";
+import { MODES, TRAINING } from "@/game/data";
 import { careerSummary, currentCard, shareText } from "@/game/engine";
 import type { Game, Offer } from "@/game/types";
 import { cn } from "@/lib/utils";
-import { Btn, Chip, Crest, Heading, Meter, Panel, Stat } from "./ui";
+import { Btn, Chip, Crest, Flag, Heading, Meter, Panel, Stat } from "./ui";
 
 const KIND_LABEL: Record<Offer["kind"], string> = {
   transfer: "Transfer",
@@ -71,6 +72,7 @@ function OfferCard({
         <Chip tone={o.role === "Star" || o.role === "Starter" ? "pitch" : "muted"}>
           Role: {o.role}
         </Chip>
+        {ci.club.nw && <Chip tone="amber">North West</Chip>}
         {abroad && (
           <Chip>
             <Plane className="mr-1 size-3" />
@@ -213,10 +215,16 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
               <div className="label-caps">Overall</div>
             </div>
           </div>
-          <p className="relative mt-3 text-sm text-muted-foreground">
-            {g.player.nation} · {g.player.trait} · {g.player.personality} · {g.player.background}
-            {g.caps ? ` · ${g.caps} caps` : ""}
+          <p className="relative mt-3 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+            <Flag nation={g.player.nation} size={18} />
+            <span>
+              {g.player.nation} · {g.player.trait} · {g.player.personality} · {g.player.background}
+              {g.caps ? ` · ${g.caps} caps` : ""}
+            </span>
           </p>
+          <div className="relative mt-2.5" data-testid="mode">
+            <Chip tone={isNW(g) ? "amber" : "muted"}>Mode: {modeName(g)}</Chip>
+          </div>
         </Panel>
 
         {g.news.length > 0 && (
@@ -516,7 +524,11 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
   const d = r.ovrTo - r.ovrFrom;
   return (
     <div>
-      <Heading kicker={`Season report · ${r.season}`} title={getClub(r.clubId).name} />
+      <Heading
+        kicker={`Season report · ${r.season}`}
+        title={getClub(r.clubId).name}
+        crestId={r.clubId}
+      />
       <div className="space-y-3">
         <Panel pitch className="crowd overflow-hidden">
           <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
@@ -692,8 +704,14 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
             <div className="label-caps text-primary">The Long Way Up · Career card</div>
             <h2 className="mt-2 text-5xl font-extrabold text-primary">{e.title}</h2>
             <div className="mt-2 font-display text-2xl font-bold uppercase">{g.player.name}</div>
-            <div className="text-sm text-muted-foreground">
-              {g.player.nation} · {g.player.position} · {START(g)}-{g.year} · finished at {g.age}
+            <div className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+              <Flag nation={g.player.nation} size={18} />
+              <span>
+                {g.player.nation} · {g.player.position} · {START(g)}-{g.year} · finished at {g.age}
+              </span>
+            </div>
+            <div className="mt-2">
+              <Chip tone={isNW(g) ? "amber" : "muted"}>Mode: {modeName(g)}</Chip>
             </div>
             <p className="mt-3 text-[0.95rem] leading-relaxed">{e.blurb}</p>
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -749,4 +767,6 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
   );
 }
 
+const modeName = (g: Game) =>
+  MODES.find((m) => m.id === (isNW(g) ? "northwest" : "open"))?.name ?? "The Long Way Up";
 const START = (g: Game) => g.year - g.history.length;

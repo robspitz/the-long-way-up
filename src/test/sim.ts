@@ -14,7 +14,7 @@ import {
 } from "@/game/engine";
 import { BACKGROUNDS, NATIONS, POSITIONS, PERSONALITIES, TRAITS } from "@/game/data";
 import { ROLE_RANK } from "@/game/core";
-import type { Game, Rng } from "@/game/types";
+import type { Game, Mode, Rng } from "@/game/types";
 
 export type Policy = "smart" | "bench" | "low";
 
@@ -24,18 +24,21 @@ export function playCareer(
   policy: Policy = "smart",
   retireAt = 99,
   onSeason?: (g: Game) => void,
+  mode: Mode = "open",
+  nation?: string,
 ): Game {
   const rng: Rng = seeded(seed);
   const at = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)] as T;
   let g = newGame(
     {
       name: "Test Player",
-      nation: at(NATIONS).name,
+      nation: nation ?? at(NATIONS).name,
       position: at(POSITIONS).id,
       foot: "Right",
       trait: at(TRAITS).id,
       personality: at(PERSONALITIES).id,
       background: at(BACKGROUNDS).id,
+      mode,
     },
     rng,
   );
@@ -57,6 +60,7 @@ export function playCareer(
       if (g.age >= retireAt && g.age >= 30) g = retire(g);
       else g = openWindow(g);
     } else if (g.phase === "window") {
+      onSeason?.(g);
       const best = [...g.offers].sort(
         (a, b) => score(b.clubId, b.role) - score(a.clubId, a.role),
       )[0];
@@ -89,8 +93,14 @@ export function playCareer(
     } else if (g.phase === "report") {
       onSeason?.(g);
       g = afterReport(g, rng);
-    } else if (g.phase === "tournamentResult") g = afterTournament(g, rng);
+    } else if (g.phase === "tournamentResult") {
+      onSeason?.(g);
+      g = afterTournament(g, rng);
+    }
   }
   return g;
 }
 export { myClub, overall };
+
+export const playCareerAs = (nation: string, seed: number, onStep?: (g: Game) => void) =>
+  playCareer(seed, "smart", 99, onStep, "open", nation);
