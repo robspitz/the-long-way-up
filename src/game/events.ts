@@ -128,7 +128,7 @@ export const EVENTS: CardDef[] = [
     choices: [
       { label: "Do the whole plan. Even the beetroot.", win: ["Three weeks of misery, then you start feeling annoyingly excellent.", { fitness: 12, morale: -3 }] },
       { label: "Meet halfway. Vegetables on weekdays.", win: ["A compromise both parties can live with. The nutritionist calls it 'a start'. You call it 'finished'.", { fitness: 5 }] },
-      { label: "Hire a private chef ({cost}).", when: undefined as never, win: ["He cooks, he shops, he hides the biscuits. Best money you've ever spent.", { moneyW: -10, fitness: 14, morale: 4 }] },
+      { label: "Hire a private chef ({cost}).", win: ["He cooks, he shops, he hides the biscuits. Best money you've ever spent.", { moneyW: -10, fitness: 14, morale: 4 }] },
       { label: "A pie never hurt anyone.", only: ["Maverick", "Brick Wall"], win: ["The pie did not hurt you. The pies, plural and cumulative, are another matter.", { morale: 6, fitness: -8, fans: 3 }] },
     ],
   },
@@ -282,7 +282,7 @@ export const EVENTS: CardDef[] = [
   {
     id: "punditry",
     title: "The Sofa",
-    when: (g) => g.age >= 31 && g.media >= 0 && g.meters.media >= 35,
+    when: (g) => g.age >= 31 && g.meters.media >= 35,
     body: "A broadcaster wants you on the sofa for [a midweek cup game|the international break|a Monday night show]. The fee is decent. You'll have to have opinions and wear a jacket.",
     choices: [
       { label: "Do it. Be measured.", win: ["You say 'for me' before every sentence and get asked back. A second career clears its throat somewhere.", { moneyW: 3, media: 8 }] },
@@ -387,7 +387,7 @@ export const EVENTS: CardDef[] = [
       { label: "Go. Switch off completely.", win: ["You don't touch a ball for fourteen days. You come back four pounds heavier and substantially happier.", { morale: 12, fitness: -5 }] },
       { label: "Go, and take your running shoes.", only: ["Professional", "Engine"], win: ["Six o'clock runs on the beach while everyone sleeps. You're a bore on holiday and a machine in pre-season.", { morale: 6, fitness: 6 }] },
       { label: "Stay home and train.", win: ["The fittest you've ever been in July. Your partner is spending the summer communicating by text.", { fitness: 10, morale: -6 }] },
-      { label: "Upgrade everyone to somewhere with a butler ({cost}).", when: undefined as never, win: ["Nobody knows what to say to the butler. It's still the best holiday anyone can remember.", { moneyW: -8, morale: 16, fitness: -4 }] },
+      { label: "Upgrade everyone to somewhere with a butler ({cost}).", win: ["Nobody knows what to say to the butler. It's still the best holiday anyone can remember.", { moneyW: -8, morale: 16, fitness: -4 }] },
     ],
   },
   {
