@@ -4,6 +4,7 @@ import { getClub, initials, isNW } from "@/game/core";
 import { careerSummary, curveballsSurvived, famousMoments } from "@/game/engine";
 import type { Game } from "@/game/types";
 import { clubShades } from "./theme";
+import { logoSvg } from "./logo";
 
 const W = 1080;
 const PAD = 72;
@@ -79,6 +80,14 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
   }
   const clubIds = s.clubs.slice(0, 16);
   const badges = await Promise.all(clubIds.map(loadBadge));
+  const logo = new Image();
+  const logoUrl = URL.createObjectURL(new Blob([logoSvg()], { type: "image/svg+xml" }));
+  try {
+    logo.src = logoUrl;
+    await logo.decode();
+  } finally {
+    URL.revokeObjectURL(logoUrl);
+  }
 
   const tall = document.createElement("canvas");
   tall.width = W;
@@ -114,7 +123,8 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
   run(() => {
     ctx.font = `700 30px ${DISPLAY}`;
     ctx.fillStyle = AMBER;
-    ctx.fillText("THE LONG WAY UP  ·  CAREER CARD", PAD, y);
+    ctx.drawImage(logo, PAD, y - 46, 60, 60);
+    ctx.fillText("THE LONG WAY UP  ·  CAREER CARD", PAD + 78, y);
     y += 20;
     ctx.font = `800 118px ${DISPLAY}`;
     ctx.fillStyle = AMBER;

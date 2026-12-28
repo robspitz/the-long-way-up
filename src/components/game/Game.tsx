@@ -46,6 +46,7 @@ import {
 import { getClub } from "@/game/core";
 import { clubTheme } from "./theme";
 import { Btn, Crest } from "./ui";
+import { Logo } from "./Logo";
 
 const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
 
@@ -63,6 +64,7 @@ function Title({
   return (
     <div className="flex min-h-[78dvh] flex-col justify-center">
       <div className="screen-in">
+        <Logo className="mb-5 size-32 sm:size-40" />
         <div className="label-caps text-primary">A footballer's career, the slow way</div>
         <h1 className="mt-3 text-[5.2rem] font-extrabold leading-[0.82]">
           The Long
@@ -316,9 +318,12 @@ export function Game() {
         <button
           type="button"
           onClick={() => setView("title")}
-          className="font-display text-lg font-extrabold uppercase tracking-[0.14em]"
+          className="flex min-w-0 items-center gap-2 font-display text-sm font-extrabold uppercase tracking-[0.08em]"
         >
-          The Long Way <span className="text-primary">Up</span>
+          <Logo className="size-9" decorative />
+          <span>
+            The Long Way <span className="text-primary">Up</span>
+          </span>
         </button>
         <div className="flex items-center gap-1">
           <button

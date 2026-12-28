@@ -47,3 +47,5 @@ use the editor.
 - The page theme comes from the current club's two colours through `clubTheme` in `src/components/game/theme.ts`, set as CSS variables on the root; success and danger colours stay fixed. Why: any club stays readable, and red clubs don't look like errors.
 - `vite.config.ts` stamps one build id into page and server; the page compares it with `/api/version` and reloads once if it is behind. Why: nobody keeps playing an old build.
 - Small spends are priced by `priceOf` (shopping scale), not weeks of wage; only big-ticket items and fines marked `wageLinked` follow the wage. Why: no five-figure trainers.
+
+- The official logo is authored once in `src/components/game/logo.ts`; inline SVG, local icons and the legacy canvas use that geometry. Why: the nephew-selected crest stays consistent without external logo requests.
