@@ -1161,7 +1161,7 @@ export const RARE_MOMENTS: CardDef[] = [
   {
     id: "rare_floodlights",
     title: "The Lights Go Out",
-    body: "Sixty-three minutes of a night game and every floodlight in the ground goes off at once, with a noise like a giant sitting down. Nine thousand people say 'ooh'. The referee can be heard asking whether anyone has a torch. Over the tannoy, a man who has clearly never used it before asks everyone to remain calm and asks Derek to come to the electrics cupboard.",
+    body: "Sixty-three minutes of a night game and every floodlight in the ground goes off at once, with a noise like a giant sitting down. {crowd} people say 'ooh'. The referee can be heard asking whether anyone has a torch. Over the tannoy, a man who has clearly never used it before asks everyone to remain calm and asks Derek to come to the electrics cupboard.",
     choices: [
       {
         label: "Lead the singing. Somebody's got to.",

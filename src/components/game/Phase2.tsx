@@ -9,14 +9,14 @@ import {
   Users,
 } from "lucide-react";
 import { CHALLENGES, parseCode } from "@/game/challenges";
-import { compact, getClub, money } from "@/game/core";
+import { clubInfo, compact, getClub, money } from "@/game/core";
 import { goalProgress } from "@/game/engine";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
 import { bondLabel, kidAge, kidStage } from "@/game/home";
 import { ownedList } from "@/game/shop";
 import { AGENT_BLURB, cleanHandle, handleOf, MGR_STYLES } from "@/game/people";
-import { MONTHS, oppName, seasonSoFar } from "@/game/season";
+import { monthsOf, oppName, seasonSoFar } from "@/game/season";
 import type { Game, Match, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Chip, Crest, Heading, ordinal, Panel, StickyBar, TableStrip, useCountUp } from "./ui";
@@ -213,7 +213,8 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
     }),
     { w: 0, d: 0, l: 0, goals: 0 },
   );
-  const months = MONTHS.map((name, mi) => ({ name, ms: rows.filter((m) => m.m === mi) })).filter(
+  // The months are the ones that league plays in: March to December in a summer league.
+  const months = monthsOf(clubInfo(g.clubMeta, r.clubId).league).map((name, mi) => ({ name, ms: rows.filter((m) => m.m === mi) })).filter(
     (x) => x.ms.length,
   );
   const size = r.table?.size ?? 0;

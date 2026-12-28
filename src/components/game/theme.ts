@@ -26,7 +26,9 @@ export function clubShades(c1: string, c2: string): [string, string] {
   const a = toOklch(c1);
   const b = toOklch(c2);
   const vivid = (x: { l: number; c: number }) => x.c >= 0.06 && x.l > 0.18;
-  const m = vivid(a) ? a : vivid(b) ? b : { c: 0, h: 0 };
+  // A club in white keeps a neutral card: Real Madrid is not gold.
+  const white = a.l > 0.93 && a.c < 0.03;
+  const m = white ? { c: Math.min(0.03, b.c * 0.2), h: b.h } : vivid(a) ? a : vivid(b) ? b : { c: 0, h: 0 };
   return [
     `oklch(0.33 ${f(Math.min(0.1, m.c * 0.6))} ${f(m.h)})`,
     `oklch(0.16 ${f(Math.min(0.035, m.c * 0.22))} ${f(m.h)})`,

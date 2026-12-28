@@ -1916,6 +1916,8 @@ const LOCAL_OTHER = {
 function yearOf(g: Game, card: Card | null): number {
   if (!card || g.cardMode !== "season" || !g.fixtures.length) return g.year + 1;
   const i = clamp(card.fix ?? card.at ?? 0, 0, g.fixtures.length - 1);
+  // A league played inside one calendar year never crosses into the next.
+  if (isSummerLeague(myClub(g).league)) return g.year;
   return (g.fixtures[i]?.m ?? 0) <= 4 ? g.year : g.year + 1;
 }
 
@@ -3561,6 +3563,8 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   }
   if (post) addPost(g, post);
   if (success === false || (fixNow?.done && fixNow.gf < fixNow.ga)) bigMoment = false;
+  // The counter he can see after a result is banked too: the final total never comes in below it.
+  if (g.cardMode === "season") bankGoal(g);
   const newPage = g.pages[g.pages.length - 1]?.id;
   g.outcome = {
     success,
@@ -3594,6 +3598,7 @@ function advance(g: Game, rng: Rng): void {
     }
     return;
   }
+  if (g.cardMode === "season") bankGoal(g);
   if (g.cardMode === "season" && playoffStep(g, rng)) return;
   if (g.cardMode === "tournament") finishTournament(g, rng);
   else if (g.cardMode === "deadline") advanceDeadline(g, rng);
@@ -3770,7 +3775,7 @@ function playoffStep(g: Game, rng: Rng): boolean {
     add(
       big.acts.map((d, i) => {
         const c = dress(
-          buildCard(d, g, "moment", `May · ${L.name} play-off final`, rng, L.base),
+          buildCard(d, g, "moment", `${monthName(g, 9)} · ${L.name} play-off final`, rng, L.base),
           opp,
           g.flags["po_place"] ?? 0,
         );
@@ -3801,7 +3806,7 @@ function playoffStep(g: Game, rng: Rng): boolean {
   g.notes["poOpp"] = opp;
   add([
     dress(
-      buildCard(PLAYOFF_SEMI, g, "moment", `May · ${L.name} play-off semi-final`, rng, L.base),
+      buildCard(PLAYOFF_SEMI, g, "moment", `${monthName(g, 9)} · ${L.name} play-off semi-final`, rng, L.base),
       opp,
       place,
     ),
