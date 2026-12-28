@@ -158,7 +158,9 @@ import {
 import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
 import { homeCtx, jobFor, partnerJob, partnerView, pickConundrum } from "./home";
 import { pickService, SERVICE_FOLLOW, serviceCtx } from "./service";
+import { awardCaps, capsLine } from "./intl";
 import type {
+  SeasonRecord,
   AttrChange,
   Card,
   CardDef,
@@ -276,6 +278,7 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
     history: [],
     trophies: [],
     caps: 0,
+    intlGoals: 0,
     intlActive: false,
     clubMeta: {},
     settled: {},
@@ -3645,16 +3648,17 @@ function simulateSeason(g: Game, rng: Rng) {
   let intlText: string;
   let intlCalled = false;
   let intlChance = 0;
+  let won: ReturnType<typeof awardCaps> | null = null;
   if (g.intlActive) {
     if (ovr1 < nat.lvl - 6 || (g.age >= 37 && ovr1 < nat.lvl)) {
       g.intlActive = false;
       intlText = `${nat.name} have stopped calling. Nobody announced anything. International retirement by mutual silence, on ${g.caps} caps.`;
     } else {
       const add = rint(rng, 4, 9);
-      g.caps += add;
+      won = awardCaps(g, add);
       intlCalled = true;
       intlChance = 1;
-      intlText = `${add} more caps for ${nat.name}, taking you to ${g.caps}. ${fresh(
+      intlText = `${add} more caps for ${nat.name}${won.goals ? ` and ${won.goals} goal${won.goals === 1 ? "" : "s"}` : ""}, taking you to ${capsLine(g.caps, g.intlGoals)}. ${fresh(
         g,
         "caps",
         [
@@ -3674,11 +3678,12 @@ function simulateSeason(g: Game, rng: Rng) {
       g.intlActive = true;
       intlCalled = true;
       const add = rint(rng, 1, 4);
-      g.caps += add;
+      won = awardCaps(g, add);
+      const got = won.goals ? ` and ${won.goals === 1 ? "a goal" : `${won.goals} goals`}` : "";
       intlText =
         g.caps === add
-          ? `Called up by ${nat.name}: ${add} cap${add === 1 ? "" : "s"} this season, the first as a 78th-minute substitute in a friendly. Your mum has framed the shirt.`
-          : `Back in the ${nat.name} squad. ${add} more cap${add === 1 ? "" : "s"}, taking you to ${g.caps}.`;
+          ? `Called up by ${nat.name}: ${add} cap${add === 1 ? "" : "s"}${got} this season, the first as a 78th-minute substitute in a friendly.`
+          : `Back in the ${nat.name} squad. ${add} more cap${add === 1 ? "" : "s"}${got}, taking you to ${capsLine(g.caps, g.intlGoals)}.`;
     } else if (intlChance <= 0) {
       intlText = `${nat.name}: not on the radar. The manager has never heard of you, and at this level that's reasonable.`;
     } else {
@@ -3788,7 +3793,7 @@ function simulateSeason(g: Game, rng: Rng) {
     hadBreak: (g.flags["broke"] ?? 0) > 0,
   });
   if (verdict === "breakthrough") g.flags["broke"] = g.year;
-  const rec = {
+  const rec: SeasonRecord = {
     season,
     age: g.age,
     clubId: g.clubId,
@@ -3803,6 +3808,7 @@ function simulateSeason(g: Game, rng: Rng) {
     finish,
     trophies,
     ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
+    ...(won ? { caps: won.caps, intlGoals: won.goals } : {}),
     ...(g.flags["janMove"] === g.year && g.notes["janFrom"] ? { janFrom: g.notes["janFrom"] } : {}),
   };
   delete g.notes["janFrom"];
@@ -3893,6 +3899,8 @@ function simulateSeason(g: Game, rng: Rng) {
     intlText,
     intlCalled,
     intlChance,
+    ...(won ? { intlCaps: won.caps, intlGoals: won.goals } : {}),
+    ...(won?.mark ? { intlMark: won.mark } : {}),
     notes: around.notes,
     rival: around.rival,
     ticker: [],
@@ -4252,8 +4260,17 @@ function finishTournament(g: Game, rng: Rng) {
           : stage === "Semi-finals"
             ? 6
             : 7;
-  g.caps += capsWon;
-  t.text += ` ${capsWon} caps at the tournament, taking you to ${g.caps}.`;
+  const tw = awardCaps(g, capsWon);
+  t.caps = tw.caps;
+  t.goals = tw.goals;
+  if (tw.mark) t.mark = tw.mark;
+  // Tournament caps belong to the season that has just finished.
+  const done = g.history[g.history.length - 1];
+  if (done) {
+    done.caps = (done.caps ?? 0) + tw.caps;
+    done.intlGoals = (done.intlGoals ?? 0) + tw.goals;
+  }
+  t.text += ` ${capsLine(tw.caps, tw.goals)} at the tournament, taking you to ${capsLine(g.caps, g.intlGoals)}.`;
   if (stage === "Winners") {
     g.trophies.push({ year: g.year + 1, name: t.name.replace(/^\d+ /, "") });
     g.meters.media = clamp(g.meters.media + 20, 0, 100);
@@ -4385,6 +4402,7 @@ export interface Summary {
   peak: number;
   trophies: { year: number; name: string }[];
   caps: number;
+  intlGoals: number;
   best: number;
   lastLeague: string;
 }
@@ -4405,6 +4423,7 @@ export function careerSummary(g: Game): Summary {
     peak: Math.round(g.peakOvr),
     trophies: g.trophies,
     caps: g.caps,
+    intlGoals: g.intlGoals ?? 0,
     best: h.reduce((a, r) => Math.max(a, r.rating), 0),
     lastLeague: h[h.length - 1]?.leagueName ?? "",
   };
@@ -4679,6 +4698,7 @@ export function seeStory(g0: Game): Game {
       cs: s.cs,
       peak: s.peak,
       caps: s.caps,
+      intlGoals: s.intlGoals,
       trophies: s.trophies.map(trophyLabel),
       clubs: s.clubs,
       startYear: START_YEAR,
@@ -4731,7 +4751,7 @@ export function shareText(g: Game, extra: string[] = []): string {
     s.trophies.length
       ? `Trophies (${s.trophies.length}): ${s.trophies.map(trophyLabel).join(", ")}`
       : `Trophies: none, but thanks for asking`,
-    s.caps ? `${s.caps} caps for ${g.player.nation}` : ``,
+    s.caps ? `${g.player.nation}: ${capsLine(s.caps, s.intlGoals)}` : ``,
     isNW(g) ? `Mode: Never Leave The North West` : ``,
     moments.length ? `Remembered for: ${moments.slice(0, 3).join("; ")}` : ``,
     curves.length ? `Life happened: ${curves.join("; ")}` : ``,
@@ -4784,6 +4804,7 @@ function migrate(g: Game): Game {
   def("legacyPts", 0);
   def("curveballs", []);
   def("jan", null);
+  def("intlGoals", 0);
   {
     const fm = g.people.family as unknown as Record<string, unknown>;
     if (fm["bond"] === undefined) fm["bond"] = 70;

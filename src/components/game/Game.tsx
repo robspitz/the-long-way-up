@@ -55,8 +55,9 @@ import {
 } from "./Screens";
 import { getClub } from "@/game/core";
 import { MoneyBar, MoneyScreen, ShopContext } from "./Money";
+import { capsLine } from "@/game/intl";
 import { clubTheme } from "./theme";
-import { Btn, Crest } from "./ui";
+import { Flag, Btn, Crest } from "./ui";
 import { Logo } from "./Logo";
 
 const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
@@ -466,7 +467,7 @@ export function Game() {
           className="flex min-w-0 items-center gap-2 font-display text-sm font-extrabold uppercase tracking-[0.08em]"
         >
           <Logo className="size-9" decorative />
-          <span>
+          <span className="whitespace-nowrap">
             The Long Way <span className="text-primary">Up</span>
           </span>
         </button>
@@ -480,6 +481,20 @@ export function Game() {
           >
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </button>
+          {view === "play" && g && g.caps > 0 && (
+            <span
+              data-testid="caps-badge"
+              aria-label={`${g.player.nation}: ${capsLine(g.caps, g.intlGoals ?? 0)}`}
+              title={`${g.player.nation}: ${capsLine(g.caps, g.intlGoals ?? 0)}`}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary/40 px-2 text-sm font-semibold tabular-nums text-primary"
+            >
+              <Flag nation={g.player.nation} size={16} />
+              {g.caps}
+              {(g.intlGoals ?? 0) > 0 && (
+                <span className="text-foreground/80">· {g.intlGoals}g</span>
+              )}
+            </span>
+          )}
           {view === "play" && g && g.phase !== "firstOffers" && (
             <button
               type="button"
@@ -505,7 +520,10 @@ export function Game() {
                   type="button"
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
                 >
-                  <RotateCcw className="size-4" /> New career
+                  <RotateCcw className="size-4" />
+                  <span className={g.caps > 0 ? "sr-only sm:not-sr-only" : undefined}>
+                    New career
+                  </span>
                 </button>
               </RestartDialog>
             )}

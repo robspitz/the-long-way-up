@@ -258,6 +258,16 @@ export interface SeasonRecord {
   /** Goalkeepers only. */
   saves?: number;
   conceded?: number;
+  /** International caps and goals won in this season, any summer tournament included. */
+  caps?: number;
+  intlGoals?: number;
+}
+
+/** A cap that came with a presentation. */
+export interface CapMark {
+  n: number;
+  title: string;
+  text: string;
 }
 
 export interface AttrChange {
@@ -297,6 +307,10 @@ export interface Report {
   intlText: string;
   intlCalled: boolean;
   intlChance: number;
+  /** Caps and goals for the country this season. */
+  intlCaps?: number;
+  intlGoals?: number;
+  intlMark?: CapMark;
   notes: string[];
   rival: { name: string; clubId: string; ovr: number; line: string; ahead: boolean } | null;
   ticker: { month: string; w: number; d: number; l: number; note: string | null }[];
@@ -547,6 +561,8 @@ export interface Game {
   history: SeasonRecord[];
   trophies: { year: number; name: string }[];
   caps: number;
+  /** Goals scored for the country. */
+  intlGoals: number;
   intlActive: boolean;
   clubMeta: Record<string, { league: string; tier: number }>;
   settled: Record<string, number>;
@@ -566,7 +582,15 @@ export interface Game {
   outcome: OutcomeView | null;
   work: SeasonWork;
   report: Report | null;
-  tournament: { name: string; stage: string; text: string; won: number } | null;
+  tournament: {
+    name: string;
+    stage: string;
+    text: string;
+    won: number;
+    caps?: number;
+    goals?: number;
+    mark?: CapMark;
+  } | null;
   ending: Ending | null;
   people: People;
   /** Consecutive match moments that came off (positive) or did not (negative). */

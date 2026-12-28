@@ -53,12 +53,13 @@ import {
   trophyLabel,
 } from "@/game/engine";
 import { oppName } from "@/game/season";
-import type { AttrChange, Game, Offer, Pace } from "@/game/types";
+import type { AttrChange, CapMark, Game, Offer, Pace } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { downloadBlob, renderLegacyImage } from "./legacyImage";
 import { Confetti, LifePanel, PeoplePanel, Post, SeasonStrip } from "./Phase2";
 import { useShop, WorthPanel } from "./Money";
 import { euroNow } from "@/game/europe";
+import { callUpWatch, capsLine } from "@/game/intl";
 import { budgetOf } from "@/game/shop";
 import {
   AgeBadge,
@@ -506,9 +507,9 @@ export function Hub({
             <Flag nation={g.player.nation} size={18} />
             <span>
               {g.player.nation} · {g.player.trait} · {g.player.personality}
-              {g.caps ? ` · ${g.caps} caps` : ""}
             </span>
           </p>
+          <IntlLine g={g} />
           <div className="relative mt-2.5 flex flex-wrap gap-1.5" data-testid="mode">
             <Chip>Started as: {g.player.background}</Chip>
             <Chip tone={isNW(g) ? "amber" : "muted"}>{modeName(g)}</Chip>
@@ -651,6 +652,7 @@ export function Hub({
                           {getClub(h.clubId).name}
                           {h.loan ? " (loan)" : ""}
                           {h.janFrom ? ` · from ${getClub(h.janFrom).name} in January` : ""}
+                          {h.caps ? ` · ${capsLine(h.caps, h.intlGoals ?? 0)}` : ""}
                         </span>
                         {h.trophies.length > 0 && (
                           <Trophy
@@ -1254,7 +1256,16 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
               <Chip>{Math.round(r.intlChance * 100)}% chance</Chip>
             ) : null}
           </div>
+          {(r.intlCaps ?? 0) > 0 && (
+            <div className="mt-2 grid grid-cols-3 gap-2" data-testid="report-caps">
+              <Stat label="Caps this season" value={r.intlCaps} />
+              <Stat label="Goals" value={r.intlGoals ?? 0} />
+              <Stat label="Career" value={g.caps} sub={capsLine(g.caps, g.intlGoals ?? 0)} />
+            </div>
+          )}
           <p className="mt-1.5 text-[0.95rem] leading-relaxed">{r.intlText}</p>
+          {r.intlMark && <CapMarkCard mark={r.intlMark} nation={g.player.nation} />}
+          {!r.intlCalled && <IntlLine g={g} bare />}
         </Panel>
       </div>
       <StickyBar>
@@ -1280,8 +1291,12 @@ export function TournamentResult({ g, onNext }: { g: Game; onNext: () => void })
       {t.stage === "Winners" && <Confetti />}
       <Panel pitch className="crowd overflow-hidden">
         <p className="relative text-[1.02rem] leading-relaxed">{t.text}</p>
+        {t.mark && <CapMarkCard mark={t.mark} nation={g.player.nation} />}
         <div className="relative mt-3 flex flex-wrap gap-1.5">
-          <Chip tone="amber">{g.caps} caps</Chip>
+          {(t.caps ?? 0) > 0 && (
+            <Chip tone="pitch">This tournament: {capsLine(t.caps ?? 0, t.goals ?? 0)}</Chip>
+          )}
+          <Chip tone="amber">Career: {capsLine(g.caps, g.intlGoals ?? 0)}</Chip>
           {t.stage === "Winners" && (
             <Chip tone="amber">
               <Trophy className="mr-1 size-3" />
@@ -1451,8 +1466,23 @@ export function Legacy({
                   />
                 </>
               )}
-              <Stat label="Caps" value={s.caps} />
+              <Stat
+                label="Caps"
+                value={s.caps}
+                {...(s.caps > 0 && !gk
+                  ? { sub: `${s.intlGoals} goal${s.intlGoals === 1 ? "" : "s"}` }
+                  : {})}
+              />
             </div>
+            {s.caps > 0 && (
+              <p
+                className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-primary"
+                data-testid="legacy-caps"
+              >
+                <Flag nation={g.player.nation} size={18} />
+                {g.player.nation} international · {capsLine(s.caps, s.intlGoals)}
+              </p>
+            )}
             <div className="label-caps mt-4 mb-2">Clubs ({s.clubs.length})</div>
             <div className="flex flex-wrap gap-2.5">
               {s.clubs.map((id) => (
@@ -1592,3 +1622,60 @@ function groupByReason(list: AttrChange[]): [string, AttrChange[]][] {
 const modeName = (g: Game) =>
   isNW(g) ? "Mode: Never Leave The North West" : "Mode: Open career · any club, anywhere";
 const START = (g: Game) => g.year - g.history.length;
+
+/** Capped: the running total. Uncapped: how far off the phone call is. */
+function IntlLine({ g, bare }: { g: Game; bare?: boolean }) {
+  const w = callUpWatch(g);
+  if (g.caps > 0) {
+    if (bare) return null;
+    return (
+      <p
+        className="relative mt-2 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-primary"
+        data-testid="caps-line"
+      >
+        <Flag nation={g.player.nation} size={18} />
+        {g.player.nation}: {capsLine(g.caps, g.intlGoals ?? 0)}
+        {!g.intlActive && (
+          <span className="font-normal text-foreground/70">· no longer picked</span>
+        )}
+      </p>
+    );
+  }
+  if (!w) return null;
+  return (
+    <div className="relative mt-2.5" data-testid="callup-watch">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="label-caps">{g.player.nation} call-up</span>
+        <span className="text-xs font-semibold text-primary">{w.label}</span>
+      </div>
+      <div
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label={`Progress towards a ${g.player.nation} call-up`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(w.pct * 100)}
+      >
+        <div className="h-full rounded-full bg-primary" style={{ width: `${w.pct * 100}%` }} />
+      </div>
+      <p className="mt-1 text-sm leading-snug text-foreground/75">{w.line}</p>
+    </div>
+  );
+}
+
+function CapMarkCard({ mark, nation }: { mark: CapMark; nation: string }) {
+  return (
+    <div
+      className="mt-2.5 rounded-xl border border-primary/50 bg-primary/10 p-3"
+      data-testid="cap-milestone"
+    >
+      <div className="flex items-center gap-2">
+        <Flag nation={nation} size={22} />
+        <span className="font-display text-lg font-extrabold uppercase tracking-wide text-primary">
+          {mark.title}
+        </span>
+      </div>
+      <p className="mt-1 text-[0.95rem] leading-relaxed">{mark.text}</p>
+    </div>
+  );
+}

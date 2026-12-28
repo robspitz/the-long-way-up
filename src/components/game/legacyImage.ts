@@ -1,4 +1,5 @@
 import { BADGES } from "@/game/badges";
+import { capsLine } from "@/game/intl";
 import { challengeResult, seedCode } from "@/game/challenges";
 import { getClub, initials, isNW } from "@/game/core";
 import { careerSummary, curveballsSurvived, famousMoments, trophyLabel } from "@/game/engine";
@@ -148,6 +149,13 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
       AMBER,
       600,
     );
+    if (s.caps > 0)
+      para(
+        `${g.player.nation} international · ${s.caps} cap${s.caps === 1 ? "" : "s"}${g.player.position === "GK" && !s.intlGoals ? "" : ` · ${s.intlGoals} goal${s.intlGoals === 1 ? "" : "s"}`}`,
+        34,
+        AMBER,
+        700,
+      );
     const ch = challengeResult(g);
     if (ch)
       para(`Challenge: ${ch.name} - ${ch.done ? "COMPLETED" : "not completed"}`, 28, AMBER, 600);
@@ -330,7 +338,16 @@ export function renderStoryImage(g: Game): Promise<Blob> {
     kicker: "THE CAREER, ON ONE PAGE",
     title: g.ending?.title ?? "The story",
     clubId: main,
-    paras: st.paras,
+    paras:
+      g.caps > 0
+        ? [
+            {
+              head: `${g.player.nation} international`,
+              text: capsLine(g.caps, g.intlGoals ?? 0),
+            },
+            ...st.paras,
+          ]
+        : st.paras,
   });
 }
 

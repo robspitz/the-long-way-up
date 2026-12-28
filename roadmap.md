@@ -29,3 +29,5 @@ Ideas for later (not started)
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).
 - More events and match moments, so Full-pace careers past 20 seasons repeat even less.
 - A playable manager career after retirement; comparing results for the same seed code.
+
+International caps are now visible everywhere: header badge and profile line once capped, caps and goals per season in the report and career history, presentations at milestone caps, tournament caps counted, totals on the legacy card and story, and a call-up progress hint for the uncapped. Not done: international goals for careers saved before this change start from zero.

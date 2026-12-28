@@ -9,6 +9,7 @@ export interface StoryIn {
   cs: number;
   peak: number;
   caps: number;
+  intlGoals?: number;
   trophies: string[];
   /** Club ids in the order he played for them. */
   clubs: string[];
@@ -50,7 +51,11 @@ export function buildStory(g: Game, s: StoryIn): CareerStory {
   const number = gk ? `${s.cs} clean sheets` : `${s.goals} goals`;
   paras.push({
     head: "The road",
-    text: `${g.player.name} signed for ${firstClub} at sixteen, in ${s.startYear}, as a ${POS_NAME[g.player.position]} with a kit bag and ${parent} in the car park. He finished at ${g.age}, ${g.history.length} season${g.history.length === 1 ? "" : "s"} later${lastClub !== firstClub ? `, at ${lastClub}` : ", at the same club, which almost nobody does"}. The road went: ${stints.length > 9 ? `${road.join(", ")} and several more besides` : list(road)}. ${s.apps} games, ${number}, a peak rating of ${s.peak}${s.caps ? ` and ${s.caps} caps for ${g.player.nation}` : ""}. ${s.trophies.length ? `He won ${s.trophies.length === 1 ? "one thing" : `${s.trophies.length} things`}: ${list(s.trophies.slice(0, 5))}${s.trophies.length > 5 ? ", among others" : ""}.` : "He won nothing you could put on a shelf, which is true of most of the people who have ever played the game."}${isNW(g) ? " He never once played for a club outside the North West." : ""}`,
+    text: `${g.player.name} signed for ${firstClub} at sixteen, in ${s.startYear}, as a ${POS_NAME[g.player.position]} with a kit bag and ${parent} in the car park. He finished at ${g.age}, ${g.history.length} season${g.history.length === 1 ? "" : "s"} later${lastClub !== firstClub ? `, at ${lastClub}` : ", at the same club, which almost nobody does"}. The road went: ${stints.length > 9 ? `${road.join(", ")} and several more besides` : list(road)}. ${s.apps} games, ${number}, a peak rating of ${s.peak}. ${
+      s.caps
+        ? `For ${g.player.nation}: ${s.caps} cap${s.caps === 1 ? "" : "s"}${s.intlGoals ? ` and ${s.intlGoals} goal${s.intlGoals === 1 ? "" : "s"}` : ""}${s.caps >= 100 ? ", which puts him in a room with very few people in it" : s.caps >= 50 ? ", and a golden cap on the mantelpiece to show for it" : ""}. `
+        : ""
+    }${s.trophies.length ? `He won ${s.trophies.length === 1 ? "one thing" : `${s.trophies.length} things`}: ${list(s.trophies.slice(0, 5))}${s.trophies.length > 5 ? ", among others" : ""}.` : "He won nothing you could put on a shelf, which is true of most of the people who have ever played the game."}${isNW(g) ? " He never once played for a club outside the North West." : ""}`,
   });
 
   // The best of it

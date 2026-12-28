@@ -6,7 +6,8 @@ import type { CareerStory, Epilogue, Game } from "@/game/types";
 import { downloadBlob, renderEpilogueImage, renderStoryImage } from "./legacyImage";
 import { Logo } from "./Logo";
 import { BackPageView, useBook } from "./Scrapbook";
-import { AgeBadge, Btn, Crest, StickyBar } from "./ui";
+import { AgeBadge, Btn, Crest, Flag, StickyBar } from "./ui";
+import { capsLine } from "@/game/intl";
 
 const KICKER: Record<Epilogue["kind"], string> = {
   kid: "The family business",
@@ -230,6 +231,15 @@ export function StoryScreen({
           <h1 className="mt-4 text-4xl font-extrabold text-balance text-primary">
             {g.player.name}
           </h1>
+          {g.caps > 0 && (
+            <p
+              className="mt-2 flex items-center gap-1.5 font-semibold text-primary"
+              data-testid="story-caps"
+            >
+              <Flag nation={g.player.nation} size={20} />
+              {g.player.nation} · {capsLine(g.caps, g.intlGoals ?? 0)}
+            </p>
+          )}
           <div className="mt-4 space-y-4">
             {story.paras.map((p) => (
               <div key={p.head} data-testid="story-para">
