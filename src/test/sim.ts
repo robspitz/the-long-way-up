@@ -3,6 +3,7 @@ import {
   acceptOffer,
   afterReport,
   afterTournament,
+  chooseAfter,
   chooseTraining,
   choose,
   currentCard,
@@ -93,6 +94,8 @@ export function playCareer(
     } else if (g.phase === "report") {
       onSeason?.(g);
       g = afterReport(g, rng);
+    } else if (g.phase === "after") {
+      g = chooseAfter(g, at(["pundit", "manager", "coach", "beach"]));
     } else if (g.phase === "tournamentResult") {
       onSeason?.(g);
       g = afterTournament(g, rng);

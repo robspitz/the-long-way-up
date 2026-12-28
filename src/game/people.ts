@@ -1,0 +1,390 @@
+import { CLUBS } from "./clubs";
+import {
+  catAvg,
+  clamp,
+  clubInfo,
+  compact,
+  getClub,
+  money,
+  myClub,
+  overall,
+  pick,
+  rnd,
+  roundMoney,
+} from "./core";
+import { MANAGERS, SURNAMES } from "./data";
+import type { AgentStyle, Game, MgrStyle, People, Report, Rng } from "./types";
+
+export const FIRST_NAMES = [
+  "Danny",
+  "Kyle",
+  "Jordan",
+  "Callum",
+  "Reece",
+  "Tyrone",
+  "Mateo",
+  "Luca",
+  "Jamal",
+  "Connor",
+  "Ollie",
+  "Declan",
+  "Nathan",
+  "Yusuf",
+  "Sean",
+  "Lewis",
+  "Andre",
+  "Kai",
+  "Rhys",
+  "Gethin",
+];
+/** Deliberately the sort of names that could be anybody's. */
+export const PARTNER_NAMES = [
+  "Sam",
+  "Alex",
+  "Charlie",
+  "Jo",
+  "Robin",
+  "Jamie",
+  "Frankie",
+  "Ash",
+  "Billie",
+  "Noa",
+  "Toni",
+  "Jess",
+];
+export const KID_NAMES = ["Alfie", "Mia", "Leo", "Ruby", "Teddy", "Isla", "Noah", "Elsie"];
+
+export const MGR_STYLES: { id: MgrStyle; blurb: string; line: string }[] = [
+  {
+    id: "Hairdryer",
+    blurb: "Shouts. Trust swings hard both ways.",
+    line: "delivers his thoughts from a distance of about four inches, at a volume that sets off a car alarm",
+  },
+  {
+    id: "Tactician",
+    blurb: "Whiteboards. Rewards players who think.",
+    line: "has drawn eleven magnets on a whiteboard and would like to know why you were not where your magnet was",
+  },
+  {
+    id: "Man-Manager",
+    blurb: "Arm round the shoulder. Good for morale.",
+    line: "puts an arm round your shoulder, asks after your family by name, and only then mentions the second goal",
+  },
+  {
+    id: "Pragmatist",
+    blurb: "Trusts experience. Wary of teenagers.",
+    line: "says he doesn't care how it looks as long as it's a clean sheet, and that he has never trusted a player under twenty-five",
+  },
+];
+const AGENT_STYLES: AgentStyle[] = ["Shark", "Old School", "Family Friend"];
+export const AGENT_BLURB: Record<AgentStyle, string> = {
+  Shark: "Gets you more money. Occasionally loses you the deal.",
+  "Old School": "Handshakes and long lunches. Steady.",
+  "Family Friend": "Knows your mum. Never walks away, never asks for much.",
+};
+const MENTOR_ROLES = [
+  "the kit man who has washed every shirt you've ever worn",
+  "the coach who ran your under-12s from the boot of an estate car",
+  "your old PE teacher, who still calls you by your surname",
+  "a retired centre-half who took you under a large and heavily strapped wing",
+  "the scout who first wrote your name in a notebook",
+];
+
+export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string): People {
+  const rivalName = `${pick(rng, FIRST_NAMES)} ${pick(rng, SURNAMES)}`;
+  return {
+    manager: { name: mgrName, style: pick(rng, MGR_STYLES).id, since: year },
+    rival: {
+      name: rivalName,
+      clubId: "",
+      ovr: ovr + rnd(rng, -1, 4),
+      potential: 77 + 12 * Math.pow(rng(), 1.2),
+      trophies: 0,
+      ahead: 0,
+      seasons: 0,
+      retired: false,
+    },
+    mentor: {
+      name: `${pick(rng, ["Stan", "Reg", "Mick", "Les", "Frank", "Norman", "Derek", "Wilf"])} ${pick(rng, SURNAMES)}`,
+      role: pick(rng, MENTOR_ROLES),
+    },
+    agent: {
+      name: `${pick(rng, ["Barry", "Clive", "Dominic", "Ray", "Howard", "Vince", "Malcolm"])} ${pick(rng, SURNAMES)}`,
+      style: pick(rng, AGENT_STYLES),
+    },
+    family: {
+      parent: rng() < 0.6 ? "your mum" : "your dad",
+      partner: null,
+      crush: pick(rng, PARTNER_NAMES),
+      since: 0,
+      married: null,
+      kids: [],
+      divorced: false,
+    },
+  };
+}
+
+export function setManager(g: Game, rng: Rng): void {
+  const name = pick(
+    rng,
+    MANAGERS.filter((m) => m !== g.manager),
+  );
+  g.manager = name;
+  g.people.manager = { name, style: pick(rng, MGR_STYLES).id, since: g.year };
+}
+
+export function newAgent(g: Game, rng: Rng): void {
+  g.people.agent = {
+    name: `${pick(rng, ["Jonty", "Piers", "Marco", "Seb", "Zak"])} ${pick(rng, SURNAMES)}`,
+    style: "Shark",
+  };
+}
+
+export function placeRival(g: Game, rng: Rng): boolean {
+  const r = g.people.rival;
+  const all = CLUBS.filter((c) => c.id !== g.clubId)
+    .map((c) => clubInfo(g.clubMeta, c.id))
+    .filter((ci) => !ci.league.money);
+  const near = all.filter((ci) => Math.abs(ci.rating - r.ovr) <= 3.5);
+  const pool = near.length
+    ? near
+    : [...all].sort((a, b) => Math.abs(a.rating - r.ovr) - Math.abs(b.rating - r.ovr)).slice(0, 4);
+  const to = pick(rng, pool).club.id;
+  const moved = to !== r.clubId;
+  r.clubId = to;
+  return moved;
+}
+
+export const handleOf = (g: Game) =>
+  `@${g.player.name.toLowerCase().replace(/[^a-z0-9]/g, "") || "player"}_${g.player.position.toLowerCase()}`;
+
+export function addPost(g: Game, text: string): void {
+  g.posts = [text, ...g.posts].slice(0, 5);
+}
+
+const likes = (g: Game, rng: Rng) => compact(Math.max(3, g.followers * rnd(rng, 0.04, 0.3)));
+
+export function momentPost(g: Game, good: boolean, title: string, rng: Rng): string {
+  const h = handleOf(g);
+  const club = getClub(g.clubId).name;
+  const text = good
+    ? pick(rng, [
+        `'Limbs.'`,
+        `'Not bad for a ${g.age}-year-old.'`,
+        `'${club}. That's the post.'`,
+        `'Mum's rung. She says I should have passed.'`,
+        `'Scenes. Absolute scenes. Back in training Monday.'`,
+        `a photo of his own boots, captioned '${title}'`,
+      ])
+    : pick(rng, [
+        `'We go again.'`,
+        `a black square, deleted after four minutes`,
+        `'Hold my hands up. Sorry to the fans who travelled.'`,
+        `'Phone's going in a drawer for a week.'`,
+        `'On me, that. Not the pitch, whatever the gaffer says.'`,
+      ]);
+  return `${h}: ${text} (${likes(g, rng)} likes)`;
+}
+
+interface SeasonInfo {
+  rating: number;
+  share: number;
+  place: number;
+  n: number;
+  leagueMove: "up" | "down" | null;
+  trophies: string[];
+}
+
+/** Everything that happens around the football: the gaffer's job, the rival, the money, the phone. */
+export function seasonPeople(
+  g: Game,
+  s: SeasonInfo,
+  rng: Rng,
+): { notes: string[]; rival: Report["rival"] } {
+  const notes: string[] = [];
+  const m = g.people.manager;
+  const meter = (k: keyof Game["meters"], d: number) => {
+    g.meters[k] = clamp(g.meters[k] + d, 0, 100);
+  };
+
+  // The gaffer's way of doing things
+  if (s.rating > 0) {
+    if (m.style === "Hairdryer") {
+      meter("trust", (s.rating - 6.8) * 6);
+      meter("confidence", s.rating < 6.6 ? -4 : s.rating >= 7.2 ? 3 : 0);
+    } else if (m.style === "Man-Manager") {
+      meter("morale", 5);
+      meter("confidence", 3);
+    } else if (m.style === "Tactician") {
+      meter("trust", clamp((catAvg(g, "ment") - myClub(g).league.base) / 3, -4, 4));
+    } else {
+      meter("trust", g.age >= 27 ? 4 : g.age <= 20 ? -4 : 0);
+    }
+  }
+
+  // The gaffer's job
+  if (!g.parentClubId) {
+    const bottomHalf = s.place > s.n * 0.6;
+    const pSack =
+      s.leagueMove === "down"
+        ? 0.6
+        : s.leagueMove === "up" || s.trophies.length
+          ? 0.03
+          : (bottomHalf ? 0.28 : 0.07) + (g.year - m.since >= 4 ? 0.06 : 0);
+    if (rng() < pSack) {
+      const old = m.name;
+      const left = s.leagueMove === "up" || s.trophies.length > 0;
+      setManager(g, rng);
+      const nm = g.people.manager;
+      const fancied =
+        rng() < clamp(0.55 + (s.rating > 0 ? (s.rating - 6.8) * 0.4 : -0.2), 0.15, 0.9);
+      g.flags["sackings"] = (g.flags["sackings"] ?? 0) + 1;
+      if (fancied) {
+        g.meters.trust = clamp(Math.max(g.meters.trust, 58), 0, 100);
+        notes.push(
+          `${old} has ${left ? "left for a bigger job, as successful men do" : "been sacked, with the club's 'sincere thanks'"}. The new man is ${nm.name}, a ${nm.style}. He has asked the staff about you and nodded at the answers.`,
+        );
+      } else {
+        g.meters.trust = clamp(g.meters.trust - 18, 12, 45);
+        notes.push(
+          `${old} has ${left ? "left for a bigger job" : "been sacked. He cleared his office in a carrier bag"}. The new man is ${nm.name}, a ${nm.style}, who does not obviously fancy you. He called you by the wrong name twice in one meeting.`,
+        );
+      }
+    }
+  }
+
+  // The rival
+  let rival: Report["rival"] = null;
+  const r = g.people.rival;
+  const mine = Math.round(overall(g));
+  if (!r.retired) {
+    const a = g.age;
+    const gain =
+      a < 28
+        ? 4.3 *
+          Math.pow((28 - a) / 12, 1.15) *
+          clamp((r.potential - r.ovr) / 9, 0.08, 1.15) *
+          rnd(rng, 0.6, 1.25)
+        : 0;
+    const dec = a >= 30 ? 0.4 * (a - 29) * rnd(rng, 0.7, 1.3) : 0;
+    r.ovr = clamp(r.ovr + gain - dec, 40, 95);
+    r.seasons += 1;
+    const cur = r.clubId ? clubInfo(g.clubMeta, r.clubId) : null;
+    let moved = false;
+    if (!cur || Math.abs(cur.rating - r.ovr) > 5 || rng() < 0.12) moved = placeRival(g, rng);
+    const ci = clubInfo(g.clubMeta, r.clubId);
+    if (rng() < (ci.tier === 1 ? 0.14 : 0.03)) r.trophies += 1;
+    const his = Math.round(r.ovr);
+    const ahead = mine >= his;
+    if (ahead) r.ahead += 1;
+    const where = `${r.name}${moved ? ` has moved to ${ci.club.name}` : ` is at ${ci.club.name}`}, rated ${his}`;
+    let line: string;
+    if (a >= 34 && (r.ovr < 62 || rng() < 0.3)) {
+      r.retired = true;
+      line = `${r.name} has retired at ${a}, and will now explain football on the television - to you, specifically, it will feel.`;
+    } else if (mine - his >= 4)
+      line = `${where}. You are ${mine}. He has stopped liking your posts.`;
+    else if (ahead)
+      line = `${where}. You are ${mine}: a nose in front. He will have noticed. He notices everything.`;
+    else if (his - mine >= 4)
+      line = `${where}. You are ${mine}. In his documentary you are 'a lad I came through with'.`;
+    else
+      line = `${where} to your ${mine}. ${g.people.family.parent === "your mum" ? "Your mum" : "Your dad"} says it isn't a competition. It is.`;
+    rival = { name: r.name, clubId: r.clubId, ovr: his, line, ahead };
+  }
+
+  // Money that went for a walk
+  if (g.invested > 0) {
+    const stake = g.invested;
+    const x = rng();
+    const mult = g.investSafe
+      ? x < 0.85
+        ? rnd(rng, 1.04, 1.12)
+        : rnd(rng, 0.9, 0.98)
+      : x < 0.4
+        ? rnd(rng, 1.3, 1.8)
+        : x < 0.7
+          ? rnd(rng, 0.35, 0.7)
+          : 0;
+    const back = roundMoney(stake * mult);
+    g.savings += back;
+    g.invested = 0;
+    if (mult === 0) {
+      notes.push(
+        `The investment has gone. All ${money(stake)} of it. The man who ran it is believed to be in Marbella and is not answering his phone.`,
+      );
+      g.meters.morale = clamp(g.meters.morale - 6, 0, 100);
+      g.memories.push({
+        year: g.year + 1,
+        text: `Lost ${money(stake)} on a sure thing.`,
+        kind: "life",
+        clubId: g.clubId,
+        good: false,
+      });
+    } else if (mult < 1)
+      notes.push(
+        `The investment came back smaller: ${money(stake)} in, ${money(back)} out. 'Markets,' said the man, and shrugged down the phone.`,
+      );
+    else
+      notes.push(
+        `The investment paid off: ${money(stake)} became ${money(back)}. You have decided this makes you good with money. It does not.`,
+      );
+  }
+  if (g.sponsor) {
+    g.savings += g.sponsor.yearly;
+    g.sponsor.years -= 1;
+    notes.push(
+      `${g.sponsor.name} paid you ${money(g.sponsor.yearly)} to hold their product near your face.`,
+    );
+    if (g.sponsor.years <= 0) {
+      notes.push(`The ${g.sponsor.name} deal has run its course. You may keep the hoodie.`);
+      g.sponsor = null;
+    }
+  }
+  if (g.people.agent.style === "Family Friend") meter("morale", 2);
+  if (g.people.family.partner) meter("morale", 2);
+
+  // The phone
+  const base = myClub(g).league.base;
+  const target = Math.pow(10, 2 + g.meters.media / 22 + (base - 55) / 25);
+  g.followers = Math.round(
+    target > g.followers ? g.followers + (target - g.followers) * 0.45 : g.followers * 0.98,
+  );
+  return { notes, rival };
+}
+
+const MONTHS = ["Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May"];
+export function buildTicker(
+  games: number,
+  place: number,
+  n: number,
+  extras: { injury: string | null; highlight: string | null; lowlight: string | null },
+  finish: string,
+  rng: Rng,
+): Report["ticker"] {
+  const winRate = 0.62 - 0.44 * ((place - 1) / Math.max(1, n - 1));
+  const per = Math.floor(games / MONTHS.length);
+  let left = games - per * MONTHS.length;
+  const noteAt: Record<number, string> = {};
+  if (extras.injury) noteAt[2 + Math.floor(rng() * 3)] = `Treatment room: ${extras.injury}`;
+  if (extras.highlight) noteAt[5 + Math.floor(rng() * 3)] = extras.highlight;
+  else if (extras.lowlight) noteAt[5 + Math.floor(rng() * 3)] = extras.lowlight;
+  noteAt[MONTHS.length - 1] = finish;
+  return MONTHS.map((month, i) => {
+    let gm = per;
+    if (left > 0 && i % 2 === 0) {
+      gm += 1;
+      left -= 1;
+    }
+    let w = 0;
+    let d = 0;
+    let l = 0;
+    for (let k = 0; k < gm; k++) {
+      const x = rng();
+      if (x < winRate) w++;
+      else if (x < winRate + 0.24) d++;
+      else l++;
+    }
+    return { month, w, d, l, note: noteAt[i] ?? null };
+  });
+}

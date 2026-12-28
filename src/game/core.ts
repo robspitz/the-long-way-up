@@ -24,6 +24,21 @@ export function seeded(seed: number): Rng {
   };
 }
 
+/** Same generator, but its state can be read back and saved with the career. */
+export function rngFrom(state: number): { rng: Rng; state: () => number } {
+  let a = state >>> 0;
+  return {
+    rng: () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    state: () => a,
+  };
+}
+
 export function overallOf(attrs: number[]): number {
   let s = 0;
   ATTR_WEIGHTS.forEach((w, i) => {
@@ -149,6 +164,11 @@ export function money(v: number): string {
   if (a >= 1e6) return `${s}£${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "")}m`;
   if (a >= 1000) return `${s}£${(a / 1000).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, "")}k`;
   return `${s}£${Math.round(a)}`;
+}
+export function compact(n: number): string {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "")}m`;
+  if (n >= 1000) return `${(n / 1000).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "")}k`;
+  return `${Math.round(n)}`;
 }
 export const wageText = (w: number) => `${money(w)}/wk`;
 

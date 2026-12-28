@@ -5,7 +5,9 @@ export type Personality = "Professional" | "Maverick" | "Quiet" | "Showman";
 export type Background = "Big Academy" | "Non-League Kid" | "Late Developer" | "Street Footballer";
 export type Role = "Star" | "Starter" | "Rotation" | "Bench";
 export type Cat = "phys" | "tech" | "ment";
-export type MeterKey = "morale" | "fitness" | "trust" | "fans" | "media";
+export type MeterKey = "morale" | "fitness" | "trust" | "fans" | "media" | "confidence";
+export type MgrStyle = "Hairdryer" | "Tactician" | "Man-Manager" | "Pragmatist";
+export type AgentStyle = "Shark" | "Old School" | "Family Friend";
 export type Gate = Trait | Personality;
 export type Rng = () => number;
 export type Mode = "open" | "northwest";
@@ -43,12 +45,49 @@ export interface Fx {
   prone?: number;
   /** Counts towards tournament progress. */
   won?: number;
+  confidence?: number;
+  /** Fraction of savings gained (positive) or lost (negative). */
+  savingsPct?: number;
+  /** Weeks of wage moved out of savings into a punt that resolves at season's end. */
+  invest?: number;
+  /** A safer home for the money above. */
+  safe?: boolean;
+  /** Fractional change in social following. */
+  followers?: number;
+  /** Nudges how the career is remembered. */
+  legacy?: number;
+  /** Remember a choice: sets flags[flag] to the current year. */
+  flag?: string;
+  unflag?: string;
+  /** A line for the memory book (already filled in by the time it is applied). */
+  memory?: string;
+  /** A daft social post. */
+  post?: string;
+  /** Follow-up event id for next summer. */
+  queue?: string;
+  partner?: "meet" | "marry" | "split";
+  kid?: number;
+  /** Sponsor income in weeks of wage a year; negative drops the sponsor. */
+  sponsor?: number;
+  agent?: "new";
+  /** Fractional wage change. */
+  wagePct?: number;
+  /** Sets a release clause at this multiple of market value. */
+  clause?: number;
+  /** The club wins the cup, whatever the dice say. */
+  trophy?: boolean;
 }
 
 export interface ChoiceDef {
   label: string;
   only?: Gate[];
-  check?: { cat: Cat | "ovr"; diff?: number; bonus?: Partial<Record<Gate, number>> };
+  check?: {
+    cat: Cat | "ovr";
+    diff?: number;
+    bonus?: Partial<Record<Gate, number>>;
+    /** Overrides the attribute check with a chance worked out from the whole career. */
+    p?: (g: Game) => number;
+  };
   win: [string, Fx];
   lose?: [string, Fx];
 }
@@ -59,6 +98,8 @@ export interface CardDef {
   body: string;
   when?: (g: Game) => boolean;
   pos?: Position[];
+  /** Rare real-life curveball: the label it is remembered by. */
+  curve?: string;
   choices: ChoiceDef[];
 }
 
@@ -73,7 +114,7 @@ export interface Choice {
   win: Outcome;
   lose: Outcome | null;
 }
-export type CardKind = "event" | "moment" | "injury" | "tournament";
+export type CardKind = "event" | "moment" | "injury" | "tournament" | "life";
 export interface Card {
   id: string;
   kind: CardKind;
@@ -81,6 +122,7 @@ export interface Card {
   title: string;
   body: string;
   choices: Choice[];
+  curve?: string;
 }
 
 export type OfferKind = "transfer" | "loan" | "free" | "renewal";
@@ -96,6 +138,10 @@ export interface Offer {
   stance: Stance;
   clause: number | null;
   fee: number | null;
+  haggled?: boolean;
+  note?: string;
+  /** The club walked away from the table. */
+  gone?: boolean;
 }
 
 export interface SeasonRecord {
@@ -149,12 +195,18 @@ export interface Report {
   intlText: string;
   intlCalled: boolean;
   intlChance: number;
+  notes: string[];
+  rival: { name: string; clubId: string; ovr: number; line: string; ahead: boolean } | null;
+  ticker: { month: string; w: number; d: number; l: number; note: string | null }[];
+  followersFrom: number;
+  followersTo: number;
 }
 
 export interface OutcomeView {
   success: boolean | null;
   text: string;
   deltas: { label: string; amount: string; good: boolean }[];
+  post?: string | null;
 }
 
 export interface SeasonWork {
@@ -168,6 +220,7 @@ export interface SeasonWork {
   highlight: string | null;
   lowlight: string | null;
   injury: string | null;
+  cupWon?: boolean;
 }
 
 export type Phase =
@@ -178,6 +231,7 @@ export type Phase =
   | "cards"
   | "report"
   | "tournamentResult"
+  | "after"
   | "legacy";
 
 export interface Ending {
@@ -185,6 +239,41 @@ export interface Ending {
   text: string;
   title: string;
   blurb: string;
+  after?: { id: string; title: string; text: string } | null;
+}
+
+export interface Memory {
+  year: number;
+  text: string;
+  kind: "moment" | "curveball" | "life";
+  clubId: string;
+  good: boolean;
+}
+
+export interface People {
+  manager: { name: string; style: MgrStyle; since: number };
+  rival: {
+    name: string;
+    clubId: string;
+    ovr: number;
+    potential: number;
+    trophies: number;
+    ahead: number;
+    seasons: number;
+    retired: boolean;
+  };
+  mentor: { name: string; role: string };
+  agent: { name: string; style: AgentStyle };
+  family: {
+    parent: string;
+    partner: string | null;
+    /** The name of whoever turns up next. */
+    crush: string;
+    since: number;
+    married: number | null;
+    kids: string[];
+    divorced: boolean;
+  };
 }
 
 export interface Game {
@@ -232,4 +321,20 @@ export interface Game {
   report: Report | null;
   tournament: { name: string; stage: string; text: string; won: number } | null;
   ending: Ending | null;
+  people: People;
+  /** Consecutive match moments that came off (positive) or did not (negative). */
+  streak: number;
+  followers: number;
+  posts: string[];
+  sponsor: { name: string; yearly: number; years: number } | null;
+  invested: number;
+  investSafe: boolean;
+  memories: Memory[];
+  flags: Record<string, number>;
+  legacyPts: number;
+  curveballs: { id: string; label: string; year: number }[];
+  queue: string[];
+  seed: number;
+  rngState: number;
+  challenge: string | null;
 }
