@@ -11,10 +11,10 @@ const PAD = 72;
 const AMBER = "#f2b632";
 const TEXT = "#f3f4ea";
 const MUTED = "#9fb3a6";
-const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
-const SANS = '"Barlow", system-ui, sans-serif';
+export const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
+export const SANS = '"Barlow", system-ui, sans-serif';
 
-function loadBadge(id: string): Promise<HTMLImageElement | null> {
+export function loadBadge(id: string): Promise<HTMLImageElement | null> {
   if (!BADGES[id]) return Promise.resolve(null);
   return new Promise((resolve) => {
     const img = new Image();
@@ -24,7 +24,7 @@ function loadBadge(id: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = [];
   let line = "";
   for (const word of text.split(" ")) {

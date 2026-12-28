@@ -16,6 +16,8 @@ Non-league pyramid is complete: 115 real clubs with badges added across the Nati
 
 Fix batch 3 is complete: goalkeepers have their own traits, training, debut, scenes and report numbers (saves, conceded, errors), with penalty saves at about one in four; grammar and repeated-joke fixes; form moves with results; safer restart dialog; social posts as @handle then name. New: choices that come back years later, a season goal, three-part big matches, rival head-to-heads / transfer races / team-mates, rare events, injury comeback arc, contract standoff and pre-contract, loan-army exit, tournament squad and golden-generation stories, visible manager standing, fan chant, first flat and entourage, agent switches, a "go into business" afterlife and a one-page career story with image. 96 tests pass; checked on a phone-sized screen with a full Quick goalkeeper career.
 
+Scrapbook is complete: newspaper back pages with pun headlines for promotions, titles, relegations, finals, derbies, deciders, Ballon d'Or and tournament wins (shown as they happen, kept in the scrapbook, best three on the story page, each downloadable); a sticker album with one sticker a season, shinies for trophy seasons and internationals, duplicates and a last-sticker swap, downloadable; real 2026/27 managers at 139 top clubs with invented successors and the odd return elsewhere. 106 tests pass; checked on a phone-sized screen.
+
 Ideas for later (not started)
 
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).

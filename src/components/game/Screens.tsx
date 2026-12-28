@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { FreshPage, SeasonSticker } from "./Scrapbook";
 import {
   attrDefs,
   clubInfo,
@@ -886,6 +887,11 @@ export function CardScreen({
               </div>
             )}
           </Panel>
+          {out.page && (
+            <div className="mt-3">
+              <FreshPage g={g} id={out.page} />
+            </div>
+          )}
           <StickyBar className="mt-0">
             <Btn onClick={onNext}>
               Continue <ArrowRight className="size-5" />
@@ -935,6 +941,12 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
             </div>
           )}
           <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
+        </Panel>
+        {(r.pages ?? []).map((id) => (
+          <FreshPage key={id} g={g} id={id} />
+        ))}
+        <Panel>
+          <SeasonSticker g={g} />
         </Panel>
         {r.goal && (
           <div data-testid="goal-result">

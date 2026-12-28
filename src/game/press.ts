@@ -1,4 +1,5 @@
 import { getClub } from "./core";
+import { isRealManager } from "./managers";
 import { MONTHS } from "./season";
 import type { BackPage, Game, PressKind } from "./types";
 
@@ -398,9 +399,14 @@ export function makePage(g: Game, p: PressIn): BackPage {
   const d = new Date(Date.UTC(p.year, cal, day));
   const date = `${DAYS[d.getUTCDay()] ?? "Saturday"} ${day} ${CAL[cal] ?? MONTHS[p.month] ?? "May"} ${p.year}`;
   const sur = g.player.name.split(" ").slice(-1)[0] ?? g.player.name;
-  const mgr = g.people.manager.name;
+  // A real manager is never given invented quotes in print: the paper says "the manager".
+  const mgr = isRealManager(g.people.manager.name) ? "the manager" : g.people.manager.name;
   const parent = g.people.family.parent.replace(/^your /, "His ");
-  const fill = (s: string) => s.replace(/\bM\b/g, mgr).replace(/\bP\b/g, parent);
+  const fill = (s: string) =>
+    s
+      .replace(/^M\b/, mgr.charAt(0).toUpperCase() + mgr.slice(1))
+      .replace(/\bM\b/g, mgr)
+      .replace(/\bP\b/g, parent);
   const where = p.national ? "football" : town;
   const lead = p.good
     ? at(

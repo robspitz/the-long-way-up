@@ -14,6 +14,7 @@ import {
   roundMoney,
 } from "./core";
 import { MANAGERS, SURNAMES } from "./data";
+import { comeback, realAt } from "./managers";
 import type { AgentStyle, Game, MgrStyle, People, Report, Rng } from "./types";
 
 export const FIRST_NAMES = [
@@ -125,15 +126,31 @@ export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string):
   };
 }
 
-/** Puts a new manager in the dugout. `since` is the year he took the job. */
-export function setManager(g: Game, rng: Rng, since: number): void {
-  const name = pick(
+/**
+ * Puts a new manager in the dugout. `since` is the year he took the job. Top clubs start with
+ * their real manager; `replace` means the man in the job at this club has just gone.
+ */
+export function setManager(g: Game, rng: Rng, since: number, replace = false): void {
+  if (replace) g.flags[`gone:${g.clubId}`] = g.year;
+  let name = pick(
     rng,
     MANAGERS.filter((m) => m !== g.manager),
   );
+  const style = pick(rng, MGR_STYLES).id;
+  const real = realAt(g, g.clubId);
+  const back = real ? null : comeback(g, g.clubId);
+  if (real && real[0] !== g.manager) {
+    name = real[0];
+    since = real[1] ? Math.min(real[1], g.year) : Math.min(since, 2026);
+  } else if (back) {
+    name = back;
+    since = Math.min(since, g.year);
+    g.notes[`back:${back}`] = g.clubId;
+  }
   g.manager = name;
-  g.people.manager = { name, style: pick(rng, MGR_STYLES).id, since };
+  g.people.manager = { name, style, since };
 }
+
 export const mgrBlurb = (style: MgrStyle) => MGR_STYLES.find((m) => m.id === style)?.blurb ?? "";
 
 /** Swaps agents and says who has gone and who has arrived. */
@@ -267,7 +284,7 @@ export function seasonPeople(
       const old = m.name;
       const left = s.leagueMove === "up" || s.trophies.length > 0;
       const years = g.year + 1 - m.since;
-      setManager(g, rng, g.year + 1);
+      setManager(g, rng, g.year + 1, true);
       const nm = g.people.manager;
       const bye =
         g.meters.trust >= 60

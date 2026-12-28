@@ -76,6 +76,7 @@ import {
   LIFE_EVENTS,
   MEMORY_TEXT,
 } from "./life";
+import { isRealManager, REAL_MANAGERS } from "./managers";
 import {
   addPost,
   AGENT_BLURB,
@@ -123,6 +124,8 @@ import {
   TOURNAMENT_EXTRA,
 } from "./arcs";
 import { BIG_GK, BIG_MATCHES, type BigMatch } from "./bigmatch";
+import { bestPages, makePage, paste, type PressIn } from "./press";
+import { album } from "./stickers";
 import { buildStory } from "./story";
 import {
   ABROAD_EVENTS,
@@ -818,8 +821,15 @@ function arriveAt(g: Game, clubId: string, rng: Rng, how: "first" | "move" | "lo
   else if (how === "loan")
     g.news.push(`${old.name} says he will be watching the loan closely. He says this to everyone.`);
   g.news.push(
-    `Your ${how === "first" ? "first" : "new"} manager is ${m.name}, a ${m.style} who has had the job since ${m.since}. ${mgrBlurb(m.style)}`,
+    `Your ${how === "first" ? "first" : "new"} manager is ${m.name}, a ${m.style} who ${isRealManager(m.name) && !REAL_MANAGERS[g.clubId]?.[1] ? "was here long before you and intends to be here long after" : `has had the job since ${m.since}`}. ${mgrBlurb(m.style)}`,
   );
+}
+
+/** Prints tomorrow's back page and pastes it in the scrapbook. */
+function press(g: Game, p: PressIn): string {
+  const page = makePage(g, p);
+  paste(g, page);
+  return page.id;
 }
 
 /** How often a big move goes down to the last hours of the window. */
@@ -2112,7 +2122,7 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
               ? `${month} · ${f.home ? "Home" : "Away"} v ${oppName(f)}`
               : `${month} · ${sl.label ?? "Match"}`;
     const oldMgr = g.manager;
-    if (sl.def.id === "new_manager") setManager(g, rng, g.year);
+    if (sl.def.id === "new_manager") setManager(g, rng, g.year, true);
     // Same story, different telling: a card never comes up word for word twice in a career.
     let card = buildCard(sl.def, g, sl.kind, stage, rng, level);
     for (let tries = 0; tries < 5 && g.seen[textKey(card)]; tries++)
@@ -2294,6 +2304,23 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
       clubId: g.clubId,
       good: res === "W",
     });
+  if (big && (res === "W" || (res === "L" && success === false))) {
+    const label =
+      big.where === "rival"
+        ? "the derby"
+        : big.where === "last"
+          ? "the last-day decider"
+          : `the ${myClub(g).league.cup} final`;
+    press(g, {
+      kind: big.where === "rival" ? "derby" : big.where === "last" ? "decider" : "cup",
+      good: res === "W",
+      what:
+        res === "W" ? `settling ${label} against ${opp}` : `his part in losing ${label} to ${opp}`,
+      year: yearOf(g, card),
+      month: card.fix !== undefined ? (g.fixtures[card.fix]?.m ?? 9) : 9,
+      score: `${club} ${sc[0]}-${sc[1]} ${opp}`,
+    });
+  }
   return `${tail} ${big ? fill(big.end[res], ctx, rng) : ""}`.trimEnd();
 }
 
@@ -2540,6 +2567,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   const card = currentCard(g);
   const ch = card?.choices[idx];
   if (!card || !ch || g.outcome) return g;
+  const lastPage = g.pages[g.pages.length - 1]?.id;
   const success = ch.p === null || !ch.lose ? null : rng() < ch.p;
   const out = success === false && ch.lose ? ch.lose : ch.win;
   const deltas = applyFx(g, out.fx, rng);
@@ -2673,7 +2701,15 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     if (cb && card.curve) cb.label = card.curve;
   }
   if (post) addPost(g, post);
-  g.outcome = { success, text, deltas, post, ...(bigMoment ? { big: true } : {}) };
+  const newPage = g.pages[g.pages.length - 1]?.id;
+  g.outcome = {
+    success,
+    text,
+    deltas,
+    post,
+    ...(bigMoment ? { big: true } : {}),
+    ...(newPage && newPage !== lastPage ? { page: newPage } : {}),
+  };
   return g;
 }
 
@@ -3340,7 +3376,45 @@ function simulateSeason(g: Game, rng: Rng) {
     ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
   };
   g.history.push(rec);
+  const pressIds: string[] = [];
+  if (apps >= 8) {
+    const may = { year: g.year + 1, month: 9 };
+    if (place === 1)
+      pressIds.push(
+        press(g, { kind: "title", good: true, what: `winning the ${L.name} title`, ...may }),
+      );
+    else if (leagueMove === "up" && L.up)
+      pressIds.push(
+        press(g, {
+          kind: "promotion",
+          good: true,
+          what: `promotion to ${inLeague(getLeague(L.up).name)}`,
+          ...may,
+        }),
+      );
+    if (leagueMove === "down")
+      pressIds.push(
+        press(g, {
+          kind: "relegation",
+          good: false,
+          what: `relegation from ${inLeague(L.name)}`,
+          ...may,
+        }),
+      );
+    const pot = trophies.find((t) => !t.endsWith(" title"));
+    if (pot && !w.cupWon && pressIds.length < 2)
+      pressIds.push(
+        press(g, {
+          kind: pot === "Champions League" ? "europe" : "cup",
+          good: true,
+          what: `lifting the ${pot}`,
+          ...may,
+          national: pot === "Champions League",
+        }),
+      );
+  }
   g.report = {
+    pages: pressIds,
     season,
     clubId: g.clubId,
     leagueName: L.name,
@@ -3614,6 +3688,18 @@ export function afterReport(g0: Game, rng: Rng): Game {
       hadRow: (g.flags["robbedRow"] ?? 0) > 0,
     });
     g.flags["ballons"] = (g.flags["ballons"] ?? 0) + 1;
+    if (b.place <= 3)
+      press(g, {
+        kind: "ballon",
+        good: b.place === 1,
+        what:
+          b.place === 1
+            ? "winning the Ballon d'Or in Paris"
+            : `finishing ${ordinal(b.place)} in the Ballon d'Or vote, behind ${b.winner}`,
+        year: b.year,
+        month: 2,
+        national: true,
+      });
     if (g.cards.length > 1) g.flags["robbedRow"] = g.year;
     g.cardIndex = 0;
     g.cardMode = "ceremony";
@@ -3743,6 +3829,14 @@ function finishTournament(g: Game, rng: Rng) {
     g.meters.fans = clamp(g.meters.fans + 10, 0, 100);
     const last = g.history[g.history.length - 1];
     if (last) last.trophies.push(t.name.replace(/^\d+ /, ""));
+    press(g, {
+      kind: "tournament",
+      good: true,
+      what: `winning the ${t.name.replace(/^\d+ /, "")} with ${g.player.nation}`,
+      year: g.year + 1,
+      month: 11,
+      national: true,
+    });
   }
   g.meters.fitness = clamp(g.meters.fitness - 4, 0, 100);
   g.phase = "tournamentResult";
@@ -3800,7 +3894,7 @@ function startSummer(g: Game, rng: Rng) {
       g.manager = pm.name;
       g.news.push(`${pm.name} is still in charge and says he followed the loan 'with interest'.`);
     } else {
-      setManager(g, rng, g.year);
+      setManager(g, rng, g.year, true);
       const nm = g.people.manager;
       g.news.push(
         `${pm ? `${pm.name} was sacked while you were away` : "The manager who sent you out has gone"}. The new man is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)}`,
@@ -4163,7 +4257,18 @@ export function seeStory(g0: Game): Game {
       }).length,
     });
   }
+  g.story.cuttings = bestPages(g.pages).map((p) => p.id);
   g.phase = "story";
+  return g;
+}
+
+/** Hands over the swaps pile for the one sticker the album is missing. */
+export function swapSticker(g0: Game): Game {
+  const a = album(g0);
+  if (!a.canSwap) return g0;
+  const g = clone(g0);
+  g.flags["swapped"] = g.year;
+  g.flags["swapPaid"] = a.price;
   return g;
 }
 export function leaveStory(g0: Game): Game {

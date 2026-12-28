@@ -5,6 +5,7 @@ import { getClub } from "@/game/core";
 import type { CareerStory, Epilogue, Game } from "@/game/types";
 import { downloadBlob, renderEpilogueImage, renderStoryImage } from "./legacyImage";
 import { Logo } from "./Logo";
+import { BackPageView, useBook } from "./Scrapbook";
 import { AgeBadge, Btn, Crest, StickyBar } from "./ui";
 
 const KICKER: Record<Epilogue["kind"], string> = {
@@ -212,6 +213,8 @@ export function StoryScreen({
     } else void copy();
   };
   const last = g.history[g.history.length - 1]?.clubId ?? g.clubId;
+  const openBook = useBook();
+  const cuttings = (story.cuttings ?? []).flatMap((id) => g.pages.filter((p) => p.id === id));
   return (
     <div data-testid="story">
       <section className="screen-in crowd overflow-hidden rounded-2xl border border-primary/50 bg-(image:--gradient-pitch) p-5 shadow-(--shadow-glow)">
@@ -240,6 +243,23 @@ export function StoryScreen({
           </div>
         </div>
       </section>
+      {cuttings.length > 0 && (
+        <section className="mt-4" data-testid="story-cuttings">
+          <div className="label-caps mb-2 text-primary">The cuttings that were kept</div>
+          <div className="space-y-3">
+            {cuttings.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => openBook("pages")}
+                className="block w-full text-left"
+              >
+                <BackPageView page={p} compact />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Btn
           variant="ghost"

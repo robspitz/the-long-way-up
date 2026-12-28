@@ -50,12 +50,14 @@ use the editor.
 
 - The official logo is authored once in `src/components/game/logo.ts`; inline SVG, local icons and the legacy canvas use that geometry. Why: the nephew-selected crest stays consistent without external logo requests.
 - Club crises, deadline day, the Ballon d'Or ceremony and the epilogue are written in `src/game/phase3.ts`; the engine runs them as cards (`cardMode` deadline or ceremony, card kind crisis) and applies them through `Fx`. Why: one card screen plays everything, and the bot in `src/test/sim.ts` can play them.
-- One-off set pieces (deadline day, the "Robbed" row) are capped per career with a flag, and repeat visits get their own text. Why: nothing is told word for word twice in a career.
+- One-off set pieces (deadline day, the "Robbed" row) are capped per career with a flag; repeats get their own text. Why: no story twice.
 - Each league's promotion, play-off and relegation places are fields on the league in `src/game/clubs.ts` (`autoUp`, `po`, `downN`, `rpo`); the season result and the table graphic both read them. Why: the rules and the picture cannot drift apart.
 - A club that drops out of a modelled division moves to a lower league entry (fixture lists filled from `FILLERS` in `src/game/season.ts`) rather than being deleted. Why: old saves reference club ids.
-- Lines that can recur in a career (negotiation, report, tournament) are picked with `fresh` in `src/game/core.ts`, which prefers the least-used variant. Why: nothing reads the same twice.
-- Additional abroad leagues, real clubs and badges live in `src/game/abroad.ts`; `clubs.ts`, `badges.ts` and `season.ts` spread that data into their collections. Why: the growing destination set stays in one readable data module.
-- English non-league clubs, badges and the lower-tier leagues live in `src/game/nonleague.ts`; a relegated club's destination comes from `dropLeague` there, not from `league.down` directly. Why: the pyramid splits by geography below the National League.
-- Goalkeeper retellings are keyed by story id (`GK_OVERRIDES` in `src/game/keeper.ts`, `ARC_GK`, `BIG_GK`) and applied in `buildCard`; traits come from `traitsFor(position)`. Why: keepers never get outfield text.
-- Delayed consequences, arcs, rare events and the season goal are data in `src/game/arcs.ts`; a choice sets a flag (place and manager in `g.notes`) or a same-season follow-up via `Fx.then`. Why: payoffs need no engine code.
+- Recurring lines are picked with `fresh` in `src/game/core.ts` (least-used variant first). Why: nothing reads the same twice.
+- Extra abroad leagues, clubs and badges live in `src/game/abroad.ts`, spread into `clubs.ts`, `badges.ts` and `season.ts`. Why: one readable data module.
+- English non-league clubs and leagues live in `src/game/nonleague.ts`; relegation goes through `dropLeague` there, not `league.down`. Why: the pyramid splits by geography.
+- Goalkeeper retellings are keyed by story id (`GK_OVERRIDES`, `ARC_GK`, `BIG_GK`), applied in `buildCard`; traits come from `traitsFor(position)`. Why: keepers never get outfield text.
+- Delayed consequences, arcs, rare events and the season goal are data in `src/game/arcs.ts`, triggered by a flag (details in `g.notes`) or `Fx.then`. Why: payoffs need no engine code.
 - Big matches are three act cards in `src/game/bigmatch.ts`; `playAct` moves the score and settles the fixture. Why: score, text and table agree.
+- Back pages: `press.ts` writes, engine `press` pastes into `g.pages`; the sticker album is derived by `album` in `stickers.ts`, never saved. Why: the scrapbook matches the career.
+- Real manager names: `managers.ts` by club id; `setManager` picks real, invented or returning from the seed, not the dice. Why: one place to edit, seeds replay.

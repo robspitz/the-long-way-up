@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { BookOpen, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -32,11 +32,13 @@ import {
   setPace,
   stay,
   step,
+  swapSticker,
 } from "@/game/engine";
 import type { Game as GameState, Rng } from "@/game/types";
 import { Create } from "./Create";
 import { AfterScreen, ChallengesScreen, SeasonTicker } from "./Phase2";
 import { EpilogueScreen, StoryScreen } from "./Phase3";
+import { BookContext, ScrapbookScreen, type BookTab } from "./Scrapbook";
 import { crowd, play, setSound } from "./sound";
 import {
   CardScreen,
@@ -199,6 +201,7 @@ export function Game() {
   // The season number whose ticker has already been watched.
   const [ticked, setTicked] = useState(-1);
   const [sound, setSoundOn] = useState(false);
+  const [book, setBook] = useState<BookTab | null>(null);
 
   useEffect(() => {
     const saved = loadGame(window.localStorage.getItem(SAVE_KEY));
@@ -268,7 +271,9 @@ export function Game() {
     ticked !== g.seasonNo;
   const screenKey =
     view === "play" && g
-      ? `${g.phase}-${g.seasonNo}-${g.cardIndex}-${g.cardMode}-${ticking ? "t" : ""}`
+      ? book
+        ? "book"
+        : `${g.phase}-${g.seasonNo}-${g.cardIndex}-${g.cardMode}-${ticking ? "t" : ""}`
       : view;
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -306,6 +311,7 @@ export function Game() {
     [],
   );
   const restart = () => {
+    setBook(null);
     setG(null);
     setPending({ challenge: null, seed: null });
     setView("create");
@@ -402,6 +408,17 @@ export function Game() {
       />
     );
 
+  if (view === "play" && g && book)
+    body = (
+      <ScrapbookScreen
+        g={g}
+        tab={book}
+        onTab={setBook}
+        onBack={() => setBook(null)}
+        onSwap={() => act(swapSticker)}
+      />
+    );
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4">
       {themeClub && (
@@ -435,6 +452,18 @@ export function Game() {
           >
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </button>
+          {view === "play" && g && g.phase !== "firstOffers" && (
+            <button
+              type="button"
+              onClick={() => setBook(book ? null : "stickers")}
+              aria-pressed={book !== null}
+              aria-label="Scrapbook"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground aria-pressed:text-primary"
+            >
+              <BookOpen className="size-5" />
+              <span className="tabular-nums">{g.history.length + g.pages.length}</span>
+            </button>
+          )}
           {view === "play" &&
             g &&
             g.phase !== "legacy" &&
@@ -456,7 +485,7 @@ export function Game() {
         data-screen={`${screenKey}${g?.outcome && view === "play" ? "-o" : ""}`}
         className="flex-1 pb-8"
       >
-        {body}
+        <BookContext.Provider value={setBook}>{body}</BookContext.Provider>
       </main>
       <footer className="pb-6 pt-2 text-center text-xs text-muted-foreground">
         <a
