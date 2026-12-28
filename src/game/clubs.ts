@@ -1,3 +1,5 @@
+import { ABROAD_CLUBS, ABROAD_LEAGUES } from "./abroad";
+
 export interface League {
   id: string;
   name: string;
@@ -206,6 +208,7 @@ export const LEAGUES: League[] = [
     spread: 2,
     ...Z(0, 0, 1, 1),
   }),
+  ...ABROAD_LEAGUES,
 ];
 
 type Row = [string, number, string, string, string];
@@ -1000,6 +1003,7 @@ export const CLUBS: Club[] = [
     ["Al-Rayyan", 2, "#D71920", "#000000", "The one with actual supporters."],
     ["Al-Gharafa", 3, "#FFD700", "#0033A0", "A pleasant place to wind down, at speed."],
   ]),
+  ...ABROAD_CLUBS,
 ];
 
 export const CLUB_BY_ID: Record<string, Club> = Object.fromEntries(CLUBS.map((c) => [c.id, c]));

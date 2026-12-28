@@ -10,6 +10,8 @@ Israeli Premier League is in: 14 real clubs with real badges, top clubs at good-
 
 Fix batch 2 (22 playtest fixes) is complete: real 2026/27 divisions and promotion places for every league, 32 clubs added with badges, consistent reports and dates, release clause respected, role-matched offer wording, collapsible offers, Quick-pace tap-to-continue and big-game moment, readable pale themes, softer plateau (about 12% of bot careers reach 85+, about 1% reach 90), stats no longer pinned, more variants, epilogue fixes. 61 tests pass; verified with a full Quick career on a phone-sized screen.
 
+Abroad variety is complete: 17 additional playable leagues with 202 real clubs and badges, including Belgium, Turkey, Greece, Austria, Switzerland, Scandinavia, Croatia, Czechia, Poland, Cyprus, Japan, Korea, Australia, Brazil and Argentina. Offers use per-league/country weighting and soft repeat penalties so Israel is one pathway among many; Croatian fixtures use two real smaller-club fillers. 63 tests pass.
+
 Ideas for later (not started)
 - More events and match moments, so Full-pace careers past 20 seasons repeat even less.
 - Real opponents with badges for National League North and Northern Premier League (they currently use named sides without badges).

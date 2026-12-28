@@ -1,3 +1,4 @@
+import { ABROAD_FILLERS } from "./abroad";
 import { CLUBS, type League } from "./clubs";
 import { clamp, clubInfo, derbyRival, getClub, myClub } from "./core";
 import type { Card, Fx, Game, Match, Position, Rng, Role, TableView } from "./types";
@@ -285,6 +286,7 @@ const FILLERS: Record<string, string[]> = {
     "FC Kafr Qasim",
     "FC Kiryat Yam",
   ],
+  ...ABROAD_FILLERS,
 };
 export const oppName = (m: { opp: string; name?: string }) =>
   m.opp ? getClub(m.opp).name : (m.name ?? "the opposition");

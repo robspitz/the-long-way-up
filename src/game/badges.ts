@@ -1,3 +1,5 @@
+import { ABROAD_BADGES } from "./abroad";
+
 /**
  * Real club badges, hotlinked from TheSportsDB's public badge CDN (r2.thesportsdb.com). Keyed by club id.
  * A club without an entry, or whose image fails to load, shows its coloured initial crest instead.
@@ -278,4 +280,5 @@ export const BADGES: Record<string, string> = {
   "wycombe-wanderers": "https://r2.thesportsdb.com/images/media/team/badge/avi3bu1688678934.png",
   "yeovil-town": "https://r2.thesportsdb.com/images/media/team/badge/gtnmbz1716916577.png",
   "york-city": "https://r2.thesportsdb.com/images/media/team/badge/qv0j5n1684734883.png",
+  ...ABROAD_BADGES,
 };
