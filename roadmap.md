@@ -20,6 +20,8 @@ Scrapbook is complete: newspaper back pages with pun headlines for promotions, t
 
 Europe, savings and the shop are complete: league places and national cup wins in every top flight lead to a continental season the next year (nights as cards, the run in the report, the final playable); savings, wage and costs sit in a bar on every screen; a between-seasons shop sells houses, cars, watches, holidays, family gifts, charity, businesses and property, with running costs, rent and forced sales. 122 tests pass; checked on a phone-sized screen.
 
+Personal stories and January are complete: every season deals one personal decision (partner, kids, family, identity, money, loyalty, mates; 43 stories, eight of them old choices coming back); the partner has a job, a view on every offer and a "home life" level that moves, form and fame wear down; children have ages and grow through school, the academy question and being a teenager; a January window brings bids for players in form, loans till May for players frozen out, a second deadline day, and a sale over the player's head when the release clause is met. 136 tests pass; checked on a phone-sized screen.
+
 Ideas for later (not started)
 
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).

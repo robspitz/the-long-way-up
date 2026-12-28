@@ -356,20 +356,6 @@ export function OffersScreen({
         </p>
       )}
       <div className="space-y-3">
-        {sold && (
-          <Panel>
-            <div className="label-caps">Or</div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              You can refuse to sign. The buyers may lose patience and walk away, or the club may
-              make staying very uncomfortable indeed.
-            </p>
-            <div className="mt-3" data-testid="refuse-sale">
-              <Btn variant="danger" onClick={onRefuse}>
-                Dig your heels in
-              </Btn>
-            </div>
-          </Panel>
-        )}
         {!first && !expired && !sold && (
           <Panel pitch>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
@@ -399,6 +385,20 @@ export function OffersScreen({
             onToggle={() => setOpenId(openId === o.id ? null : o.id)}
           />
         ))}
+        {sold && (
+          <Panel>
+            <div className="label-caps">Or</div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You can refuse to sign. The buyers may lose patience and walk away, or the club may
+              make staying very uncomfortable indeed.
+            </p>
+            <div className="mt-3" data-testid="refuse-sale">
+              <Btn variant="danger" onClick={onRefuse}>
+                Dig your heels in
+              </Btn>
+            </div>
+          </Panel>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clubInfo, myClub, seeded } from "@/game/core";
+import { clubInfo, isHome, myClub, seeded } from "@/game/core";
 import {
   acceptOffer,
   afterReport,
@@ -118,16 +118,12 @@ describe("a personal decision every season", () => {
 
   it("brings an old choice back years later", () => {
     const g = midSeason(4, (s) => s.age >= 26);
-    console.log(
-      pickConundrum({ ...g, flags: { mate_lent: g.year - 4 } }, () => 0)?.id,
-      g.people.family,
-    );
-    const lent = { ...g, flags: { mate_lent: g.year - 4 } };
+    const lent = { ...g, seen: {}, flags: { mate_lent: g.year - 4 } };
     expect(pickConundrum(lent, () => 0)?.id).toBe("c_mate_back");
-    const refused = { ...g, flags: { mate_refused: g.year - 4 } };
+    const refused = { ...g, seen: {}, flags: { mate_refused: g.year - 4 } };
     expect(pickConundrum(refused, () => 0)?.id).toBe("c_mate_carl");
     // Nothing owed, nothing comes back.
-    const clean = pickConundrum({ ...g, flags: {} }, () => 0);
+    const clean = pickConundrum({ ...g, seen: {}, flags: {} }, () => 0);
     expect(clean?.echo ?? false).toBe(false);
   });
 
@@ -188,7 +184,7 @@ describe("the partner and the children", () => {
     const here = myClub(g).league.country;
     const awayClub = Object.keys(g.clubMeta).find((id) => {
       const L = clubInfo(g.clubMeta, id).league;
-      return L.country !== here && L.country !== "ENG" && !L.money;
+      return L.country !== here && !isHome(g, L.country) && !L.money;
     });
     expect(awayClub).toBeTruthy();
     const offer = (clubId: string): Offer => ({

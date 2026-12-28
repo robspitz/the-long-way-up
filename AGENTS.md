@@ -38,11 +38,11 @@ use the editor.
 - Balancing changes are checked with the career simulation in `src/test/sim.ts` (`bunx vitest run`). Why: growth, endings and peaks interact.
 - Club badges are hotlinked from TheSportsDB's CDN via the id-to-URL map in `src/game/badges.ts`; `Crest` falls back to the CSS crest when a club has no entry or the image fails. Why: no image files in the repo, and the game must still look right offline.
 - Rules that depend on career mode read it through `isNW(g)`; saves from before modes existed have no mode and count as the normal one. Why: old saves keep working.
-- Every career runs on its own saved random stream: screens call rules through `step` in `src/game/engine.ts`, never `Math.random`. Why: a seed code replays the same dice.
-- A new field on the saved career gets a default in `migrate` in `src/game/engine.ts`. Why: older saves must keep loading.
+- Screens call rules through `step` in `engine.ts`, never `Math.random`. Why: a seed code replays the same dice.
+- A new saved field gets a default in `migrate` in `engine.ts`. Why: older saves must keep loading.
 - People, life events and curveballs are data in `src/game/people.ts` and `src/game/life.ts`; what a choice does is described by `Fx` fields and applied in one place, `applyFx`. Why: new events need no new code.
 - The legacy card image draws badges through the same-site `/api/badge/$id` route, which only serves ids in the badge map. Why: the badge CDN sends no CORS headers, so a canvas cannot export them directly.
-- Sounds are synthesised in `src/components/game/sound.ts` and stay off until the player switches them on. Why: no audio files, no autoplay.
+- Sounds are synthesised in `sound.ts`, off by default. Why: no audio files or autoplay.
 - A season's league games live in `g.fixtures`, built and played by `src/game/season.ts`; cards carry the game index they sit at, and the table position, ticker and goal totals are all derived from those results. Why: scores, finish and stats can never disagree.
 - The page theme comes from the current club's two colours through `clubTheme` in `src/components/game/theme.ts`, set as CSS variables on the root; success and danger colours stay fixed. Why: any club stays readable, and red clubs don't look like errors.
 - `vite.config.ts` stamps one build id into page and server; the page compares it with `/api/version` and reloads once if it is behind. Why: nobody keeps playing an old build.
@@ -62,3 +62,4 @@ use the editor.
 - Big matches are three act cards in `src/game/bigmatch.ts`; `playAct` moves the score and settles the fixture. Why: score, text and table agree.
 - Back pages: `press.ts` writes, engine `press` pastes into `g.pages`; the sticker album is derived by `album` in `stickers.ts`, never saved. Why: it matches the career.
 - Real managers: `managers.ts` by club id; `setManager` picks from the seed, not the dice. Why: one place to edit.
+- Home life is data in `home.ts` (`pickConundrum`, `partnerView`); January parks the season in `g.jan`, and a move re-deals the rest (`buildSeason({ from })`).
