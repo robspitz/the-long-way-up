@@ -72,7 +72,20 @@ export function buildStory(g: Game, s: StoryIn): CareerStory {
   });
 
   // The regret
-  const bad = g.memories.filter((m) => m.kind === "moment" && !m.good);
+  // A bad afternoon in a season that ended with a medal is not what he lies awake over.
+  const medalYears = new Set(
+    g.history.filter((h) => h.trophies.length > 0).flatMap((h) => {
+      const y = parseInt(h.season, 10);
+      return [y, y + 1];
+    }),
+  );
+  const bad = g.memories.filter(
+    (m) =>
+      m.kind === "moment" &&
+      !m.good &&
+      !medalYears.has(m.year) &&
+      !/\b(title|champions|promotion|promoted|won the|lifted)\b/i.test(m.text),
+  );
   const lost = g.memories.find((m) => m.text.startsWith("Lost "));
   let regret: string;
   if (flag("bosman"))

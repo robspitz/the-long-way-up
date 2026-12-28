@@ -664,7 +664,7 @@ export function buildEpilogue(g: Game, e: EpilogueIn, rng: Rng): Epilogue {
     paras = [
       `${year}. A wet Tuesday, a slow news day. ${first} announce a signing in four lines on the website: ${kid} ${surname}, seventeen, ${pos}. Your position. Your first club. The statement uses the word 'pathway' twice and does not mention you. It doesn't need to; the comments underneath do nothing else.`,
       `You told ${him} not to do it for you. ${He} said ${he} wasn't, which is word for word what you told ${f.parent} at sixteen. You weren't believed either.`,
-      `${He} gets ${his} first minutes in a cup tie, in the rain, with the game already gone. You are in the main stand ${beside}, two rows behind where ${f.parent} always sat. ${here}`,
+      `${He} gets ${his} first minutes in a cup tie, in the rain, with the game already gone. You are in the main stand ${beside}, two rows behind ${f.parent}'s seat. ${here}`,
       `Then the far end starts up. It's the old song${e.song ? `, the one they made up after ${e.song}` : ", the one with your name in it"}, and for a moment you assume they are being kind to an old man in the directors' seats. They aren't. Same tune, same surname. It takes you a second to work out who it's for, and another to realise it is for both of you.`,
       `${He} looks up at the stand, once, exactly as ${he} has been told never to. You don't wave. You are busy with something in your eye. It is a famously dusty stand.`,
       `Then ${he} gives the ball away with ${his} first touch. Of course ${he} does. So did you.`,

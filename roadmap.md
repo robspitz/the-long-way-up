@@ -39,3 +39,10 @@ Fix batch 5 (Muse keeper playtest, 28 Dec evening) — done, not yet published.
 Open from batch 5:
 - [ ] The savings bar stays pinned while scrolling, so the season strip passes under it; waiting on Rob to say whether it should stop being pinned.
 - [ ] Real managers for Maccabi Tel Aviv, Basel and Young Boys are not on file; waiting on names Rob trusts.
+
+Fix batch 6 (Muse outfield playtest, 28 Dec evening) — done, not yet published: fixture lists always match the league's size and games (short divisions filled from the ones either side, nobody met more often than the format allows); summer leagues (Norway, Sweden, South Korea, Brazil, Argentina) run March to December with an August window; stakes scale with the size of the table and a last-day decider settles the final place; clubs carry their real country and a move inside the same country is not "abroad"; administration is British only and never at a giant; deadline day between countries is by plane; invented managers are named for their country; five quiet-window stories that never repeat two years running; white clubs get a white page, Slaven Belupo and Rosenborg recoloured, national stickers wear the national shirt; score follows the result text, home side first; crowd sizes fit the club; penalties about 75%; "Evens" only at 48-52% and "No gamble" on safe options; tied rival is level; every trophy gets a page, no duplicate pages, local filler abroad; legacy title, regret, mode name and social feed fixes; mid-season moves split the games between both clubs. 180 tests pass; checked on a phone-sized screen (Surprise me, a decider, Real Madrid colours).
+
+Open from batch 6:
+- [ ] Caps are still counted once a season in the report (and after a tournament), not match by match; needs international fixtures inside the season.
+- [ ] The season label still reads "2030/31" in summer leagues.
+- [ ] Trust and confidence changes are shown per card but not summarised with a reason in the report.

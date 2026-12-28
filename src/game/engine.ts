@@ -85,6 +85,7 @@ import {
 import { isRealManager, REAL_MANAGERS } from "./managers";
 import {
   addPost,
+  agePosts,
   AGENT_BLURB,
   FIRST_NAMES,
   followerTarget,
@@ -2479,6 +2480,7 @@ export function chooseTraining(
   g.streak = 0;
   g.deduction = 0;
   g.flags["wage0"] = g.wage;
+  agePosts(g);
   g.flags["goalSeen"] = 0;
   g.flags["paid"] = 0;
   if (g.wage >= 600 && !g.flags["waged"]) g.flags["waged"] = g.year;
@@ -5344,7 +5346,8 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
       blurb:
         "Muddy pitches, long coach trips and no regrets. You played because it was Saturday and that is what Saturday is for.",
     };
-  if (s.peak >= 80 && majors === 0)
+  // An empty cabinet means an empty cabinet: a man with medals is not a nearly man.
+  if (s.peak >= 80 && majors === 0 && s.trophies.length === 0)
     return {
       title: "Nearly Man",
       blurb:

@@ -114,7 +114,12 @@ describe("who goes into Europe", () => {
     expect(report.euro?.tier).toBeGreaterThan(0);
     expect(report.euro?.clubId).toBe(club);
 
-    const season = playOn(afterReport(report, rng), rng, (g) => g.phase === "cards");
+    // Past any summer tournament or ceremony, to the first card of the next league season.
+    const season = playOn(
+      afterReport(report, rng),
+      rng,
+      (g) => g.phase === "cards" && g.cardMode === "season" && g.year > report.year,
+    );
     expect(season.clubId).toBe(club);
     const eu = euroNow(season);
     expect(eu).not.toBeNull();

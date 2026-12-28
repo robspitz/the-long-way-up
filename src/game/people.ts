@@ -323,7 +323,16 @@ export const cleanHandle = (g: Game, text: string) =>
   );
 
 export function addPost(g: Game, text: string): void {
+  // The same words are never posted twice: likes aside, a repeat is dropped.
+  const bare = (t: string) => t.replace(/ \([\d.,]+[km]? likes\)$/, "");
+  if (g.posts.some((p) => bare(p) === bare(text))) return;
   g.posts = [text, ...g.posts].slice(0, 5);
+  g.notes["postYear"] = String(g.year);
+}
+/** Old posts drop off the feed: nothing about being nineteen at a club he left years ago. */
+export function agePosts(g: Game): void {
+  const last = Number(g.notes["postYear"] ?? g.year);
+  g.posts = g.year - last >= 2 ? [] : g.posts.slice(0, 2);
 }
 
 const likes = (g: Game, rng: Rng) => compact(Math.max(3, g.followers * rnd(rng, 0.04, 0.3)));
