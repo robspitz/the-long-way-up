@@ -1,5 +1,5 @@
 import { CLUBS, type League } from "./clubs";
-import { clamp, clubInfo, getClub, myClub, rivalOf } from "./core";
+import { clamp, clubInfo, derbyRival, getClub, myClub } from "./core";
 import type { Card, Fx, Game, Match, Position, Rng, Role, TableView } from "./types";
 
 export const MONTHS = [
@@ -24,39 +24,62 @@ const BANDS: [number, number][] = [
 ];
 const ROLE_LIFT: Record<Role, number> = { Star: 1, Starter: 0.8, Rotation: 0.4, Bench: 0.1 };
 
-/** Sides that fill out the lower divisions' fixture lists; you can play them, not sign for them. */
+/** Sides that fill out a division's fixture list; you can play them, not sign for them. */
 const FILLERS: Record<string, string[]> = {
+  nl: [
+    "Boreham Wood",
+    "Hornchurch",
+    "Kidderminster Harriers",
+    "Sutton United",
+    "Tamworth",
+    "Worthing",
+  ],
   nln: [
+    "Chester",
     "Chorley",
     "Southport",
-    "Curzon Ashton",
     "Buxton",
-    "Warrington Town",
-    "Chester",
-    "Spennymoor Town",
+    "Radcliffe",
+    "Marine",
     "Darlington",
     "South Shields",
-    "Alfreton Town",
-    "Hereford",
-    "Marine",
-    "Radcliffe",
+    "Spennymoor Town",
     "Scarborough Athletic",
-    "Kidderminster Harriers",
-    "Farsley Celtic",
+    "Hereford",
+    "AFC Telford United",
+    "Brackley Town",
+    "Worksop Town",
+    "King's Lynn Town",
+    "Hednesford Town",
+    "Hebburn Town",
+    "Bedford Town",
+    "Harborough Town",
+    "Merthyr Town",
+    "Oxford City",
+    "Spalding United",
   ],
-  nl: [
-    "Aldershot Town",
-    "Boreham Wood",
-    "Eastleigh",
-    "Woking",
-    "Solihull Moors",
-    "Sutton United",
-    "Yeovil Town",
-    "Wealdstone",
+  nls: [
+    "Torquay United",
+    "Ebbsfleet United",
+    "Maidstone United",
+    "Dorking Wanderers",
+    "Dover Athletic",
+    "Chelmsford City",
+    "Slough Town",
+    "Truro City",
+    "Weston-super-Mare",
+    "Salisbury",
+    "Billericay Town",
     "Braintree Town",
-    "Tamworth",
-    "Boston United",
-    "Maidenhead United",
+    "Hemel Hempstead Town",
+    "Tonbridge Angels",
+    "Farnborough",
+    "Horsham",
+    "AFC Totton",
+    "Chesham United",
+    "Folkestone Invicta",
+    "Farnham Town",
+    "Hampton & Richmond Borough",
   ],
   npl: [
     "Hyde United",
@@ -66,15 +89,203 @@ const FILLERS: Record<string, string[]> = {
     "Workington",
     "Guiseley",
     "Whitby Town",
-    "Matlock Town",
-    "Gainsborough Trinity",
+    "Warrington Town",
     "Warrington Rylands",
-    "Prescot Cables",
-    "Morpeth Town",
+    "Curzon Ashton",
+    "Gainsborough Trinity",
+    "Alfreton Town",
     "Ilkeston Town",
     "Leek Town",
-    "Worksop Town",
     "Stockton Town",
+    "Avro",
+    "Emley",
+    "Cleethorpes Town",
+    "Quorn",
+    "Redcar Athletic",
+  ],
+  sch: [
+    "Partick Thistle",
+    "Dunfermline Athletic",
+    "Raith Rovers",
+    "Livingston",
+    "Ayr United",
+    "Greenock Morton",
+    "Inverness Caledonian Thistle",
+    "Queen's Park",
+    "Arbroath",
+    "Stenhousemuir",
+  ],
+  sl1: [
+    "Hamilton Academical",
+    "Queen of the South",
+    "Airdrieonians",
+    "Alloa Athletic",
+    "Cove Rangers",
+    "East Fife",
+    "East Kilbride",
+    "Montrose",
+    "Peterhead",
+  ],
+  lal: ["Espanyol", "Elche"],
+  seg: [
+    "Almeria",
+    "Las Palmas",
+    "Leganes",
+    "Valladolid",
+    "Castellon",
+    "Andorra",
+    "Ceuta",
+    "Eldense",
+    "Sabadell",
+    "Real Sociedad B",
+    "Celta Fortuna",
+  ],
+  prf: [
+    "Cartagena",
+    "Murcia",
+    "Hercules",
+    "Ibiza",
+    "Gimnastic",
+    "Alcorcon",
+    "Algeciras",
+    "Antequera",
+    "Real Madrid Castilla",
+    "Villarreal B",
+    "Europa",
+    "Teruel",
+    "Jaen",
+    "Sant Andreu",
+    "Aguilas",
+    "Atletico Madrileno",
+    "Rayo Majadahonda",
+  ],
+  bun: ["SV Elversberg", "SC Paderborn"],
+  bun2: [
+    "Hertha BSC",
+    "Hannover 96",
+    "1. FC Kaiserslautern",
+    "1. FC Nurnberg",
+    "VfL Bochum",
+    "Karlsruher SC",
+    "Darmstadt 98",
+    "Holstein Kiel",
+    "1. FC Heidenheim",
+    "Dynamo Dresden",
+    "Arminia Bielefeld",
+    "1. FC Magdeburg",
+    "Eintracht Braunschweig",
+    "Greuther Furth",
+    "Energie Cottbus",
+    "VfL Osnabruck",
+  ],
+  sa: ["Como", "Sassuolo", "Monza", "Venezia", "Frosinone"],
+  sb: [
+    "Sampdoria",
+    "Palermo",
+    "Empoli",
+    "Pisa",
+    "Cremonese",
+    "Cesena",
+    "Modena",
+    "Catanzaro",
+    "Benevento",
+    "Avellino",
+    "Padova",
+    "Vicenza",
+    "Mantova",
+    "Carrarese",
+    "Juve Stabia",
+    "Sudtirol",
+    "Ascoli",
+    "Arezzo",
+    "Virtus Entella",
+  ],
+  l1f: ["Paris FC", "Lorient", "Angers", "Troyes", "Le Mans"],
+  l2f: [
+    "Saint-Etienne",
+    "Metz",
+    "Guingamp",
+    "Sochaux",
+    "Nancy",
+    "Clermont",
+    "Grenoble",
+    "Dijon",
+    "Laval",
+    "Pau",
+    "Red Star",
+    "Rodez",
+    "Annecy",
+    "Dunkerque",
+    "Boulogne",
+  ],
+  ere: ["ADO Den Haag", "Cambuur", "Excelsior", "Telstar"],
+  ed: [
+    "Vitesse",
+    "NAC Breda",
+    "RKC Waalwijk",
+    "Roda JC",
+    "De Graafschap",
+    "Volendam",
+    "VVV-Venlo",
+    "Almere City",
+    "Emmen",
+    "Den Bosch",
+    "Dordrecht",
+    "FC Eindhoven",
+    "Helmond Sport",
+    "MVV Maastricht",
+    "TOP Oss",
+    "Jong Ajax",
+    "Jong PSV",
+    "Jong AZ",
+    "Jong FC Utrecht",
+  ],
+  pri: ["Nacional", "Maritimo", "Estrela da Amadora", "Alverca", "Academico de Viseu"],
+  lp2: [
+    "Chaves",
+    "Portimonense",
+    "Tondela",
+    "Vizela",
+    "Leixoes",
+    "Academica",
+    "Feirense",
+    "Penafiel",
+    "Torreense",
+    "Uniao de Leiria",
+    "Felgueiras",
+    "AVS",
+    "Amarante",
+    "Lusitania Lourosa",
+    "Benfica B",
+    "Porto B",
+    "Sporting CP B",
+  ],
+  apo: [
+    "a side from Gondomar",
+    "a side from Maia",
+    "a side from Matosinhos",
+    "a side from Valongo",
+    "a side from Paredes",
+    "a side from Gaia",
+    "a works team from the docks",
+    "a parish side from up the valley",
+  ],
+  leu: [
+    "Bnei Yehuda",
+    "Maccabi Bnei Reineh",
+    "Hapoel Kfar Saba",
+    "Hapoel Acre",
+    "Hapoel Afula",
+    "Hapoel Ra'anana",
+    "Hapoel Rishon LeZion",
+    "Maccabi Herzliya",
+    "Maccabi Jaffa",
+    "Hapoel Kfar Shalem",
+    "Ironi Modi'in",
+    "Maccabi Akhi Nazareth",
+    "Maccabi Kiryat Gat",
+    "FC Kafr Qasim",
+    "FC Kiryat Yam",
   ],
 };
 export const oppName = (m: { opp: string; name?: string }) =>
@@ -188,7 +399,8 @@ export function placeMoment(g: Game, kind: FixKind, target: number, used: Set<nu
   used.add(i);
   const f = g.fixtures[i];
   if (!f) return i;
-  const want = kind === "rival" ? rivalOf(g, g.clubId).id : kind === "old" ? g.prevClubId : null;
+  const want =
+    kind === "rival" ? (derbyRival(g)?.id ?? null) : kind === "old" ? g.prevClubId : null;
   if (want && want !== g.clubId && f.opp !== want) {
     const other = g.fixtures.find((x, k) => x.opp === want && k > i && !used.has(k));
     if (other) {
@@ -204,13 +416,65 @@ export function placeMoment(g: Game, kind: FixKind, target: number, used: Set<nu
 }
 
 const WORDS: Record<string, number> = { nil: 0, one: 1, two: 2, three: 3, four: 4, five: 5 };
+const SCORE_RE = /(?<![\d-])(\d)-(\d)(?![\d-])/;
+const WORD_RE = /\b(one|two|three|four|five|nil)-(nil|one|two|three)\b/i;
 /** A scoreline mentioned in the write-up ("win 1-0", "three-nil up"), if there is one. */
 export function scoreIn(text: string): [number, number] | null {
-  const m = /(?<![\d-])(\d)-(\d)(?![\d-])/.exec(text);
+  const m = SCORE_RE.exec(text);
   if (m) return [Number(m[1]), Number(m[2])];
-  const w = /\b(one|two|three|four|five|nil)-(nil|one|two|three)\b/i.exec(text);
+  const w = WORD_RE.exec(text);
   if (w) return [WORDS[(w[1] ?? "").toLowerCase()] ?? 0, WORDS[(w[2] ?? "").toLowerCase()] ?? 0];
   return null;
+}
+
+/** "Two-nil down at half-time": the score a story says the game has reached, as [yours, theirs]. */
+export function stateIn(text: string): [number, number] | null {
+  const m =
+    /(?<![\d-])(\d)-(\d)(?![\d-])\s+(down|up|behind|ahead)/i.exec(text) ??
+    /\b(one|two|three|nil)-(nil|one|two)\s+(down|up|behind|ahead)/i.exec(text);
+  if (m) {
+    const num = (x: string) => WORDS[x.toLowerCase()] ?? Number(x);
+    const hi = Math.max(num(m[1] ?? "0"), num(m[2] ?? "0"));
+    const lo = Math.min(num(m[1] ?? "0"), num(m[2] ?? "0"));
+    return /down|behind/i.test(m[3] ?? "") ? [lo, hi] : [hi, lo];
+  }
+  const one = /\b(one|two|three|a goal) (up|down|behind|ahead)\b/i.exec(text);
+  if (one) {
+    const n = one[1]?.toLowerCase() === "a goal" ? 1 : (WORDS[(one[1] ?? "").toLowerCase()] ?? 1);
+    return /down|behind/i.test(one[2] ?? "") ? [0, n] : [n, 0];
+  }
+  const lvl = /(?<![\d-])(\d)-(\d)(?![\d-])/.exec(text);
+  if (lvl && lvl[1] === lvl[2]) return [Number(lvl[1]), Number(lvl[2])];
+  return null;
+}
+
+const LOSE_RE = /\b(lose|loses|lost|defeat|defeated|beaten)\b/gi;
+const WIN_RE = /\b(win|wins|won|winner|victory)\b/gi;
+const DRAW_RE = /\b(draw|draws|drew|drawn|a point|nil-nil|goalless)\b/gi;
+/** How the write-up says the game ended, if it says. The result word nearest the score wins. */
+export function resultIn(text: string): "W" | "D" | "L" | null {
+  const sc = SCORE_RE.exec(text) ?? WORD_RE.exec(text);
+  const at = sc ? sc.index : -1;
+  let best: { r: "W" | "D" | "L"; d: number } | null = null;
+  const seen = new Set<string>();
+  for (const [re, r] of [
+    [LOSE_RE, "L"],
+    [WIN_RE, "W"],
+    [DRAW_RE, "D"],
+  ] as const) {
+    re.lastIndex = 0;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      // "It feels like a win" is not a win.
+      if (/(like|as) an? $/i.test(text.slice(Math.max(0, m.index - 8), m.index))) continue;
+      seen.add(r);
+      const d = at < 0 ? 0 : Math.abs(m.index - at);
+      if (!best || d < best.d) best = { r, d };
+    }
+  }
+  if (!best) return null;
+  // Without a score to anchor it, two different result words settle nothing.
+  if (at < 0 && seen.size > 1) return null;
+  return best.r;
 }
 
 /** Settles the league game a match moment was played in, so the result matches the story. */
@@ -225,28 +489,36 @@ export function resolveMoment(
   const m = g.fixtures[card.fix];
   if (!m || m.done) return;
   const [a, b] = card.score ?? [0, 0];
-  let good = success;
-  if (good === null) {
-    if (/\b(lose|lost|defeat|beaten)\b/i.test(text)) good = false;
-    else if (/\b(win|won|winner)\b/i.test(text)) good = true;
+  const sc = scoreIn(text);
+  let res: "W" | "D" | "L" | null = sc && sc[0] === sc[1] ? "D" : resultIn(text);
+  if (res === "D" && sc && sc[0] !== sc[1]) res = null;
+  if (res === null) {
+    if (success !== null) res = success ? "W" : "L";
     else {
       const t = (fx.form ?? 0) + (fx.trust ?? 0) + (fx.fans ?? 0) + (fx.star ? 10 : 0);
-      good = t > 2 ? true : t < -2 ? false : null;
+      res = t > 2 ? "W" : t < -2 ? "L" : null;
     }
   }
-  const sc = scoreIn(text);
   let gf = a;
   let ga = b;
   if (sc) {
     const hi = Math.max(sc[0], sc[1]);
     const lo = Math.min(sc[0], sc[1]);
-    gf = good === false ? lo : hi;
-    ga = good === false ? hi : lo;
-  } else if (good === true) gf = a + 1;
-  else if (good === false) ga = b + 1;
+    gf = res === "L" ? lo : hi;
+    ga = res === "L" ? hi : lo;
+  } else if (res === "W") gf = Math.max(a, b) + 1;
+  else if (res === "L") ga = Math.max(a, b) + 1;
+  else if (res === "D") gf = ga = Math.max(a, b);
   const scored = fx.star && g.player.position !== "GK" ? fx.star : 0;
-  if (scored > gf) gf = scored;
-  if (good === true && ga >= gf) ga = Math.max(0, gf - 1);
+  if (scored > gf) {
+    // His goals have to be on the scoreboard; the result stays what the story said.
+    const up = scored - gf;
+    gf = scored;
+    if (res !== "W") ga += up;
+  }
+  if (res === "W" && ga >= gf) ga = Math.max(0, gf - 1);
+  if (res === "L" && ga <= gf) ga = gf + 1;
+  if (res === "D") ga = gf;
   m.gf = gf;
   m.ga = ga;
   m.mine = scored;
@@ -307,9 +579,10 @@ export function tableView(L: League, place: number): TableView {
   return {
     place,
     size: L.size,
-    up: L.up ? (L.id === "nl" ? 1 : 2) : 0,
-    playoff: L.up ? 4 : 0,
-    down: L.down ? (L.id === "l2" ? 2 : 3) : 0,
+    up: L.autoUp,
+    playoff: L.po,
+    down: L.downN,
+    rpo: L.rpo,
   };
 }
 

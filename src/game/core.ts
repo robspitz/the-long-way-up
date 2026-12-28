@@ -101,6 +101,18 @@ export function rivalOf(g: Game, id: string): Club {
   const idx = same.length ? Math.abs(hash(id)) % same.length : 0;
   return same[idx] ?? me.club;
 }
+/** A real derby: the old enemy in the same division or, in the North West, a neighbour. */
+export function derbyRival(g: Game): Club | null {
+  if (!g.clubId) return null;
+  const me = clubInfo(g.clubMeta, g.clubId);
+  const r = RIVALS[g.clubId];
+  if (r && clubInfo(g.clubMeta, r).league.id === me.league.id) return getClub(r);
+  if (!me.club.nw) return null;
+  const local = CLUBS.filter(
+    (c) => c.id !== g.clubId && c.nw && clubInfo(g.clubMeta, c.id).league.id === me.league.id,
+  );
+  return local.length ? (local[Math.abs(hash(g.clubId)) % local.length] ?? null) : null;
+}
 function hash(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;

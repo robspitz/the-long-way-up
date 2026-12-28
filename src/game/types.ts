@@ -184,6 +184,8 @@ export interface TableView {
   up: number;
   playoff: number;
   down: number;
+  /** Relegation play-off places, just above the drop. Missing on older saves. */
+  rpo?: number;
 }
 
 export type OfferKind = "transfer" | "loan" | "free" | "renewal";
