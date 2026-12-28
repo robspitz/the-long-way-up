@@ -191,7 +191,7 @@ export const NATIONS: Nation[] = [
   N("Wales", "UEFA", 69, 2, UK),
   N("Ireland", "UEFA", 68, 2, UK),
   N("Northern Ireland", "UEFA", 65, 1, UK),
-  N("Israel", "UEFA", 70, 2),
+  N("Israel", "UEFA", 70, 2, ["ISR"]),
   N("Argentina", "CONMEBOL", 83, 5, [], ["ESP"]),
   N("Australia", "AFC", 70, 2, [], UK),
   N("Austria", "UEFA", 76, 3, [], ["GER"]),

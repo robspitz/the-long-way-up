@@ -252,7 +252,7 @@ export function OffersScreen({
         <p className="mb-3 text-sm text-muted-foreground" data-testid="abroad-note">
           {nationOf(g).home.includes("ENG")
             ? "Abroad means outside Britain: expect a spell of settling in."
-            : `You are ${g.player.nation === "USA" ? "American" : `from ${g.player.nation}`} by passport and North West by upbringing, so England counts as home. Abroad means anywhere else, and takes some settling into.`}
+            : `You are ${g.player.nation === "USA" ? "American" : `from ${g.player.nation}`} by passport and North West by upbringing, so England counts as home${nationOf(g).home.length ? ", and so does the country on the passport" : ""}. Abroad means anywhere else, and takes some settling into.`}
         </p>
       )}
       <div className="space-y-3">

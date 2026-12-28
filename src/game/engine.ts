@@ -96,7 +96,15 @@ import {
   deadlineCard,
   feeText,
 } from "./phase3";
-import { ABROAD_EVENTS, EVENTS, MONEY_EVENTS, NW_EVENTS, SPAIN_EVENTS } from "./events";
+import {
+  ABROAD_EVENTS,
+  EVENTS,
+  ISRAEL_EVENTS,
+  MONEY_EVENTS,
+  NW_EVENTS,
+  SPAIN_EVENTS,
+  inEurope,
+} from "./events";
 import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
 import type {
   AttrChange,
@@ -299,6 +307,16 @@ const REASONS = {
     "They've watched a lot of video of you. An unsettling amount.",
     "They like a {pos} who plays the way you do, whatever they imagine that is.",
   ],
+  israel: [
+    "European qualifiers every summer and a sporting director who sells to the big leagues. He has brought the brochure.",
+    "They sell a player to Germany or Belgium most years and would like you to be next, once you've been useful.",
+    "Sunshine, a full stadium and a shop window. Their words, in roughly that order.",
+  ],
+  homecoming: [
+    "A club from home has rung. Your mother already knows, somehow.",
+    "They want the one who went to England to come back and show everybody what he learnt.",
+    "Home. Hebrew in the dressing room, your aunt in the stand, and nobody asking how to spell your surname.",
+  ],
   up: [
     "Their scout watched you all season and hasn't shut up since.",
     "They see you as one for the future. The future is mostly bench-shaped.",
@@ -383,6 +401,11 @@ function mkOffer(
     const d = ci.rating - myClub(g).rating;
     key = d >= 3 ? "up" : d <= -3 ? "down" : "level";
   } else key = "level";
+  if (!reasonKey && ci.league.country === "ISR" && kind !== "renewal" && kind !== "loan") {
+    // Israeli clubs sell themselves as a way home, or as a shop window.
+    if (g.player.nation === "Israel") key = "homecoming";
+    else if (key === "abroad") key = "israel";
+  }
   if (!reasonKey && isNW(g) && kind !== "renewal" && kind !== "loan" && rng() < 0.4) key = "nw";
   const reason = fill(pick(rng, REASONS[key]), { pos: POS_NAME[g.player.position] }, rng);
   offerSeq += 1;
@@ -503,7 +526,9 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
       const diff = ovr - ci.rating;
       if (ci.league.money) return g.age >= 30 && g.peakOvr >= ci.league.fame && diff >= -6;
       const lower = (g.age <= 20 ? -13 : -8) - (nw ? 2 : 0);
-      const upper = g.age >= 30 || expired ? 18 : nw ? 12 : 7;
+      // An Israeli will go home to a club a level or two below where he is.
+      const goingHome = ci.league.country === "ISR" && g.player.nation === "Israel";
+      const upper = g.age >= 30 || expired ? 18 : nw || goingHome ? 12 : 7;
       return diff >= lower && diff <= upper;
     });
   const weight = (ci: ClubInfo) => {
@@ -512,6 +537,8 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
     if (isHome(g, ci.league.country)) w *= 1.8;
     if (ci.league.country === cur.league.country) w *= 1.4;
     if (ci.league.money) w *= 2.5;
+    // Israeli clubs shop abroad, and chase their own harder than anyone.
+    if (ci.league.country === "ISR") w *= g.player.nation === "Israel" ? 2.2 : 1.5;
     if (ci.rating > cur.rating && g.lastRating > 0)
       w *= clamp(1 + (g.lastRating - 6.8) * 1.5, 0.3, 2.5);
     return w;
@@ -562,11 +589,13 @@ function arriveAt(g: Game, clubId: string, rng: Rng, how: "first" | "move" | "lo
   const c = ci.league.country;
   if (!isHome(g, c) && g.settled[c] === undefined) {
     const nat = nationOf(g);
-    g.settled[c] = nat.friendly.includes(c) ? 65 : c === "ESP" ? 45 : 30;
+    g.settled[c] = nat.friendly.includes(c) ? 65 : c === "ESP" ? 45 : c === "ISR" ? 36 : 30;
     g.news.push(
       c === "ESP"
         ? `You have moved to Spain. The sun is out, lunch is at three and nobody is in a hurry.`
-        : `You have moved to ${ci.league.countryName}. New country, new language, new and baffling breakfast.`,
+        : c === "ISR"
+          ? `You have moved to Israel. It is thirty-four degrees, everyone is shouting, and it turns out they are only saying hello.`
+          : `You have moved to ${ci.league.countryName}. New country, new language, new and baffling breakfast.`,
     );
   }
   const old = g.people.manager;
@@ -955,6 +984,14 @@ const LOCAL: Record<string, { custom: string[]; bore: string[] }> = {
   ENG: {
     custom: ["It gets dark at four.", "The answer to everything is a cup of tea."],
     bore: ["gravy", "queueing"],
+  },
+  ISR: {
+    custom: [
+      "The weekend is Friday and Saturday, and Sunday is a Monday.",
+      "Everybody has an opinion on your first touch, including the taxi driver, at length.",
+      "Kick-off is at half eight at night because the afternoon is not survivable.",
+    ],
+    bore: ["hummus", "how good the weather was", "proper tomatoes"],
   },
   USA: {
     custom: ["The away trips involve a time zone.", "Everything comes with ice and a refill."],
@@ -1351,15 +1388,27 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   const level = L.base;
   const taken = new Set<string>();
   const evs: CardDef[] = [];
-  if (isAbroadNow(g) && settledNow(g) < 80) {
-    const spain =
-      L.country === "ESP" ? drawDefs(SPAIN_EVENTS, g, g.recentEvents, 1, rng, taken) : [];
+  // Countries with stories of their own.
+  const localPool = L.country === "ESP" ? SPAIN_EVENTS : L.country === "ISR" ? ISRAEL_EVENTS : [];
+  // A European summer is dealt first: it is the one card that cannot wait.
+  const euro = ISRAEL_EVENTS.find((d) => d.id === "isr_europe");
+  if (euro && inEurope(g)) {
+    evs.push(euro);
+    taken.add(euro.id);
+  }
+  if (evs.length >= nE) {
+    // The season's stories are already spoken for.
+  } else if (isAbroadNow(g) && settledNow(g) < 80) {
+    const spain = localPool.length ? drawDefs(localPool, g, g.recentEvents, 1, rng, taken) : [];
     if (spain.length && rng() < 0.7) evs.push(...spain);
     else evs.push(...drawDefs(ABROAD_EVENTS, g, g.recentEvents, 1, rng, taken));
     if (settledNow(g) < 50 && rng() < 0.5 && evs.length < nE)
       evs.push(...drawDefs(ABROAD_EVENTS, g, g.recentEvents, 1, rng, taken));
-  } else if (L.country === "ESP" && isAbroadNow(g) && rng() < 0.35) {
-    evs.push(...drawDefs(SPAIN_EVENTS, g, g.recentEvents, 1, rng, taken));
+  } else if (localPool.length && isAbroadNow(g)) {
+    if (rng() < 0.35) evs.push(...drawDefs(localPool, g, g.recentEvents, 1, rng, taken));
+  } else if (L.country === "ISR") {
+    // An Israeli back home gets the homecoming, not the culture shock.
+    if (rng() < 0.6) evs.push(...drawDefs(ISRAEL_EVENTS, g, g.recentEvents, 1, rng, taken));
   }
   if (L.money && evs.length < nE && rng() < 0.6)
     evs.push(...drawDefs(MONEY_EVENTS, g, g.recentEvents, 1, rng, taken));
@@ -2124,7 +2173,9 @@ function simulateSeason(g: Game, rng: Rng) {
     ([0.07, 0.03, 0.01, 0.004][ci.tier - 1] ?? 0.01) * (lowCup ? 2.2 : L.base >= 76 ? 1 : 1.3) +
       w.cup * 0.06,
   );
+  let cupWin = false;
   if (rng() < cupP || w.cupWon) {
+    cupWin = true;
     if (medal) trophies.push(L.cup);
     finishNotes.push(
       `${ci.club.name} won the ${L.cup}.${medal ? "" : " You didn't play enough to get a medal, but you were in the photo."}`,
@@ -2137,6 +2188,50 @@ function simulateSeason(g: Game, rng: Rng) {
   ) {
     if (medal) trophies.push("Champions League");
     finishNotes.push(`${ci.club.name} won the Champions League. This is not a typo.`);
+  }
+  if (L.country === "ISR") {
+    const club = ci.club.name;
+    // Last summer's qualifiers, if this club earned them.
+    if (inEurope(g)) {
+      const champs = g.flags["euro"] === 1;
+      const through = rng() < (champs ? 0.3 : 0.42) + (ci.tier === 1 ? 0.1 : 0);
+      if (through) {
+        finishNotes.push(
+          champs
+            ? `In Europe, ${club} came through three qualifying rounds and into the Champions League proper: eight games against clubs whose substitutes cost more than the stadium. They won one of them, and the city has not stopped talking about it.`
+            : `In Europe, ${club} got through the qualifiers and into the autumn: Thursday nights, long flights and one famous win over a side from a much richer league.`,
+        );
+        g.meters.media = clamp(g.meters.media + 6, 0, 100);
+        g.meters.fans = clamp(g.meters.fans + 5, 0, 100);
+        if (medal) {
+          g.legacyPts += 1;
+          g.memories.push({
+            year: g.year + 1,
+            text: `the European nights with ${club}`,
+            kind: "moment",
+            clubId: g.clubId,
+            good: true,
+          });
+        }
+      } else
+        finishNotes.push(
+          champs
+            ? `In Europe, ${club} went out of the Champions League qualifiers in August, dropped into the Europa League and went out of that as well, in a town with one hotel.`
+            : `${club}'s European summer ended in the third qualifying round, on penalties, at midnight, two flights from home.`,
+        );
+    }
+    delete g.flags["euro"];
+    delete g.flags["euroYear"];
+    // And next summer's.
+    if (place === 1 || place <= 3 || cupWin) {
+      g.flags["euro"] = place === 1 ? 1 : 2;
+      g.flags["euroYear"] = g.year;
+      finishNotes.push(
+        place === 1
+          ? `Champions of Israel go into the Champions League qualifying rounds, which begin in July, before anybody has finished their holiday.`
+          : `${place <= 3 ? `${ordinal(place)} place` : `The ${L.cup}`} is enough for the European qualifiers next summer: Europa League or Conference League, depending on a coefficient nobody at the club can explain.`,
+      );
+    }
   }
   if (g.deduction > 0) {
     const stood = g.flags["stood"] === g.year;

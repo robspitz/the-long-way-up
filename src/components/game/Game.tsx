@@ -92,7 +92,7 @@ function Title({
           "rangers",
           "real-madrid",
           "barcelona",
-          "al-hilal",
+          "maccabi-tel-aviv",
         ].map((id) => (
           <Crest key={id} clubId={id} size={38} />
         ))}

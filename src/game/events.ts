@@ -4,6 +4,14 @@ import type { CardDef, Game } from "./types";
 const lowLeague = (g: Game) => myClub(g).league.base <= 58;
 const rich = (g: Game) => g.wage >= 8000;
 const inSpain = (g: Game) => myClub(g).league.country === "ESP" && isAbroadNow(g);
+const inIsrael = (g: Game) => myClub(g).league.country === "ISR" && isAbroadNow(g);
+const homeInIsrael = (g: Game) => myClub(g).league.country === "ISR" && !isAbroadNow(g);
+/** His Israeli club earned European qualifiers last season, and he is still there. */
+export const inEurope = (g: Game) =>
+  myClub(g).league.country === "ISR" &&
+  !!g.flags["euro"] &&
+  g.flags["euroYear"] === g.year - 1 &&
+  g.clubSeasons >= 1;
 const inMoney = (g: Game) => myClub(g).league.money;
 
 /** General career events. */
@@ -1441,7 +1449,7 @@ export const ABROAD_EVENTS: CardDef[] = [
       isAbroadNow(g) &&
       settledNow(g) < 70 &&
       g.clubSeasons <= 1 &&
-      !["ENG", "SCO", "USA"].includes(myClub(g).league.country),
+      !["ENG", "SCO", "USA", "ISR"].includes(myClub(g).league.country),
     body: "Three months in {country} and your vocabulary is [hello, thank you, offside and 'the bill'|numbers up to six and one swear word|what's on the menu at the place by the training ground]. The club has offered lessons.",
     choices: [
       {
@@ -1696,6 +1704,225 @@ export const SPAIN_EVENTS: CardDef[] = [
         win: [
           "Paco says there's always next Sunday. There is. He asks again every week until you say yes.",
           { settle: 6, morale: 2 },
+        ],
+      },
+    ],
+  },
+];
+
+/** Israel: the language, Friday, Tel Aviv, the heat, and going home. */
+export const ISRAEL_EVENTS: CardDef[] = [
+  {
+    id: "isr_hebrew",
+    title: "Right to Left",
+    when: (g) => inIsrael(g) && settledNow(g) < 85,
+    body: "Three months in and your Hebrew runs to [hello, thanks, 'what's happening' and offside|yes, no, 'slowly slowly' and one word you were told never to say to a referee|the numbers on the back of shirts]. The alphabet goes the other way and has no vowels to speak of. The club has found you a teacher.",
+    choices: [
+      {
+        label: "Lessons, twice a week, with homework.",
+        win: [
+          "Your teacher is a retired sergeant-major called Tzipi. By spring you can order, argue and apologise, which is most of a conversation here. The dressing room stops switching to English for you, which is the real compliment.",
+          { settle: 28, morale: 6, trust: 6, fans: 6 },
+        ],
+      },
+      {
+        label: "Learn it off {mate} in the dressing room.",
+        win: [
+          "You pick up a great deal very quickly, about half of it Arabic and almost none of it suitable. Your landlord laughs for a full minute at how you say good morning.",
+          { settle: 14, morale: 6 },
+        ],
+      },
+      {
+        label: "Everyone speaks English anyway.",
+        win: [
+          "They do, and beautifully, right up to the moment {mgr} gets cross. Then nobody does, and you are the only one standing in the wrong place.",
+          { settle: -2, trust: -6 },
+        ],
+      },
+      {
+        label: "Say a line in Hebrew on the pitch-side interview.",
+        only: ["Showman", "Leader", "Professional"],
+        check: { cat: "ment", diff: 2 },
+        win: [
+          "One rehearsed sentence about the fans, said correctly, guttural bits and all. The stadium roars. It is on every sports bulletin and your teacher takes the credit, rightly.",
+          { settle: 24, media: 12, fans: 14 },
+        ],
+        lose: [
+          "You mean to say the fans were wonderful. What you say is closer to 'the fans were a miracle of plumbing'. They adopt it as a chant by the weekend.",
+          { settle: 12, media: 10, fans: 8, morale: -2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "isr_friday",
+    title: "Friday Night",
+    when: inIsrael,
+    body: "By Friday afternoon the whole country has shut: [no buses, no shops, nobody on the motorway|the supermarket closed at two and you have half a lemon in|the streets have gone quiet in a way you didn't know streets could]. {mate} has rung to say his mother is expecting you for dinner. It was not a question.",
+    choices: [
+      {
+        label: "Go, and take flowers.",
+        win: [
+          "There are nineteen people, four salads before the food starts, and a grandmother who has decided you're underfed. You are asked your wages, your intentions and your opinion of the left-back. You're sent home with three boxes of leftovers and a standing invitation.",
+          { settle: 28, morale: 14, fitness: -2 },
+        ],
+      },
+      {
+        label: "Go, and offer to wash up.",
+        only: ["Professional", "Quiet", "Leader"],
+        win: [
+          "You are physically removed from the sink. But it has been noted, discussed across the table and approved. His mother now rings {mate} to ask how you are, and only then how he is.",
+          { settle: 30, morale: 14, trust: 4 },
+        ],
+      },
+      {
+        label: "Stay in. There's a match on Saturday night.",
+        win: [
+          "A quiet evening with the half lemon. On Saturday a foil-wrapped parcel is waiting in your locker, with a note that reads, in capitals, 'NEXT WEEK'.",
+          { settle: 8, morale: 2, fitness: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "isr_telaviv",
+    title: "The City That Doesn't",
+    when: inIsrael,
+    body: "Tel Aviv does not appear to go to bed. [It is midnight on a Tuesday and the cafes are full of people having breakfast.|At one in the morning there are grandparents on the promenade with ice creams.|The beach has floodlights and two men playing bat-and-ball at you, hard.] {mate} says the evening is just starting, and that the place they're going is 'only ten minutes'.",
+    choices: [
+      {
+        label: "Go out. See what the fuss is about.",
+        win: [
+          "It was not ten minutes. Everybody there knows who you are, three of them tell you where you should be playing, and one buys you dinner at 2am. You sleep until noon and feel, for the first time, as if you live here.",
+          { settle: 24, morale: 14, media: 6, fitness: -4 },
+        ],
+      },
+      {
+        label: "The beach at six in the morning instead.",
+        only: ["Professional", "Quiet", "Engine"],
+        win: [
+          "A swim before training with the pensioners, who do it every day of the year and correct your stroke. One of them turns out to have played for {club} in 1971. He is at the gate on Saturday.",
+          { settle: 22, morale: 12, fitness: 5 },
+        ],
+      },
+      {
+        label: "One coffee, on the boulevard, then home.",
+        win: [
+          "The coffee takes two hours because four separate people sit down to discuss the weekend's team with you. None of them is wrong. You get home late anyway.",
+          { settle: 14, morale: 8, fans: 5 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "isr_heat",
+    title: "Thirty-Four at Kick-Off",
+    when: (g) => inIsrael(g) && g.clubSeasons <= 2,
+    body: "It is [August|early September|allegedly autumn] and the match starts at half past eight because the afternoon would kill somebody. It is still thirty-four degrees and the air could be wrung out. You grew up training in sideways rain. Your shirt is soaked through in the warm-up.",
+    choices: [
+      {
+        label: "Do what the locals do: slow down, keep the ball.",
+        check: { cat: "tech", diff: 0 },
+        win: [
+          "You stop chasing and start passing. It turns out the game is the same shape at walking pace. {mgr} says you 'finally look like you play here'.",
+          { settle: 14, trust: 8, form: 4 },
+        ],
+        lose: [
+          "You slow down and so does your touch. By the hour your legs have gone and you are waved off to polite applause and a towel full of ice.",
+          { settle: 6, fitness: -4, trust: -3 },
+        ],
+      },
+      {
+        label: "Run through it, the way you were brought up.",
+        check: { cat: "phys", diff: 2, bonus: { Engine: 12 } },
+        win: [
+          "Ninety minutes at full tilt. The crowd has never seen anything like it and suspects you may be unwell. They sing your name anyway.",
+          { fans: 14, settle: 10, fitness: -5, rating: 0.3 },
+        ],
+        lose: [
+          "You last fifty-five minutes and are sick behind the dugout. The physio has seen it before: 'Every Englishman. Every August.'",
+          { fitness: -8, morale: -4, settle: 4 },
+        ],
+      },
+      {
+        label: "Ask the fitness coach for the full hot-weather plan.",
+        only: ["Professional"],
+        win: [
+          "Salt tablets, ice vests, four litres a day and a nap you are too old for. By October you are the fittest man at the club and deeply boring about electrolytes.",
+          { fitness: 8, settle: 12, trust: 6 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "isr_home",
+    title: "Arrivals",
+    when: (g) => homeInIsrael(g) && g.player.nation === "Israel" && g.clubSeasons <= 1,
+    body: "You left as a boy with a kit bag and came back as {club}'s signing from England. [Your whole family is at the airport, with a banner, which is spelt wrong.|The man at passport control says 'about time' and stamps you in.|Your old youth coach is at the first training session, standing where he always stood.] Everyone would like to know what took you so long, and whether England was really that cold.",
+    choices: [
+      {
+        label: "Tell them the truth: it was that cold.",
+        win: [
+          "You describe a Tuesday night away in February. Nobody believes the bit about the pies. Your mother has cooked for forty, and for one evening it is as if you never left.",
+          { morale: 16, fans: 8, confidence: 6 },
+        ],
+      },
+      {
+        label: "Play it down. Let the football do it.",
+        only: ["Quiet", "Professional"],
+        win: [
+          "You say very little and train very well. Within a month the papers have stopped calling you 'the Englishman' and started calling you by your first name, which here is how you know.",
+          { trust: 10, morale: 10, form: 4 },
+        ],
+      },
+      {
+        label: "Kiss the badge at the unveiling.",
+        only: ["Showman", "Leader", "Maverick"],
+        win: [
+          "It was the badge you had on your bedroom wall, so nobody can say a word. The clip does the rounds for a week. Your aunt has it as her ringtone.",
+          { fans: 16, media: 10, morale: 10 },
+        ],
+      },
+      {
+        label: "Admit you already miss the rain a bit.",
+        win: [
+          "This is received as a medical concern. Three people offer you soup. But {mate} spent a year in Belgium and knows exactly what you mean, and that is one friend made.",
+          { morale: 8, trust: 4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "isr_europe",
+    title: "Second Qualifying Round",
+    when: inEurope,
+    body: "It is July. The rest of football is on a beach and {club} are playing a European qualifier [away, two flights and a coach from anywhere|at home, in front of a full house that has waited all year for this|in a neutral stadium with nine hundred people in it]. The other lot are [champions of somewhere small and proud|a team of part-timers with a very large centre-half|a famous old name on its way down]. Lose and Europe is over before August.",
+    choices: [
+      {
+        label: "Take the game by the scruff of the neck.",
+        check: { cat: "ovr", diff: 0 },
+        win: [
+          "You run it from the first whistle and then {star}. {club} are through to the next round, and the travelling fans, all sixty of them, are still in the ground an hour later.",
+          { star: 1, fans: 12, media: 8, confidence: 6 },
+        ],
+        lose: [
+          "You try to do everything and manage about half. {club} scrape through anyway, on a deflection in the 88th minute that nobody will be claiming.",
+          { fans: 2, morale: -3 },
+        ],
+      },
+      {
+        label: "Keep it tight. Nothing daft. Take it home level.",
+        win: [
+          "A disciplined, joyless, entirely successful evening. {mgr} calls it 'a European performance', which is the highest praise he owns.",
+          { trust: 8, morale: 4 },
+        ],
+      },
+      {
+        label: "Enjoy it. You never thought you'd play in this.",
+        only: ["Showman", "Maverick", "Quiet"],
+        win: [
+          "The anthem plays out of a tinny speaker, the pitch slopes and it is still the best night you've had in a football shirt. You swap shirts with a plumber. He asks for yours first.",
+          { morale: 16, fans: 6, confidence: 4 },
         ],
       },
     ],
