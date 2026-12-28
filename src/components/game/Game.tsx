@@ -80,17 +80,18 @@ function Title({
         </p>
       </div>
       <div
-        className="rise-in mt-6 flex gap-3"
+        className="rise-in mt-6 flex flex-wrap justify-center gap-3"
         style={{ animationDelay: "150ms" }}
         aria-hidden="true"
         data-testid="front-badges"
       >
         {[
-          "fc-united-of-manchester",
           "stockport-county",
           "manchester-united",
-          "barcelona",
+          "altrincham",
+          "rangers",
           "real-madrid",
+          "barcelona",
           "al-hilal",
         ].map((id) => (
           <Crest key={id} clubId={id} size={38} />
