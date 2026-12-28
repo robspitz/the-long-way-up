@@ -11,6 +11,8 @@ export type AgentStyle = "Shark" | "Old School" | "Family Friend";
 export type Gate = Trait | Personality;
 export type Rng = () => number;
 export type Mode = "open" | "northwest";
+/** Quick: one event and one match moment a season. Full: two and three. */
+export type Pace = "quick" | "full";
 
 export interface PlayerSetup {
   name: string;
@@ -21,6 +23,7 @@ export interface PlayerSetup {
   personality: Personality;
   background: Background;
   mode: Mode;
+  pace?: Pace;
 }
 
 /** Effects a choice can have. All optional; omitted means no change. */
@@ -31,8 +34,10 @@ export interface Fx {
   fans?: number;
   media?: number;
   form?: number;
-  /** Money in weeks of wage (negative = spend). */
+  /** Money in weeks of wage (negative = spend). Small spends are priced as shopping, not wages. */
   moneyW?: number;
+  /** A fine or fee that really is counted in weeks of wage. */
+  wageLinked?: boolean;
   /** A decisive match contribution, resolved by position. */
   star?: number;
   assists?: number;
@@ -100,6 +105,8 @@ export interface CardDef {
   pos?: Position[];
   /** Rare real-life curveball: the label it is remembered by. */
   curve?: string;
+  /** Belongs to the summer, before a ball is kicked. */
+  summer?: boolean;
   choices: ChoiceDef[];
 }
 
@@ -113,6 +120,8 @@ export interface Choice {
   p: number | null;
   win: Outcome;
   lose: Outcome | null;
+  /** What the choice touches, in plain words. */
+  hint?: string;
 }
 export type CardKind = "event" | "moment" | "injury" | "tournament" | "life";
 export interface Card {
@@ -123,6 +132,40 @@ export interface Card {
   body: string;
   choices: Choice[];
   curve?: string;
+  /** League games played before this card comes up. */
+  at?: number;
+  /** The league game this moment happens in. */
+  fix?: number;
+  minute?: number;
+  /** Score when the moment arrives: [yours, theirs]. */
+  score?: [number, number];
+}
+
+/** One league game of the season. */
+export interface Match {
+  /** Month, 0 = August. */
+  m: number;
+  opp: string;
+  home: boolean;
+  gf: number;
+  ga: number;
+  /** Goals you scored in it. */
+  mine: number;
+  done: boolean;
+  /** League position after it. */
+  pos: number;
+  /** A match moment was decided here. */
+  star?: boolean;
+  note?: string;
+}
+
+export interface TableView {
+  place: number;
+  size: number;
+  /** Automatic promotion places, play-off places and relegation places (0 = none). */
+  up: number;
+  playoff: number;
+  down: number;
 }
 
 export type OfferKind = "transfer" | "loan" | "free" | "renewal";
@@ -142,6 +185,8 @@ export interface Offer {
   note?: string;
   /** The club walked away from the table. */
   gone?: boolean;
+  /** What was said across the table, line by line. */
+  talk?: string[];
 }
 
 export interface SeasonRecord {
@@ -200,6 +245,14 @@ export interface Report {
   ticker: { month: string; w: number; d: number; l: number; note: string | null }[];
   followersFrom: number;
   followersTo: number;
+  /** One-word judgement on the season, matched to what actually happened. */
+  verdict: string;
+  /** Why the attributes moved the way they did. */
+  devNote: string;
+  table: TableView | null;
+  matches: Match[];
+  /** Games already seen between the cards; the ticker starts after these. */
+  seenTo: number;
 }
 
 export interface OutcomeView {
@@ -207,6 +260,8 @@ export interface OutcomeView {
   text: string;
   deltas: { label: string; amount: string; good: boolean }[];
   post?: string | null;
+  /** A moment worth confetti. */
+  big?: boolean;
 }
 
 export interface SeasonWork {
@@ -261,6 +316,10 @@ export interface People {
     ahead: number;
     seasons: number;
     retired: boolean;
+    /** Years older (+) or younger (-) than you. */
+    ageDiff?: number;
+    /** The year he became the comparison. */
+    since?: number;
   };
   mentor: { name: string; role: string };
   agent: { name: string; style: AgentStyle };
@@ -337,4 +396,14 @@ export interface Game {
   seed: number;
   rngState: number;
   challenge: string | null;
+  pace: Pace;
+  /** The country you grew up playing in; it counts as home whatever the passport says. */
+  base: string;
+  fixtures: Match[];
+  /** How good the team is this season: 0 = champions, 1 = bottom. */
+  strength: number;
+  /** How often each event and moment has come up. */
+  seen: Record<string, number>;
+  /** The manager waiting at your parent club while you are out on loan. */
+  parentManager: People["manager"] | null;
 }

@@ -114,8 +114,9 @@ export function nationOf(g: Game): Nation {
   if (!n) throw new Error("unknown nation");
   return n;
 }
+/** Home is the passport's countries plus wherever you grew up playing. */
 export function isHome(g: Game, country: string): boolean {
-  return nationOf(g).home.includes(country);
+  return country === (g.base || "ENG") || nationOf(g).home.includes(country);
 }
 export function isAbroadNow(g: Game): boolean {
   return !isHome(g, myClub(g).league.country);
@@ -135,16 +136,27 @@ const ROLE_WAGE: Record<Role, number> = { Star: 1.7, Starter: 1, Rotation: 0.6, 
 export function youthWage(age: number): number {
   return age <= 17 ? 0.25 : age === 18 ? 0.45 : age === 19 ? 0.7 : age === 20 ? 0.85 : 1;
 }
+/** What a club pays its first team, as multiples of the league's typical starter wage. */
+const BAND: [number, number] = [0.3, 2.4];
 export function wageFor(ci: ClubInfo, role: Role, ovr: number, age: number, media: number): number {
   const tierMult = TIER_WAGE[ci.tier - 1] ?? 1;
   const edge = Math.exp(clamp(ovr - ci.rating, -8, 10) / 14);
-  const raw =
-    ci.league.wage * tierMult * ROLE_WAGE[role] * edge * youthWage(age) * (1 + media / 1000);
-  return roundMoney(Math.max(120, raw));
+  const mult = clamp(ROLE_WAGE[role] * edge * (1 + media / 1000), BAND[0], BAND[1]);
+  return roundMoney(Math.max(120, ci.league.wage * tierMult * mult * youthWage(age)));
 }
+/** The first-team range at a club. Under-21s are paid a fraction of it: see youthWage. */
 export function wageBand(ci: ClubInfo): [number, number] {
   const t = TIER_WAGE[ci.tier - 1] ?? 1;
-  return [roundMoney(ci.league.wage * t * 0.35), roundMoney(ci.league.wage * t * 1.9)];
+  return [roundMoney(ci.league.wage * t * BAND[0]), roundMoney(ci.league.wage * t * BAND[1])];
+}
+/** One number for what he is worth, used by every screen. */
+export function marketValue(g: Game): number {
+  return valueOf(overall(g), g.age, g.lastRating);
+}
+/** "a 7.20 average", "an 8.00 average". */
+export function aRating(r: number): string {
+  const t = r.toFixed(2);
+  return `${t.startsWith("8") ? "an" : "a"} ${t}`;
 }
 export function roundMoney(v: number): number {
   const a = Math.abs(v);

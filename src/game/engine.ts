@@ -198,6 +198,12 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
     seed: 0,
     rngState: 0,
     challenge: null,
+    pace: p.pace ?? "full",
+    base: "ENG",
+    fixtures: [],
+    strength: 0.5,
+    seen: {},
+    parentManager: null,
   };
   g.manager = g.people.manager.name;
   g.offers = opts.startClub
@@ -516,7 +522,7 @@ function arriveAt(g: Game, clubId: string, rng: Rng) {
         : `You have moved to ${ci.league.countryName}. New country, new language, new and baffling breakfast.`,
     );
   }
-  setManager(g, rng);
+  setManager(g, rng, g.year - rint(rng, 0, 3));
 }
 
 export function acceptOffer(g0: Game, offerId: string, rng: Rng, request = false): Game {
@@ -966,7 +972,7 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
 
   const cards: Card[] = [];
   evs.slice(0, 2).forEach((d, i) => {
-    if (d.id === "new_manager") setManager(g, rng);
+    if (d.id === "new_manager") setManager(g, rng, g.year);
     cards.push(buildCard(d, g, "event", `Summer · ${i + 1} of 2`, rng, level));
   });
   for (const d of life) cards.push(buildCard(d, g, "life", "Real life", rng, level));
@@ -1610,6 +1616,11 @@ function simulateSeason(g: Game, rng: Rng) {
     ),
     followersFrom,
     followersTo: g.followers,
+    verdict: "",
+    devNote: "",
+    table: null,
+    matches: [],
+    seenTo: 0,
   };
   g.phase = "report";
 }
@@ -1838,7 +1849,7 @@ function startSummer(g: Game, rng: Rng) {
     g.meters.trust = clamp(50 + (g.lastRating > 0 ? (g.lastRating - 6.8) * 20 : -5), 0, 100);
     g.meters.fans = g.parentFans;
     g.clubSeasons = 1;
-    setManager(g, rng);
+    setManager(g, rng, g.year);
     g.news.push(
       `Back at ${ci.club.name} after the loan at ${loanClub}. Your locker has someone else's name on it. They've said they'll sort it.`,
     );
@@ -2178,6 +2189,12 @@ function migrate(g: Game): Game {
   def("seed", h);
   def("rngState", (h ^ (g.seasonNo * 2654435761)) >>> 0);
   def("challenge", null);
+  def("pace", "full");
+  def("base", "ENG");
+  def("fixtures", []);
+  def("strength", 0.5);
+  def("seen", {});
+  def("parentManager", null);
   if (g.report) {
     const r = g.report as unknown as Record<string, unknown>;
     if (r["notes"] === undefined) r["notes"] = [];
@@ -2185,6 +2202,11 @@ function migrate(g: Game): Game {
     if (r["ticker"] === undefined) r["ticker"] = [];
     if (r["followersFrom"] === undefined) r["followersFrom"] = g.followers;
     if (r["followersTo"] === undefined) r["followersTo"] = g.followers;
+    if (r["verdict"] === undefined) r["verdict"] = "";
+    if (r["devNote"] === undefined) r["devNote"] = "";
+    if (r["table"] === undefined) r["table"] = null;
+    if (r["matches"] === undefined) r["matches"] = [];
+    if (r["seenTo"] === undefined) r["seenTo"] = 0;
   }
   return g;
 }

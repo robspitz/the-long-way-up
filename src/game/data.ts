@@ -1,4 +1,4 @@
-import type { Background, Cat, Personality, Position, Trait } from "./types";
+import type { Background, Cat, Fx, Game, Personality, Position, Trait } from "./types";
 
 export const POSITIONS: { id: Position; name: string; blurb: string; x: number; y: number }[] = [
   { id: "ST", name: "Striker", blurb: "Judged entirely on goals. No pressure.", x: 50, y: 12 },
@@ -297,6 +297,19 @@ export const MODES: { id: "open" | "northwest"; name: string; blurb: string }[] 
   },
 ];
 
+export const PACES: { id: "quick" | "full"; name: string; blurb: string }[] = [
+  {
+    id: "quick",
+    name: "Quick",
+    blurb: "One event and one match moment a season. A whole career in a tea break.",
+  },
+  {
+    id: "full",
+    name: "Full",
+    blurb: "Two events and three match moments a season. The long way, as advertised.",
+  },
+];
+
 export const CONTINENTAL: Record<Nation["conf"], string> = {
   UEFA: "Euros",
   CONMEBOL: "Copa America",
@@ -364,36 +377,117 @@ export const MANAGERS = [
   "Colin Shufflebottom",
 ];
 
-export const TRAINING: { id: string; name: string; blurb: string; tag: string | null }[] = [
+export interface TrainingDef {
+  id: string;
+  name: string;
+  blurb: string;
+  /** Plain-words summary of what it changes. */
+  effect: string;
+  /** The attribute group it grows, if any. */
+  cat: Cat | null;
+  fx: Fx;
+  when?: (g: Game) => boolean;
+}
+
+/** Summer plans. Four are on offer each year, and never the same four twice running. */
+export const TRAINING: TrainingDef[] = [
   {
     id: "tech",
     name: "Extra ball work",
-    blurb: "Stay behind with a bag of balls and a grudge. Technical attributes improve.",
-    tag: null,
+    blurb: "Stay behind with a bag of balls and a grudge.",
+    effect: "Technical attributes grow",
+    cat: "tech",
+    fx: {},
   },
   {
     id: "phys",
     name: "Gym and running",
-    blurb: "Hills, weights and a man with a whistle. Physical attributes and Fitness improve.",
-    tag: null,
+    blurb: "Hills, weights and a man with a whistle.",
+    effect: "Physical attributes grow, Fitness up",
+    cat: "phys",
+    fx: { fitness: 8 },
   },
   {
     id: "ment",
     name: "Video analysis",
-    blurb:
-      "A dark room, a laptop, your own mistakes in slow motion. Mental attributes improve; the gaffer notices.",
-    tag: null,
+    blurb: "A dark room, a laptop, your own mistakes in slow motion.",
+    effect: "Mental attributes grow, Manager Trust up",
+    cat: "ment",
+    fx: { trust: 5 },
   },
   {
     id: "rest",
     name: "Rest and recovery",
-    blurb: "Physio, sleep, vegetables. Big Fitness boost, small Morale boost, no growth bonus.",
-    tag: null,
+    blurb: "Physio, sleep, vegetables.",
+    effect: "Big Fitness boost, Morale up, no growth bonus",
+    cat: null,
+    fx: { fitness: 18, morale: 5 },
   },
   {
     id: "fun",
     name: "Enjoy the summer",
-    blurb: "Ibiza, a wedding, Ibiza again. Morale soars. Fitness does not.",
-    tag: null,
+    blurb: "Ibiza, a wedding, Ibiza again.",
+    effect: "Morale soars, Fitness drops, Media up",
+    cat: null,
+    fx: { morale: 14, fitness: -10, media: 4 },
+  },
+  {
+    id: "setpieces",
+    name: "Set pieces with {mentor}",
+    blurb: "Forty free-kicks a morning at a wall made of wheelie bins.",
+    effect: "Technical attributes grow, Confidence up",
+    cat: "tech",
+    fx: { confidence: 5 },
+  },
+  {
+    id: "sprint",
+    name: "A sprint coach in a car park",
+    blurb: "He has a stopwatch, a clipboard and no interest in football.",
+    effect: "Physical attributes grow, Fitness up a little",
+    cat: "phys",
+    fx: { fitness: 4, moneyW: -1 },
+  },
+  {
+    id: "yoga",
+    name: "Yoga, reluctantly",
+    blurb: "A church hall, a mat, and a hamstring that has never been asked nicely before.",
+    effect: "Fitness up, fewer injuries, no growth bonus",
+    cat: null,
+    fx: { fitness: 12, morale: 2, prone: -1 },
+  },
+  {
+    id: "mates",
+    name: "Five-a-side with your old mates",
+    blurb: "Tuesday nights on the cage pitch. Nobody passes. Everybody shouts.",
+    effect: "Morale and Fan Love up, Fitness down a touch",
+    cat: null,
+    fx: { morale: 10, fans: 3, fitness: -3 },
+  },
+  {
+    id: "academy",
+    name: "Summer school with the under-18s coach",
+    blurb: "Extra sessions while everyone else is on a sun lounger.",
+    effect: "Technical attributes grow, Manager Trust up",
+    cat: "tech",
+    fx: { trust: 4 },
+    when: (g) => g.age <= 19,
+  },
+  {
+    id: "badges",
+    name: "Start your coaching badges",
+    blurb: "Cones, a bib, and a class of twelve-year-olds who have never heard of you.",
+    effect: "Mental attributes grow, Manager Trust up",
+    cat: "ment",
+    fx: { trust: 3 },
+    when: (g) => g.age >= 27,
+  },
+  {
+    id: "captains",
+    name: "Sit in on the captains' meetings",
+    blurb: "A lot of nodding. You learn what the gaffer says when the door is shut.",
+    effect: "Mental attributes grow, Confidence up",
+    cat: "ment",
+    fx: { confidence: 3, trust: 2 },
+    when: (g) => g.age >= 21 && g.age <= 30,
   },
 ];

@@ -103,6 +103,7 @@ const slug = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
@@ -431,7 +432,7 @@ export const CLUBS: Club[] = [
     ["Eintracht Frankfurt", 2, "#E1000F", "#000000", "Chaos in Europe, bedlam in the stands."],
     ["VfB Stuttgart", 2, "#FFFFFF", "#E32219", "Swabian thrift, occasionally brilliant."],
     [
-      "Borussia Monchengladbach",
+      "Borussia Mönchengladbach",
       3,
       "#000000",
       "#18A65A",

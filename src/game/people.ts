@@ -98,7 +98,7 @@ export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string):
       name: rivalName,
       clubId: "",
       ovr: ovr + rnd(rng, -1, 4),
-      potential: 77 + 12 * Math.pow(rng(), 1.2),
+      potential: 70 + 18 * Math.pow(rng(), 1.3),
       trophies: 0,
       ahead: 0,
       seasons: 0,
@@ -124,20 +124,51 @@ export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string):
   };
 }
 
-export function setManager(g: Game, rng: Rng): void {
+/** Puts a new manager in the dugout. `since` is the year he took the job. */
+export function setManager(g: Game, rng: Rng, since: number): void {
   const name = pick(
     rng,
     MANAGERS.filter((m) => m !== g.manager),
   );
   g.manager = name;
-  g.people.manager = { name, style: pick(rng, MGR_STYLES).id, since: g.year };
+  g.people.manager = { name, style: pick(rng, MGR_STYLES).id, since };
 }
+export const mgrBlurb = (style: MgrStyle) => MGR_STYLES.find((m) => m.id === style)?.blurb ?? "";
 
-export function newAgent(g: Game, rng: Rng): void {
+/** Swaps agents and says who has gone and who has arrived. */
+export function newAgent(g: Game, rng: Rng): string {
+  const old = g.people.agent.name;
   g.people.agent = {
     name: `${pick(rng, ["Jonty", "Piers", "Marco", "Seb", "Zak"])} ${pick(rng, SURNAMES)}`,
     style: "Shark",
   };
+  return `${old} has been thanked for the years, by text, and took it better than you deserved. Your new agent is ${g.people.agent.name}, a Shark: ${AGENT_BLURB.Shark.toLowerCase()}`;
+}
+
+/** When the old comparison retires, the papers find a younger one. */
+export function nextRival(g: Game, rng: Rng): string {
+  const old = g.people.rival;
+  const mine = overall(g);
+  const age = 20 + Math.floor(rng() * 3);
+  const surname = g.player.name.split(" ").pop() ?? g.player.name;
+  g.people.rival = {
+    name: `${pick(rng, FIRST_NAMES)} ${pick(
+      rng,
+      SURNAMES.filter((n) => !old.name.endsWith(n)),
+    )}`,
+    clubId: "",
+    ovr: clamp(mine - rnd(rng, 3, 8), 55, 86),
+    potential: 74 + 14 * Math.pow(rng(), 1.3),
+    trophies: 0,
+    ahead: 0,
+    seasons: 0,
+    retired: false,
+    ageDiff: age - (g.age + 1),
+    since: g.year + 1,
+  };
+  placeRival(g, rng);
+  const r = g.people.rival;
+  return `With ${old.name} retired, the papers needed someone new to measure you against and have found him: ${r.name}, ${age}, of ${getClub(r.clubId).name}, already being called 'the new ${surname}'. He is rated ${Math.round(r.ovr)}. You have been asked what advice you'd give him. You have several suggestions.`;
 }
 
 export function placeRival(g: Game, rng: Rng): boolean {
@@ -234,20 +265,25 @@ export function seasonPeople(
     if (rng() < pSack) {
       const old = m.name;
       const left = s.leagueMove === "up" || s.trophies.length > 0;
-      setManager(g, rng);
+      const years = g.year + 1 - m.since;
+      setManager(g, rng, g.year + 1);
       const nm = g.people.manager;
+      const bye =
+        g.meters.trust >= 60
+          ? ` ${old} rang you himself before the statement went out, after ${years} year${years === 1 ? "" : "s"} in the job. He said to keep doing what you're doing. You will miss him.`
+          : ` After ${years} year${years === 1 ? "" : "s"}, ${old} left without saying goodbye to you in particular.`;
       const fancied =
         rng() < clamp(0.55 + (s.rating > 0 ? (s.rating - 6.8) * 0.4 : -0.2), 0.15, 0.9);
       g.flags["sackings"] = (g.flags["sackings"] ?? 0) + 1;
       if (fancied) {
         g.meters.trust = clamp(Math.max(g.meters.trust, 58), 0, 100);
         notes.push(
-          `${old} has ${left ? "left for a bigger job, as successful men do" : "been sacked, with the club's 'sincere thanks'"}. The new man is ${nm.name}, a ${nm.style}. He has asked the staff about you and nodded at the answers.`,
+          `${old} has ${left ? "left for a bigger job, as successful men do" : "been sacked, with the club's 'sincere thanks'"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}: ${mgrBlurb(nm.style).toLowerCase()} He has asked the staff about you and nodded at the answers.`,
         );
       } else {
         g.meters.trust = clamp(g.meters.trust - 18, 12, 45);
         notes.push(
-          `${old} has ${left ? "left for a bigger job" : "been sacked. He cleared his office in a carrier bag"}. The new man is ${nm.name}, a ${nm.style}, who does not obviously fancy you. He called you by the wrong name twice in one meeting.`,
+          `${old} has ${left ? "left for a bigger job" : "been sacked. He cleared his office in a carrier bag"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}: ${mgrBlurb(nm.style).toLowerCase()} He does not obviously fancy you, and called you by the wrong name twice in one meeting.`,
         );
       }
     }
@@ -257,13 +293,15 @@ export function seasonPeople(
   let rival: Report["rival"] = null;
   const r = g.people.rival;
   const mine = Math.round(overall(g));
-  if (!r.retired) {
-    const a = g.age;
+  if (r.retired && g.age < 37 && !g.parentClubId) {
+    // The old comparison has gone; a new one is introduced, by name, the season after.
+    notes.push(nextRival(g, rng));
+  } else if (!r.retired) {
+    const a = g.age + (r.ageDiff ?? 0);
     const gain =
       a < 28
-        ? 4.3 *
-          Math.pow((28 - a) / 12, 1.15) *
-          clamp((r.potential - r.ovr) / 9, 0.08, 1.15) *
+        ? ((3.1 * (28 - a)) / 12) *
+          clamp((r.potential - r.ovr) / 10, 0.05, 1.1) *
           rnd(rng, 0.6, 1.25)
         : 0;
     const dec = a >= 30 ? 0.4 * (a - 29) * rnd(rng, 0.7, 1.3) : 0;
@@ -345,12 +383,28 @@ export function seasonPeople(
   if (g.people.family.partner) meter("morale", 2);
 
   // The phone
-  const base = myClub(g).league.base;
-  const target = Math.pow(10, 2 + g.meters.media / 22 + (base - 55) / 25);
-  g.followers = Math.round(
-    target > g.followers ? g.followers + (target - g.followers) * 0.45 : g.followers * 0.98,
-  );
+  g.followers = growFollowers(g);
   return { notes, rival };
+}
+
+/** What a player of this standing could expect to be followed by. */
+export function followerTarget(g: Game): number {
+  const base = myClub(g).league.base;
+  const role = { Star: 0.5, Starter: 0.25, Rotation: 0, Bench: -0.3 }[g.role];
+  const log =
+    2.6 +
+    (clamp(base - 42, 0, 40) / 38) * 2.4 +
+    role +
+    (g.meters.media / 100) * 0.6 +
+    Math.max(0, overall(g) - 80) * 0.12 +
+    Math.min(0.4, g.caps / 250);
+  return Math.pow(10, log);
+}
+/** A following grows towards what his standing supports, and never more than doubles-and-a-half in a year. */
+function growFollowers(g: Game): number {
+  const target = followerTarget(g);
+  if (target <= g.followers) return Math.round(g.followers * 0.985);
+  return Math.round(Math.min(g.followers * 2.5, g.followers + (target - g.followers) * 0.3));
 }
 
 const MONTHS = ["Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May"];
