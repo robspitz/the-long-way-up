@@ -675,7 +675,7 @@ export function negotiate(g0: Game, offerId: string, what: "wage" | "clause", rn
       o.wage = roundMoney(o.wage * rnd(rng, 1.1, 1.22));
       o.note = `${a.name} got them up to ${money(o.wage)} a week, and has been insufferable about it since.`;
     } else {
-      o.clause = roundMoney(valueOf(overall(g), g.age, g.lastRating) * 1.2);
+      o.clause = roundMoney(marketValue(g) * 1.2);
       o.note = `${a.name} got a release clause written in: ${money(o.clause)}. A door, he calls it.`;
     }
     return g;
@@ -1412,7 +1412,7 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
   if (fx.cup) g.work.cup += fx.cup;
   if (fx.missed) {
     g.work.missed = Math.min(0.9, g.work.missed + fx.missed);
-    const out = Math.max(1, Math.round(fx.missed * 42));
+    const out = Math.max(1, Math.round(fx.missed * (g.fixtures.length || 42)));
     d.push({
       label: "Out for",
       amount: `about ${out} game${out === 1 ? "" : "s"}`,
@@ -1496,7 +1496,7 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
     });
   }
   if (fx.clause) {
-    g.releaseClause = roundMoney(valueOf(overall(g), g.age, g.lastRating) * fx.clause);
+    g.releaseClause = roundMoney(marketValue(g) * fx.clause);
     d.push({ label: "Release clause", amount: money(g.releaseClause), good: true });
   }
   if (fx.trophy) g.work.cupWon = true;

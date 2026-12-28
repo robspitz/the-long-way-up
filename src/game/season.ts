@@ -44,6 +44,20 @@ const FILLERS: Record<string, string[]> = {
     "Kidderminster Harriers",
     "Farsley Celtic",
   ],
+  nl: [
+    "Aldershot Town",
+    "Boreham Wood",
+    "Eastleigh",
+    "Woking",
+    "Solihull Moors",
+    "Sutton United",
+    "Yeovil Town",
+    "Wealdstone",
+    "Braintree Town",
+    "Tamworth",
+    "Boston United",
+    "Maidenhead United",
+  ],
   npl: [
     "Hyde United",
     "Ashton United",
@@ -63,14 +77,6 @@ const FILLERS: Record<string, string[]> = {
     "Stockton Town",
   ],
 };
-const FILLER_ANY = [
-  "the league leaders",
-  "the bottom side",
-  "a side on a good run",
-  "last season's champions",
-  "the division's draw specialists",
-  "a newly promoted side",
-];
 export const oppName = (m: { opp: string; name?: string }) =>
   m.opp ? getClub(m.opp).name : (m.name ?? "the opposition");
 
@@ -95,8 +101,8 @@ export function makeFixtures(g: Game, rng: Rng): void {
     (c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id,
   ).map((c) => ({ opp: c.id }) as { opp: string; name?: string });
   const want = Math.min(L.size - 1, Math.ceil(L.games / 2));
-  const extra = (FILLERS[L.id] ?? FILLER_ANY)
-    .filter((n) => n !== ci.club.name)
+  const extra = (FILLERS[L.id] ?? [])
+    .filter((n) => !CLUBS.some((c) => c.name === n))
     .slice(0, Math.max(0, want - real.length))
     .map((name) => ({ opp: "", name }));
   const opps = shuffle(rng, [...real, ...extra]);

@@ -21,6 +21,18 @@ function toOklch(hex: string): { l: number; c: number; h: number } {
 
 const f = (n: number) => n.toFixed(3);
 
+/** Two dark shades of a club's colour, for the background of the career card image. */
+export function clubShades(c1: string, c2: string): [string, string] {
+  const a = toOklch(c1);
+  const b = toOklch(c2);
+  const vivid = (x: { l: number; c: number }) => x.c >= 0.06 && x.l > 0.18;
+  const m = vivid(a) ? a : vivid(b) ? b : { c: 0, h: 0 };
+  return [
+    `oklch(0.33 ${f(Math.min(0.1, m.c * 0.6))} ${f(m.h)})`,
+    `oklch(0.16 ${f(Math.min(0.035, m.c * 0.22))} ${f(m.h)})`,
+  ];
+}
+
 /**
  * CSS variables for a club. The colourful one of its two colours sets the hue; black-and-white
  * clubs get slate. Surfaces stay dark and text stays near-white, so contrast holds for any club.

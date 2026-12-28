@@ -407,39 +407,3 @@ function growFollowers(g: Game): number {
   if (target <= g.followers) return Math.round(g.followers * 0.985);
   return Math.round(Math.min(g.followers * 2.5, g.followers + (target - g.followers) * 0.3));
 }
-
-const MONTHS = ["Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May"];
-export function buildTicker(
-  games: number,
-  place: number,
-  n: number,
-  extras: { injury: string | null; highlight: string | null; lowlight: string | null },
-  finish: string,
-  rng: Rng,
-): Report["ticker"] {
-  const winRate = 0.62 - 0.44 * ((place - 1) / Math.max(1, n - 1));
-  const per = Math.floor(games / MONTHS.length);
-  let left = games - per * MONTHS.length;
-  const noteAt: Record<number, string> = {};
-  if (extras.injury) noteAt[2 + Math.floor(rng() * 3)] = `Treatment room: ${extras.injury}`;
-  if (extras.highlight) noteAt[5 + Math.floor(rng() * 3)] = extras.highlight;
-  else if (extras.lowlight) noteAt[5 + Math.floor(rng() * 3)] = extras.lowlight;
-  noteAt[MONTHS.length - 1] = finish;
-  return MONTHS.map((month, i) => {
-    let gm = per;
-    if (left > 0 && i % 2 === 0) {
-      gm += 1;
-      left -= 1;
-    }
-    let w = 0;
-    let d = 0;
-    let l = 0;
-    for (let k = 0; k < gm; k++) {
-      const x = rng();
-      if (x < winRate) w++;
-      else if (x < winRate + 0.24) d++;
-      else l++;
-    }
-    return { month, w, d, l, note: noteAt[i] ?? null };
-  });
-}

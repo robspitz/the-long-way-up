@@ -759,9 +759,11 @@ export function CardScreen({
               </p>
             )}
           </Panel>
-          <Btn onClick={onNext}>
-            Continue <ArrowRight className="size-5" />
-          </Btn>
+          <StickyBar className="mt-0">
+            <Btn onClick={onNext}>
+              Continue <ArrowRight className="size-5" />
+            </Btn>
+          </StickyBar>
         </div>
       )}
     </div>
@@ -984,9 +986,11 @@ export function TournamentResult({ g, onNext }: { g: Game; onNext: () => void })
           )}
         </div>
       </Panel>
-      <Btn className="mt-4" onClick={onNext}>
-        Back to club football <ArrowRight className="size-5" />
-      </Btn>
+      <StickyBar>
+        <Btn onClick={onNext}>
+          Back to club football <ArrowRight className="size-5" />
+        </Btn>
+      </StickyBar>
     </div>
   );
 }

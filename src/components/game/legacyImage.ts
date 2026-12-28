@@ -3,6 +3,7 @@ import { challengeResult, seedCode } from "@/game/challenges";
 import { getClub, initials, isNW } from "@/game/core";
 import { careerSummary, curveballsSurvived, famousMoments } from "@/game/engine";
 import type { Game } from "@/game/types";
+import { clubShades } from "./theme";
 
 const W = 1080;
 const PAD = 72;
@@ -243,8 +244,17 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
   const o = out.getContext("2d");
   if (!o) throw new Error("no canvas");
   const bg = o.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#163d2b");
-  bg.addColorStop(1, "#0b1712");
+  // The card wears the colours of the club he finished at; older browsers keep the green.
+  const last = g.clubId ? getClub(g.clubId) : null;
+  try {
+    if (!last) throw new Error("no club");
+    const [top, bottom] = clubShades(last.c1, last.c2);
+    bg.addColorStop(0, top);
+    bg.addColorStop(1, bottom);
+  } catch {
+    bg.addColorStop(0, "#163d2b");
+    bg.addColorStop(1, "#0b1712");
+  }
   o.fillStyle = bg;
   o.fillRect(0, 0, W, H);
   o.fillStyle = "rgba(255,255,255,.05)";
