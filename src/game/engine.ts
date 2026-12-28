@@ -82,6 +82,7 @@ import {
   AGENT_BLURB,
   FIRST_NAMES,
   followerTarget,
+  cleanHandle,
   handleOf,
   KID_NAMES,
   MGR_STYLES,
@@ -4371,6 +4372,8 @@ function migrate(g: Game): Game {
   def("story", null);
   def("pages", []);
   def("notes", {});
+  // Posts written before handles were tidied up still carry the old one.
+  g.posts = g.posts.map((p) => cleanHandle(g, p));
   // Goalkeepers saved before keepers had traits of their own get the nearest one.
   g.player.trait = traitFor(g.player.position, g.player.trait);
   // Anyone already earning a proper wage has had his first pay packet.

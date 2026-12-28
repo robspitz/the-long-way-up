@@ -12,7 +12,7 @@ import { CHALLENGES, parseCode } from "@/game/challenges";
 import { compact, getClub, money } from "@/game/core";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
-import { AGENT_BLURB, handleOf, MGR_STYLES } from "@/game/people";
+import { AGENT_BLURB, cleanHandle, handleOf, MGR_STYLES } from "@/game/people";
 import { MONTHS, oppName, seasonSoFar } from "@/game/season";
 import type { Game, Match, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
@@ -395,7 +395,8 @@ export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
 }
 
 /** A post, laid out the way posts are: handle, name, what was said, and who liked it. */
-export function Post({ g, text }: { g: Game; text: string }) {
+export function Post({ g, text: raw }: { g: Game; text: string }) {
+  const text = cleanHandle(g, raw);
   const m = /^(@\S+): ([\s\S]*?)(?: \(([\d.,]+[km]?) likes\))?$/.exec(text);
   const handle = m?.[1] ?? handleOf(g);
   const body = (m?.[2] ?? text).replace(/^'([\s\S]*)'$/, "$1");

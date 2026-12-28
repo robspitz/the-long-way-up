@@ -514,3 +514,17 @@ describe("the career story", () => {
     void retire;
   }, 60_000);
 });
+
+describe("social handles", () => {
+  it("are whole words from the name, with no position code or chopped word", async () => {
+    const { handleFor } = await import("@/game/people");
+    expect(handleFor("Rob Spitz")).toBe("@rob_spitz");
+    expect(handleFor("Mike")).toBe("@mike");
+    expect(handleFor("Seán O'Brien")).toBe("@sean_obrien");
+    expect(handleFor("Jean-Pierre van der Westhuizen")).toBe("@jean_westhuizen");
+    expect(handleFor("Maximilian Featherstonehaugh")).toBe("@featherstonehaugh");
+    expect(handleFor("   ")).toBe("@the_player");
+    for (const n of ["Rob Spitz", "Ali", "Trent Alexander-Arnold", "Kim Min-jae"])
+      expect(handleFor(n)).not.toMatch(/_(gk|cb|fb|dm|cm|am|w|st|lb|rb|lw|rw|cf)$/);
+  });
+});

@@ -204,8 +204,36 @@ export function placeRival(g: Game, rng: Rng): boolean {
   return moved;
 }
 
-export const handleOf = (g: Game) =>
-  `@${g.player.name.toLowerCase().replace(/[^a-z0-9]/g, "") || "player"}_${g.player.position.toLowerCase()}`;
+/**
+ * A handle the way footballers have them: whole words from the name, joined
+ * with an underscore. Never a position code, never half a word.
+ */
+export function handleFor(name: string): string {
+  const words = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/['\u2019.]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (!words.length) return "@the_player";
+  const first = words[0]!;
+  const last = words[words.length - 1]!;
+  if (words.length === 1) return `@${first}`;
+  const both = `${first}_${last}`;
+  if (both.length <= 18) return `@${both}`;
+  // Too long for a handle: use one whole name rather than chopping either.
+  return `@${last.length <= 18 ? last : first}`;
+}
+
+export const handleOf = (g: Game) => handleFor(g.player.name);
+
+/** Swaps an old-style handle (@robspitz_st, position stuck on the end) in saved text for the current one. */
+export const cleanHandle = (g: Game, text: string) =>
+  text.replace(
+    new RegExp(`@[a-z0-9]+_${g.player.position.toLowerCase()}(?![a-z0-9_])`, "g"),
+    handleOf(g),
+  );
 
 export function addPost(g: Game, text: string): void {
   g.posts = [text, ...g.posts].slice(0, 5);
