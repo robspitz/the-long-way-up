@@ -59,5 +59,5 @@ use the editor.
 - Goalkeeper retellings are keyed by story id (`GK_OVERRIDES`, `ARC_GK`, `BIG_GK`), applied in `buildCard`; traits come from `traitsFor(position)`. Why: keepers never get outfield text.
 - Delayed consequences, arcs, rare events and the season goal are data in `src/game/arcs.ts`, triggered by a flag (details in `g.notes`) or `Fx.then`. Why: payoffs need no engine code.
 - Big matches are three act cards in `src/game/bigmatch.ts`; `playAct` moves the score and settles the fixture. Why: score, text and table agree.
-- Back pages: `press.ts` writes, engine `press` pastes into `g.pages`; the sticker album is derived by `album` in `stickers.ts`, never saved. Why: the scrapbook matches the career.
-- Real manager names: `managers.ts` by club id; `setManager` picks real, invented or returning from the seed, not the dice. Why: one place to edit, seeds replay.
+- Back pages: `press.ts` writes, engine `press` pastes into `g.pages`; the sticker album is derived by `album` in `stickers.ts`, never saved. Why: it matches the career.
+- Real manager names: `managers.ts` by club id; `setManager` picks real, invented or returning from the seed, not the dice. Why: one place to edit.
