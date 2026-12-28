@@ -27,6 +27,7 @@ export function playCareer(
   onSeason?: (g: Game) => void,
   mode: Mode = "open",
   nation?: string,
+  onStep?: (g: Game) => void,
 ): Game {
   const rng: Rng = seeded(seed);
   const at = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)] as T;
@@ -51,6 +52,7 @@ export function playCareer(
   };
   let guard = 0;
   while (g.phase !== "legacy" && guard++ < 5000) {
+    onStep?.(g);
     if (g.phase === "firstOffers") {
       const best = [...g.offers].sort(
         (a, b) => score(b.clubId, b.role) - score(a.clubId, a.role),

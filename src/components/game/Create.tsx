@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BACKGROUNDS, MODES, NATIONS, PERSONALITIES, POSITIONS, TRAITS } from "@/game/data";
+import type { Challenge } from "@/game/challenges";
 import type { PlayerSetup } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Flag, Heading, Panel } from "./ui";
@@ -58,10 +59,16 @@ const STEPS = [
 export function Create({
   onDone,
   onBack,
+  challenge = null,
+  seedCode = null,
 }: {
   onDone: (p: PlayerSetup) => void;
   onBack: () => void;
+  challenge?: Challenge | null;
+  seedCode?: string | null;
 }) {
+  // A challenge that fixes the mode skips the last question.
+  const steps = challenge?.mode ? STEPS.slice(0, -1) : STEPS;
   const [step, setStep] = useState(0);
   const [p, setP] = useState<PlayerSetup>({
     name: "",
@@ -80,11 +87,11 @@ export function Create({
   return (
     <div key={step}>
       <Heading
-        kicker={`New career · Step ${step + 1} of ${STEPS.length}`}
+        kicker={`${challenge ? "Challenge" : "New career"} · Step ${step + 1} of ${steps.length}`}
         title={STEPS[step] ?? ""}
       />
       <div className="mb-4 flex gap-1.5" aria-hidden="true">
-        {STEPS.map((_, i) => (
+        {steps.map((_, i) => (
           <span
             key={i}
             className={cn(
@@ -95,6 +102,17 @@ export function Create({
         ))}
       </div>
 
+      {(challenge || seedCode) && step === 0 && (
+        <Panel className="mb-3 border-primary/40">
+          <div className="label-caps text-primary">
+            {challenge ? `Challenge · ${challenge.name}` : "Seeded career"}
+          </div>
+          <p className="mt-1 text-sm">
+            {challenge ? challenge.goal : "Same code, same dice as whoever sent it."}
+          </p>
+          {seedCode && <p className="mt-1 text-xs text-muted-foreground">Seed code {seedCode}</p>}
+        </Panel>
+      )}
       {step === 0 && (
         <Panel className="space-y-4">
           <div>
@@ -256,7 +274,7 @@ export function Create({
           <ArrowLeft className="size-5" />
           <span className="sr-only">Back</span>
         </Btn>
-        {step < STEPS.length - 1 ? (
+        {step < steps.length - 1 ? (
           <Btn disabled={!canNext} onClick={() => setStep(step + 1)}>
             Next <ArrowRight className="size-5" />
           </Btn>

@@ -1,0 +1,283 @@
+import { BADGES } from "@/game/badges";
+import { challengeResult, seedCode } from "@/game/challenges";
+import { getClub, initials, isNW } from "@/game/core";
+import { careerSummary, curveballsSurvived, famousMoments } from "@/game/engine";
+import type { Game } from "@/game/types";
+
+const W = 1080;
+const PAD = 72;
+const AMBER = "#f2b632";
+const TEXT = "#f3f4ea";
+const MUTED = "#9fb3a6";
+const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
+const SANS = '"Barlow", system-ui, sans-serif';
+
+function loadBadge(id: string): Promise<HTMLImageElement | null> {
+  if (!BADGES[id]) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = `/api/badge/${id}`;
+  });
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxW && line) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawCrest(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, s: number) {
+  const club = getClub(id);
+  const h = s * 1.16;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + s, y);
+  ctx.lineTo(x + s, y + h * 0.64);
+  ctx.lineTo(x + s / 2, y + h);
+  ctx.lineTo(x, y + h * 0.64);
+  ctx.closePath();
+  ctx.clip();
+  ctx.fillStyle = club.c1;
+  ctx.fillRect(x, y, s, h);
+  ctx.fillStyle = club.c2;
+  ctx.fillRect(x + s * 0.72, y, s * 0.28, h);
+  ctx.restore();
+  const ini = initials(club.name);
+  ctx.font = `800 ${Math.round(s * (ini.length >= 3 ? 0.32 : 0.4))}px ${DISPLAY}`;
+  ctx.textAlign = "center";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "rgba(0,0,0,.6)";
+  ctx.strokeText(ini, x + s / 2, y + h * 0.52);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(ini, x + s / 2, y + h * 0.52);
+  ctx.textAlign = "left";
+}
+
+/** Draws the career card as a picture. Runs in the browser only, from the legacy screen. */
+export async function renderLegacyImage(g: Game): Promise<Blob> {
+  const s = careerSummary(g);
+  const e = g.ending;
+  try {
+    await Promise.all([
+      document.fonts.load(`800 80px ${DISPLAY}`),
+      document.fonts.load(`500 30px ${SANS}`),
+    ]);
+  } catch {
+    /* fall back to system fonts */
+  }
+  const clubIds = s.clubs.slice(0, 16);
+  const badges = await Promise.all(clubIds.map(loadBadge));
+
+  const tall = document.createElement("canvas");
+  tall.width = W;
+  tall.height = 2600;
+  const ctx = tall.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  ctx.textBaseline = "alphabetic";
+  const inner = W - PAD * 2;
+  let y = PAD + 30;
+
+  const label = (t: string) => {
+    ctx.font = `600 26px ${DISPLAY}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText(t.toUpperCase().split("").join("\u200a"), PAD, y);
+    y += 18;
+  };
+  const para = (t: string, size: number, color: string, weight = 500, gap = 1.35) => {
+    ctx.font = `${weight} ${size}px ${SANS}`;
+    ctx.fillStyle = color;
+    for (const line of wrap(ctx, t, inner)) {
+      y += size * gap;
+      ctx.fillText(line, PAD, y);
+    }
+  };
+
+  // Measured first, painted second: the background needs the final height.
+  const ops: (() => void)[] = [];
+  const later = (fn: () => void) => ops.push(fn);
+  const run = (fn: () => void) => {
+    later(fn);
+  };
+
+  run(() => {
+    ctx.font = `700 30px ${DISPLAY}`;
+    ctx.fillStyle = AMBER;
+    ctx.fillText("THE LONG WAY UP  ·  CAREER CARD", PAD, y);
+    y += 20;
+    ctx.font = `800 118px ${DISPLAY}`;
+    ctx.fillStyle = AMBER;
+    for (const line of wrap(ctx, (e?.title ?? "Career").toUpperCase(), inner)) {
+      y += 104;
+      ctx.fillText(line, PAD, y);
+    }
+    y += 22;
+    ctx.font = `700 62px ${DISPLAY}`;
+    ctx.fillStyle = TEXT;
+    y += 56;
+    ctx.fillText(g.player.name.toUpperCase(), PAD, y);
+    para(
+      `${g.player.nation} · ${g.player.position} · ${g.year - g.history.length}-${g.year} · finished at ${g.age}`,
+      30,
+      MUTED,
+    );
+    para(`Mode: ${isNW(g) ? "Never Leave The North West" : "The Long Way Up"}`, 28, AMBER, 600);
+    const ch = challengeResult(g);
+    if (ch)
+      para(`Challenge: ${ch.name} - ${ch.done ? "COMPLETED" : "not completed"}`, 28, AMBER, 600);
+    if (e?.blurb) {
+      y += 10;
+      para(e.blurb, 31, TEXT, 500, 1.4);
+    }
+    y += 44;
+
+    // Stats
+    const stats: [string, string][] = [
+      ["Peak", String(s.peak)],
+      ["Apps", String(s.apps)],
+      ["Goals", String(s.goals)],
+      ["Assists", String(s.assists)],
+      ["Caps", String(s.caps)],
+      ["Trophies", String(s.trophies.length)],
+    ];
+    const gap = 16;
+    const bw = (inner - gap * 2) / 3;
+    stats.forEach(([k, v], i) => {
+      const bx = PAD + (i % 3) * (bw + gap);
+      const by = y + Math.floor(i / 3) * 142;
+      ctx.fillStyle = "rgba(255,255,255,.06)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, 126, 18);
+      ctx.fill();
+      ctx.font = `600 24px ${DISPLAY}`;
+      ctx.fillStyle = MUTED;
+      ctx.fillText(k.toUpperCase(), bx + 22, by + 40);
+      ctx.font = `800 68px ${DISPLAY}`;
+      ctx.fillStyle = TEXT;
+      ctx.fillText(v, bx + 22, by + 106);
+    });
+    y += 142 * 2 + 40;
+
+    // Clubs
+    label(`Clubs (${s.clubs.length})`);
+    y += 14;
+    const cs = 92;
+    const per = 8;
+    const step = inner / per;
+    clubIds.forEach((id, i) => {
+      const cx = PAD + (i % per) * step + (step - cs) / 2;
+      const cy = y + Math.floor(i / per) * (cs * 1.16 + 22);
+      const img = badges[i];
+      if (img) {
+        const r = Math.min(cs / img.width, (cs * 1.16) / img.height);
+        const dw = img.width * r;
+        const dh = img.height * r;
+        ctx.drawImage(img, cx + (cs - dw) / 2, cy + (cs * 1.16 - dh) / 2, dw, dh);
+      } else drawCrest(ctx, id, cx, cy, cs);
+    });
+    y += Math.ceil(clubIds.length / per) * (cs * 1.16 + 22) + 6;
+    para(clubIds.map((id) => getClub(id).name).join(" · "), 25, MUTED, 500, 1.4);
+    y += 40;
+
+    label(`Trophies (${s.trophies.length})`);
+    para(
+      s.trophies.length
+        ? s.trophies
+            .slice(0, 14)
+            .map((t) => `${t.name} ${t.year}`)
+            .join(" · ") + (s.trophies.length > 14 ? " · and more" : "")
+        : "None. The mantelpiece has a nice clock on it instead.",
+      28,
+      TEXT,
+    );
+    y += 40;
+
+    const moments = famousMoments(g).slice(0, 3);
+    if (moments.length) {
+      label("Remembered for");
+      for (const m of moments) para(`• ${m}`, 28, TEXT);
+      y += 40;
+    }
+    const curves = curveballsSurvived(g);
+    if (curves.length) {
+      label("Life happened");
+      for (const c of curves) para(`• ${c}`, 28, TEXT);
+      y += 40;
+    }
+    if (e?.after) {
+      label("Afterwards");
+      para(e.after.title, 30, AMBER, 600);
+      y += 40;
+    }
+    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillRect(PAD, y, inner, 2);
+    y += 46;
+    ctx.font = `500 26px ${SANS}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText("Built by Rob Spitz Labs · robspitz.com", PAD, y);
+    ctx.textAlign = "right";
+    ctx.fillStyle = AMBER;
+    ctx.font = `700 28px ${DISPLAY}`;
+    ctx.fillText(`SEED ${seedCode(g)}`, W - PAD, y);
+    ctx.textAlign = "left";
+    y += PAD - 10;
+  });
+
+  // Pass 1: measure.
+  for (const op of ops) op();
+  const H = Math.ceil(y);
+  // Pass 2: paint the background, then everything again on top of it.
+  const out = document.createElement("canvas");
+  out.width = W;
+  out.height = H;
+  const o = out.getContext("2d");
+  if (!o) throw new Error("no canvas");
+  const bg = o.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#163d2b");
+  bg.addColorStop(1, "#0b1712");
+  o.fillStyle = bg;
+  o.fillRect(0, 0, W, H);
+  o.fillStyle = "rgba(255,255,255,.05)";
+  for (let yy = 12; yy < Math.min(H, 700); yy += 18)
+    for (let xx = 12; xx < W; xx += 20) {
+      o.globalAlpha = 1 - yy / 700;
+      o.fillRect(xx, yy, 3, 3);
+    }
+  o.globalAlpha = 1;
+  ctx.clearRect(0, 0, tall.width, tall.height);
+  y = PAD + 30;
+  for (const op of ops) op();
+  o.drawImage(tall, 0, 0);
+  o.strokeStyle = AMBER;
+  o.globalAlpha = 0.6;
+  o.lineWidth = 6;
+  o.beginPath();
+  o.roundRect(18, 18, W - 36, H - 36, 36);
+  o.stroke();
+  o.globalAlpha = 1;
+
+  return new Promise((resolve, reject) =>
+    out.toBlob((b) => (b ? resolve(b) : reject(new Error("image failed"))), "image/png"),
+  );
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}

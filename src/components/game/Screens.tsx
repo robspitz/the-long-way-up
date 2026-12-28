@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
   Check,
   Copy,
+  Download,
+  Flame,
+  ImageIcon,
   Plane,
   Share2,
+  Snowflake,
   Trophy,
   X,
 } from "lucide-react";
@@ -14,6 +18,7 @@ import { toast } from "sonner";
 import {
   attrDefs,
   clubInfo,
+  compact,
   getClub,
   isHome,
   isNW,
@@ -27,10 +32,21 @@ import {
   wageText,
 } from "@/game/core";
 import { MODES, TRAINING } from "@/game/data";
-import { careerSummary, currentCard, shareText } from "@/game/engine";
+import { challengeResult, seedCode } from "@/game/challenges";
+import {
+  careerSummary,
+  curveballsSurvived,
+  currentCard,
+  famousMoments,
+  legacyLine,
+  lifeMoments,
+  shareText,
+} from "@/game/engine";
 import type { Game, Offer } from "@/game/types";
 import { cn } from "@/lib/utils";
-import { Btn, Chip, Crest, Flag, Heading, Meter, Panel, Stat } from "./ui";
+import { downloadBlob, renderLegacyImage } from "./legacyImage";
+import { Confetti, LifePanel, PeoplePanel } from "./Phase2";
+import { AgeBadge, Btn, Chip, Crest, Flag, Heading, Meter, Panel, Stat, useCountUp } from "./ui";
 
 const KIND_LABEL: Record<Offer["kind"], string> = {
   transfer: "Transfer",
@@ -44,19 +60,21 @@ function OfferCard({
   o,
   i,
   onAccept,
+  onHaggle,
 }: {
   g: Game;
   o: Offer;
   i: number;
   onAccept: (o: Offer, request: boolean) => void;
+  onHaggle: (o: Offer, what: "wage" | "clause") => void;
 }) {
   const ci = clubInfo(g.clubMeta, o.clubId);
   const abroad = !isHome(g, ci.league.country);
   const band = wageBand(ci);
   const first = g.clubId === "";
   return (
-    <Panel i={i}>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+    <Panel i={i} className={cn(o.gone && "opacity-60")}>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
         <Crest clubId={o.clubId} size={50} />
         <div className="min-w-0">
           <h2 className="truncate text-2xl font-bold">{ci.club.name}</h2>
@@ -65,6 +83,7 @@ function OfferCard({
             {["Title contenders", "Top-half side", "Mid-table", "Strugglers"][ci.tier - 1]}
           </div>
         </div>
+        <AgeBadge age={g.age} small />
       </div>
       <p className="mt-2.5 text-sm italic text-muted-foreground">{ci.club.note}</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -95,12 +114,45 @@ function OfferCard({
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         Typical wages here: {money(band[0])} to {money(band[1])} a week.
-        {o.clause ? ` Release clause: ${money(o.clause)}.` : ""}
+        {o.clause ? ` Release clause: ${money(o.clause)}.` : ""} You are {g.age}; this would take
+        you to {g.age + o.years}.
       </p>
       <p className="mt-2.5 border-l-2 border-primary pl-3 text-[0.95rem] leading-relaxed">
         {o.reason}
       </p>
-      <div className="mt-3.5">
+      {o.note && (
+        <p
+          className={cn(
+            "slide-in mt-2.5 rounded-xl px-3 py-2 text-sm",
+            o.gone ? "bg-destructive/15 text-destructive" : "bg-amber-soft text-primary",
+          )}
+          data-testid="haggle-note"
+        >
+          {o.note}
+        </p>
+      )}
+      {!o.gone && !o.haggled && o.kind !== "loan" && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => onHaggle(o, "wage")}
+            className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
+          >
+            Ask for more money
+          </button>
+          <button
+            type="button"
+            onClick={() => onHaggle(o, "clause")}
+            className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
+          >
+            Ask for a release clause
+          </button>
+          <p className="col-span-2 text-xs text-muted-foreground">
+            {g.people.agent.name} ({g.people.agent.style}) gets one go at each offer.
+          </p>
+        </div>
+      )}
+      <div className={cn("mt-3.5", o.gone && "hidden")}>
         {o.stance === "blocked" ? (
           <>
             <Btn variant="danger" onClick={() => onAccept(o, true)}>
@@ -129,10 +181,12 @@ export function OffersScreen({
   g,
   onAccept,
   onStay,
+  onHaggle,
 }: {
   g: Game;
   onAccept: (o: Offer, request: boolean) => void;
   onStay: () => void;
+  onHaggle: (o: Offer, what: "wage" | "clause") => void;
 }) {
   const first = g.clubId === "";
   const expired = !first && g.contractYears <= 0;
@@ -141,14 +195,16 @@ export function OffersScreen({
       <Heading
         kicker={first ? "Age 16 · First club" : `Summer ${g.year} · Transfer window`}
         title={first ? "Pick your first club" : expired ? "Out of contract" : "Stay or go?"}
+        age={g.age}
+        season={seasonLabel(g.year)}
       >
         {first
           ? "A few clubs have been in touch. Bigger clubs mean better coaching and a longer wait; smaller ones mean football now, in the cold."
           : expired
             ? "Your deal has run out. These are the clubs willing to put a contract in front of you."
             : g.offers.length
-              ? "Your agent has laid the options out on a pub table."
-              : "Nobody has rung. Your agent says this is 'a good sign', without elaborating."}
+              ? `${g.people.agent.name} has laid the options out on a pub table.`
+              : `Nobody has rung. ${g.people.agent.name} says this is 'a good sign', without elaborating.`}
       </Heading>
       <div className="space-y-3">
         {!first && !expired && (
@@ -169,7 +225,7 @@ export function OffersScreen({
           </Panel>
         )}
         {g.offers.map((o, i) => (
-          <OfferCard key={o.id} g={g} o={o} i={i + 1} onAccept={onAccept} />
+          <OfferCard key={o.id} g={g} o={o} i={i + 1} onAccept={onAccept} onHaggle={onHaggle} />
         ))}
       </div>
     </div>
@@ -184,7 +240,12 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
   const [confirm, setConfirm] = useState(false);
   return (
     <div>
-      <Heading kicker={`Summer ${g.year} · Season ${g.seasonNo + 1}`} title={g.player.name} />
+      <Heading
+        kicker={`Summer ${g.year} · Season ${g.seasonNo + 1}`}
+        title={g.player.name}
+        age={g.age}
+        season={seasonLabel(g.year)}
+      />
       <div className="space-y-3">
         <Panel pitch className="crowd overflow-hidden">
           <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -268,11 +329,25 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
             <Meter label="Manager Trust" value={g.meters.trust} />
             <Meter label="Fan Love" value={g.meters.fans} />
             <Meter label="Media" value={g.meters.media} />
+            <Meter label="Confidence" value={g.meters.confidence} />
             {settledNow(g) < 100 && (
               <Meter label={`Settled in ${ci.league.countryName}`} value={settledNow(g)} />
             )}
           </div>
         </Panel>
+
+        <PeoplePanel g={g} />
+        <LifePanel g={g} />
+        {famousMoments(g).length > 0 && (
+          <Panel i={5}>
+            <div className="label-caps mb-1.5">They still talk about</div>
+            <ul className="space-y-1 text-[0.95rem] leading-relaxed" data-testid="memories">
+              {famousMoments(g).map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </Panel>
+        )}
 
         <Panel i={5}>
           <div className="mb-2 flex items-center justify-between">
@@ -372,7 +447,12 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
 export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) => void }) {
   return (
     <div>
-      <Heading kicker={`Pre-season ${g.year}`} title="How will you spend the summer?">
+      <Heading
+        kicker={`Pre-season ${g.year}`}
+        title="How will you spend the summer?"
+        age={g.age}
+        season={seasonLabel(g.year)}
+      >
         One focus for the summer. Growth slows with age; Fitness keeps the decline at bay.
       </Heading>
       <div className="space-y-2">
@@ -415,8 +495,9 @@ export function CardScreen({
   const season = card.kind !== "tournament";
   return (
     <div>
-      <div className="screen-in mb-3 grid grid-cols-3 gap-3 rounded-xl border border-border bg-card/70 p-3">
+      <div className="screen-in mb-3 grid grid-cols-4 gap-2.5 rounded-xl border border-border bg-card/70 p-3">
         <Meter compact label="Form" value={g.form} />
+        <Meter compact label="Confid." value={g.meters.confidence} />
         <Meter
           compact
           label={season ? "Mgr Trust" : "Morale"}
@@ -424,18 +505,37 @@ export function CardScreen({
         />
         <Meter compact label="Fan Love" value={g.meters.fans} />
       </div>
+      {Math.abs(g.streak) >= 2 && (
+        <div className="mb-3" data-testid="streak">
+          <Chip tone={g.streak > 0 ? "pitch" : "bad"}>
+            {g.streak > 0 ? (
+              <Flame className="mr-1 size-3" />
+            ) : (
+              <Snowflake className="mr-1 size-3" />
+            )}
+            {g.streak > 0 ? "On a roll" : "Cold streak"}: {Math.abs(g.streak)} in a row
+          </Chip>
+        </div>
+      )}
       <Panel
-        pitch={card.kind !== "event"}
-        className={cn("crowd overflow-hidden", card.kind === "injury" && "border-destructive/40")}
+        pitch={card.kind !== "event" && card.kind !== "life"}
+        className={cn(
+          "flip-in crowd overflow-hidden",
+          card.kind === "injury" && "border-destructive/40",
+          card.kind === "life" && "border-primary/50",
+        )}
       >
         <div className="relative">
-          <div className="flex items-center justify-between gap-2">
-            <span className="label-caps text-primary">{card.stage}</span>
-            {season && card.kind !== "event" && (
-              <span className="label-caps">{seasonLabel(g.year)}</span>
-            )}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="label-caps text-primary">{card.stage}</span>
+                {card.curve && <Chip tone="amber">Curveball</Chip>}
+              </div>
+              <h1 className="mt-2 text-4xl font-extrabold text-balance">{card.title}</h1>
+            </div>
+            <AgeBadge age={g.age} season={seasonLabel(g.year)} small />
           </div>
-          <h1 className="mt-2 text-4xl font-extrabold text-balance">{card.title}</h1>
           <p className="mt-3 text-[1.02rem] leading-relaxed">{card.body}</p>
         </div>
       </Panel>
@@ -443,11 +543,13 @@ export function CardScreen({
       {!out ? (
         <div className="mt-3 space-y-2">
           {card.choices.map((c, i) => {
-            const o = c.p !== null ? odds(c.p) : null;
+            // Real life doesn't come with odds printed on it.
+            const o = c.p !== null && card.kind !== "life" ? odds(c.p) : null;
             return (
               <button
                 key={i}
                 type="button"
+                data-testid="choice"
                 onClick={() => onChoose(i)}
                 style={{ animationDelay: `${120 + i * 70}ms` }}
                 className="panel rise-in w-full p-4 text-left transition duration-200 hover:border-primary/60 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-ring"
@@ -464,14 +566,14 @@ export function CardScreen({
           })}
         </div>
       ) : (
-        <div className="mt-3 space-y-3" data-testid="outcome">
+        <div className="slide-in mt-3 space-y-3" data-testid="outcome">
           <Panel
             className={cn(
-              out.success === true && "border-pitch/50",
-              out.success === false && "border-destructive/50",
+              card.kind !== "life" && out.success === true && "border-pitch/50",
+              card.kind !== "life" && out.success === false && "border-destructive/50",
             )}
           >
-            {out.success !== null && (
+            {out.success !== null && card.kind !== "life" && (
               <div
                 className={cn(
                   "mb-2 inline-flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wider",
@@ -491,6 +593,11 @@ export function CardScreen({
                   </Chip>
                 ))}
               </div>
+            )}
+            {out.post && (
+              <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-sm" data-testid="post">
+                {out.post}
+              </p>
             )}
           </Panel>
           <Btn onClick={onNext}>
@@ -528,7 +635,10 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
         kicker={`Season report · ${r.season}`}
         title={getClub(r.clubId).name}
         crestId={r.clubId}
+        age={g.age}
+        season={r.season}
       />
+      {r.trophies.length > 0 && <Confetti />}
       <div className="space-y-3">
         <Panel pitch className="crowd overflow-hidden">
           <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
@@ -593,23 +703,20 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
           ) : (
             <ul className="mt-2 space-y-2">
               {r.attrChanges.map((c) => (
-                <li
-                  key={c.name}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3"
-                >
-                  <div className="min-w-0">
-                    <span className="font-semibold">{c.name}</span>
-                    <span className="block text-xs text-muted-foreground">{c.reason}</span>
+                <li key={c.name}>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3">
+                    <span className="text-xs text-muted-foreground">{c.reason}</span>
+                    <span
+                      className={cn(
+                        "font-display text-lg font-bold tabular-nums",
+                        c.to > c.from ? "text-pitch" : "text-destructive",
+                      )}
+                    >
+                      {c.to > c.from ? "+" : ""}
+                      {c.to - c.from}
+                    </span>
                   </div>
-                  <span
-                    className={cn(
-                      "font-display text-lg font-bold tabular-nums",
-                      c.to > c.from ? "text-pitch" : "text-destructive",
-                    )}
-                  >
-                    {c.to > c.from ? "+" : ""}
-                    {c.to - c.from} <span className="text-sm text-muted-foreground">({c.to})</span>
-                  </span>
+                  <Meter label={c.name} value={c.to} from={c.from} />
                 </li>
               ))}
             </ul>
@@ -622,6 +729,31 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
           <Change label="Savings" from={money(r.savingsFrom)} to={money(r.savingsTo)} />
           <Change label="Role" from={r.roleFrom} to={r.roleTo} />
           {r.wageNote && <p className="mt-1.5 text-sm text-muted-foreground">{r.wageNote}</p>}
+        </Panel>
+        {r.rival && (
+          <Panel i={5} className={cn(r.rival.ahead ? "border-pitch/40" : "border-destructive/30")}>
+            <div className="flex items-center justify-between">
+              <span className="label-caps">Rival watch</span>
+              <Chip tone={r.rival.ahead ? "pitch" : "bad"}>
+                {r.rival.ahead ? "You're ahead" : "He's ahead"}
+              </Chip>
+            </div>
+            <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+              <Crest clubId={r.rival.clubId} size={36} />
+              <p className="text-[0.95rem] leading-relaxed" data-testid="rival-line">
+                {r.rival.line}
+              </p>
+            </div>
+          </Panel>
+        )}
+        <Panel i={5}>
+          <div className="label-caps mb-1">Off the pitch</div>
+          <Change label="Followers" from={compact(r.followersFrom)} to={compact(r.followersTo)} />
+          {r.notes.map((n, i) => (
+            <p key={i} className="border-t border-border py-2 text-[0.95rem] leading-relaxed">
+              {n}
+            </p>
+          ))}
         </Panel>
         <Panel i={5} className={cn(r.intlCalled && "border-primary/40")}>
           <div className="flex items-center justify-between">
@@ -647,7 +779,13 @@ export function TournamentResult({ g, onNext }: { g: Game; onNext: () => void })
   if (!t) return null;
   return (
     <div>
-      <Heading kicker={t.name} title={`${g.player.nation}: ${t.stage}`} />
+      <Heading
+        kicker={t.name}
+        title={`${g.player.nation}: ${t.stage}`}
+        age={g.age}
+        season={seasonLabel(g.year)}
+      />
+      {t.stage === "Winners" && <Confetti />}
       <Panel pitch className="crowd overflow-hidden">
         <p className="relative text-[1.02rem] leading-relaxed">{t.text}</p>
         <div className="relative mt-3 flex flex-wrap gap-1.5">
@@ -670,8 +808,59 @@ export function TournamentResult({ g, onNext }: { g: Game; onNext: () => void })
 export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
   const s = careerSummary(g);
   const e = g.ending;
-  if (!e) return null;
-  const text = shareText(g);
+  const ch = challengeResult(g);
+  const code = seedCode(g);
+  const text = shareText(g, [
+    ch ? `Challenge: ${ch.name} - ${ch.done ? "completed" : "not completed"}` : ``,
+    `Seed code: ${code}`,
+  ]);
+  const moments = famousMoments(g);
+  const life = lifeMoments(g);
+  const curves = curveballsSurvived(g);
+  const line = legacyLine(g);
+  const peak = useCountUp(s.peak, 1400);
+  const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    let url = "";
+    let live = true;
+    renderLegacyImage(g)
+      .then((blob) => {
+        if (!live) return;
+        url = URL.createObjectURL(blob);
+        setImg({ blob, url });
+      })
+      .catch(() => live && setImgFailed(true));
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+    // The career is over: one picture is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const fileName = `${g.player.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "career"}-the-long-way-up.png`;
+  const shareImage = async () => {
+    if (!img) return;
+    const file = new File([img.blob], fileName, { type: "image/png" });
+    if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "The Long Way Up" });
+        return;
+      } catch (err) {
+        if ((err as DOMException).name === "AbortError") return;
+      }
+    }
+    downloadBlob(img.blob, fileName);
+    toast.success("Image saved. Sharing isn't available here, so it's in your downloads.");
+  };
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast.success("Seed code copied.");
+    } catch {
+      toast.error("Couldn't copy. Your browser has said no.");
+    }
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -690,14 +879,29 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
     } else void copy();
   };
   const showCs = g.history.some((h) => h.cs !== null);
+  if (!e) return null;
   return (
     <div>
-      <Heading kicker={e.kind === "forced" ? "Full time" : "Retired"} title="The final whistle">
+      <Heading
+        kicker={e.kind === "forced" ? "Full time" : "Retired"}
+        title="The final whistle"
+        age={g.age}
+        season={`${g.year}`}
+      >
         {e.text}
       </Heading>
+      {(s.trophies.length > 0 || ch?.done) && <Confetti />}
       <div className="space-y-3">
+        {e.after && (
+          <Panel className="border-primary/30">
+            <div className="label-caps mb-1 text-primary">Afterwards · {e.after.title}</div>
+            <p className="text-[0.95rem] leading-relaxed" data-testid="after-text">
+              {e.after.text}
+            </p>
+          </Panel>
+        )}
         <section
-          className="rise-in crowd overflow-hidden rounded-2xl border border-primary/50 bg-(image:--gradient-pitch) p-5 shadow-(--shadow-glow)"
+          className="reveal-in crowd overflow-hidden rounded-2xl border border-primary/50 bg-(image:--gradient-pitch) p-5 shadow-(--shadow-glow)"
           data-testid="career-card"
         >
           <div className="relative">
@@ -713,9 +917,17 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
             <div className="mt-2">
               <Chip tone={isNW(g) ? "amber" : "muted"}>Mode: {modeName(g)}</Chip>
             </div>
+            {ch && (
+              <div className="mt-2" data-testid="challenge-result">
+                <Chip tone={ch.done ? "pitch" : "bad"}>
+                  Challenge: {ch.name} · {ch.done ? "Completed" : "Not completed"}
+                </Chip>
+              </div>
+            )}
             <p className="mt-3 text-[0.95rem] leading-relaxed">{e.blurb}</p>
+            {line && <p className="mt-1.5 text-sm text-primary">{line}</p>}
             <div className="mt-4 grid grid-cols-3 gap-2">
-              <Stat label="Peak" value={s.peak} />
+              <Stat label="Peak" value={peak} />
               <Stat label="Apps" value={s.apps} />
               <Stat label="Goals" value={s.goals} />
               <Stat label="Assists" value={s.assists} />
@@ -748,8 +960,46 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
                 None. The mantelpiece has a nice clock on it instead.
               </p>
             )}
-            <div className="mt-4 border-t border-border pt-2.5 text-xs text-muted-foreground">
-              Built by Rob Spitz Labs · robspitz.com
+            {moments.length > 0 && (
+              <>
+                <div className="label-caps mt-4 mb-1.5">Remembered for</div>
+                <ul className="space-y-1 text-sm leading-relaxed">
+                  {moments.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {curves.length > 0 && (
+              <>
+                <div className="label-caps mt-4 mb-1.5">Life happened</div>
+                <div className="flex flex-wrap gap-1.5" data-testid="curveballs">
+                  {curves.map((c) => (
+                    <Chip key={c} tone="amber">
+                      {c}
+                    </Chip>
+                  ))}
+                </div>
+              </>
+            )}
+            {life.length > 0 && (
+              <ul className="mt-3 space-y-1 text-sm leading-relaxed text-muted-foreground">
+                {life.slice(-5).map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-2.5 text-xs text-muted-foreground">
+              <span>Built by Rob Spitz Labs · robspitz.com</span>
+              <button
+                type="button"
+                onClick={() => void copyCode()}
+                className="font-display text-sm font-bold tracking-widest text-primary"
+                data-testid="seed-code"
+                aria-label={`Copy seed code ${code}`}
+              >
+                {code}
+              </button>
             </div>
           </div>
         </section>
@@ -761,6 +1011,33 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
             <Share2 className="size-5" /> Share
           </Btn>
         </div>
+        <Panel>
+          <div className="label-caps mb-2 flex items-center gap-1.5">
+            <ImageIcon className="size-3.5" /> Career card image
+          </div>
+          {img ? (
+            <img
+              src={img.url}
+              alt={`Career card for ${g.player.name}: ${e.title}`}
+              className="w-full rounded-xl border border-border"
+              data-testid="legacy-image"
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {imgFailed
+                ? "The picture wouldn't draw on this device. The text version above still copies."
+                : "Developing the photograph..."}
+            </p>
+          )}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Btn disabled={!img} onClick={() => img && downloadBlob(img.blob, fileName)}>
+              <Download className="size-5" /> Download
+            </Btn>
+            <Btn variant="ghost" disabled={!img} onClick={() => void shareImage()}>
+              <Share2 className="size-5" /> Share image
+            </Btn>
+          </div>
+        </Panel>
         <Btn onClick={onNew}>New career</Btn>
       </div>
     </div>

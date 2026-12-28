@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Volume2, VolumeX } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,22 +11,28 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { challengeById, seedCode, startCareer } from "@/game/challenges";
 import {
   acceptOffer,
   afterReport,
   afterTournament,
   choose,
+  chooseAfter,
   chooseTraining,
+  currentCard,
   loadGame,
-  newGame,
+  negotiate,
   next,
   openWindow,
   retire,
   SAVE_KEY,
   stay,
+  step,
 } from "@/game/engine";
-import type { Game as GameState } from "@/game/types";
+import type { Game as GameState, Rng } from "@/game/types";
 import { Create } from "./Create";
+import { AfterScreen, ChallengesScreen, SeasonTicker } from "./Phase2";
+import { crowd, play, setSound } from "./sound";
 import {
   CardScreen,
   Hub,
@@ -38,16 +44,18 @@ import {
 } from "./Screens";
 import { Btn, Crest } from "./ui";
 
-const rng = () => Math.random();
+const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
 
 function Title({
   hasSave,
   onNew,
   onContinue,
+  onChallenges,
 }: {
   hasSave: boolean;
   onNew: () => void;
   onContinue: () => void;
+  onChallenges: () => void;
 }) {
   return (
     <div className="flex min-h-[78dvh] flex-col justify-center">
@@ -79,6 +87,9 @@ function Title({
         <Btn variant={hasSave ? "ghost" : "primary"} onClick={onNew}>
           {hasSave ? "Start a new career" : "Start a career"}
         </Btn>
+        <Btn variant="ghost" onClick={onChallenges}>
+          Challenges and seed codes
+        </Btn>
         <p className="pt-1 text-center text-sm text-muted-foreground">
           Free. No sign-up. Saves on this device.
         </p>
@@ -90,10 +101,19 @@ function Title({
 export function Game() {
   const [ready, setReady] = useState(false);
   const [g, setG] = useState<GameState | null>(null);
-  const [view, setView] = useState<"title" | "create" | "play">("title");
+  const [view, setView] = useState<"title" | "create" | "challenges" | "play">("title");
+  const [pending, setPending] = useState<{ challenge: string | null; seed: number | null }>({
+    challenge: null,
+    seed: null,
+  });
+  // The season number whose ticker has already been watched.
+  const [ticked, setTicked] = useState(-1);
+  const [sound, setSoundOn] = useState(false);
 
   useEffect(() => {
-    setG(loadGame(window.localStorage.getItem(SAVE_KEY)));
+    const saved = loadGame(window.localStorage.getItem(SAVE_KEY));
+    setG(saved);
+    if (saved?.phase === "report") setTicked(saved.seasonNo);
     setReady(true);
   }, []);
 
@@ -107,15 +127,55 @@ export function Game() {
     }
   }, [g, ready]);
 
+  const ticking =
+    view === "play" &&
+    g !== null &&
+    g.phase === "report" &&
+    g.report !== null &&
+    g.report.ticker.length > 0 &&
+    ticked !== g.seasonNo;
   const screenKey =
-    view === "play" && g ? `${g.phase}-${g.seasonNo}-${g.cardIndex}-${g.cardMode}` : view;
+    view === "play" && g
+      ? `${g.phase}-${g.seasonNo}-${g.cardIndex}-${g.cardMode}-${ticking ? "t" : ""}`
+      : view;
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [screenKey]);
 
-  const act = useCallback((fn: (s: GameState) => GameState) => setG((s) => (s ? fn(s) : s)), []);
+  // Sound: only ever after the player has switched it on.
+  const card = view === "play" && g?.phase === "cards" ? currentCard(g) : null;
+  const matchCard = card !== null && (card.kind === "moment" || card.kind === "tournament");
+  const outcome = g?.outcome?.success ?? null;
+  const trophyNow =
+    view === "play" &&
+    g !== null &&
+    !ticking &&
+    ((g.phase === "report" && (g.report?.trophies.length ?? 0) > 0) ||
+      (g.phase === "tournamentResult" && g.tournament?.stage === "Winners"));
+  useEffect(() => {
+    crowd(sound && matchCard);
+    if (sound && matchCard) play("whistle");
+    return () => crowd(false);
+  }, [sound, matchCard, screenKey]);
+  useEffect(() => {
+    if (!sound || !matchCard || outcome === null) return;
+    play(outcome ? "cheer" : "groan");
+  }, [sound, matchCard, outcome]);
+  useEffect(() => {
+    if (sound && trophyNow) play("trophy");
+  }, [sound, trophyNow, screenKey]);
+  const toggleSound = () => {
+    setSound(!sound);
+    setSoundOn(!sound);
+  };
+
+  const act = useCallback(
+    (fn: (s: GameState, rng: Rng) => GameState) => setG((s) => (s ? step(s, fn) : s)),
+    [],
+  );
   const restart = () => {
     setG(null);
+    setPending({ challenge: null, seed: null });
     setView("create");
   };
 
@@ -127,14 +187,32 @@ export function Game() {
         hasSave={g !== null}
         onContinue={() => setView("play")}
         onNew={() => (g ? restart() : setView("create"))}
+        onChallenges={() => setView("challenges")}
+      />
+    );
+  else if (view === "challenges")
+    body = (
+      <ChallengesScreen
+        onBack={() => setView("title")}
+        onPick={(challenge, seed) => {
+          setPending({ challenge, seed: seed ?? randomSeed() });
+          setView("create");
+        }}
       />
     );
   else if (view === "create" || !g)
     body = (
       <Create
+        challenge={challengeById(pending.challenge)}
+        seedCode={
+          pending.seed !== null
+            ? seedCode({ seed: pending.seed, challenge: pending.challenge })
+            : null
+        }
         onBack={() => setView("title")}
         onDone={(p) => {
-          setG(newGame(p, rng));
+          setG(startCareer(p, pending.seed ?? randomSeed(), pending.challenge));
+          setTicked(-1);
           setView("play");
         }}
       />
@@ -143,26 +221,31 @@ export function Game() {
     body = (
       <OffersScreen
         g={g}
-        onAccept={(o, req) => act((s) => acceptOffer(s, o.id, rng, req))}
+        onAccept={(o, req) => act((s, rng) => acceptOffer(s, o.id, rng, req))}
         onStay={() => act(stay)}
+        onHaggle={(o, what) => act((s, rng) => negotiate(s, o.id, what, rng))}
       />
     );
   else if (g.phase === "hub")
     body = <Hub g={g} onGo={() => act(openWindow)} onRetire={() => act(retire)} />;
   else if (g.phase === "training")
-    body = <TrainingScreen g={g} onPick={(id) => act((s) => chooseTraining(s, id, rng))} />;
+    body = <TrainingScreen g={g} onPick={(id) => act((s, rng) => chooseTraining(s, id, rng))} />;
   else if (g.phase === "cards")
     body = (
       <CardScreen
         g={g}
-        onChoose={(i) => act((s) => choose(s, i, rng))}
-        onNext={() => act((s) => next(s, rng))}
+        onChoose={(i) => act((s, rng) => choose(s, i, rng))}
+        onNext={() => act((s, rng) => next(s, rng))}
       />
     );
+  else if (ticking && g.report)
+    body = <SeasonTicker g={g} r={g.report} onDone={() => setTicked(g.seasonNo)} />;
   else if (g.phase === "report")
-    body = <ReportScreen g={g} onNext={() => act((s) => afterReport(s, rng))} />;
+    body = <ReportScreen g={g} onNext={() => act((s, rng) => afterReport(s, rng))} />;
   else if (g.phase === "tournamentResult")
-    body = <TournamentResult g={g} onNext={() => act((s) => afterTournament(s, rng))} />;
+    body = <TournamentResult g={g} onNext={() => act((s, rng) => afterTournament(s, rng))} />;
+  else if (g.phase === "after")
+    body = <AfterScreen g={g} onPick={(id) => act((s) => chooseAfter(s, id))} />;
   else body = <Legacy g={g} onNew={restart} />;
 
   return (
@@ -175,33 +258,48 @@ export function Game() {
         >
           The Long Way <span className="text-primary">Up</span>
         </button>
-        {view === "play" && g && g.phase !== "legacy" && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
-              >
-                <RotateCcw className="size-4" /> New career
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Abandon this career?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {g.player.name} will vanish without so much as a testimonial. This can't be
-                  undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Keep playing</AlertDialogCancel>
-                <AlertDialogAction onClick={restart}>Start again</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-pressed={sound}
+            aria-label={sound ? "Sound on" : "Sound off"}
+            className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+          >
+            {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+          </button>
+          {view === "play" && g && g.phase !== "legacy" && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
+                >
+                  <RotateCcw className="size-4" /> New career
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Abandon this career?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {g.player.name} will vanish without so much as a testimonial. This can't be
+                    undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep playing</AlertDialogCancel>
+                  <AlertDialogAction onClick={restart}>Start again</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </header>
-      <main key={screenKey} className="flex-1 pb-8">
+      <main
+        key={screenKey}
+        data-screen={`${screenKey}${g?.outcome && view === "play" ? "-o" : ""}`}
+        className="flex-1 pb-8"
+      >
         {body}
       </main>
       <footer className="pb-6 pt-2 text-center text-xs text-muted-foreground">

@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,11 +28,18 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Project rules
+
 - Game rules live in `src/game` as pure functions that take a state and an injected random source and return a new state; screens in `src/components/game` only render and call them. Why: careers can be simulated in tests with a seeded generator.
 - No backend: the whole career is one serialisable object saved to browser local storage, read only after mount. Why: free, no sign-up, and no hydration mismatch.
 - Balancing changes are checked with the career simulation in `src/test/sim.ts` (`bunx vitest run`). Why: growth, endings and peaks interact.
 - Club badges are hotlinked from TheSportsDB's CDN via the id-to-URL map in `src/game/badges.ts`; `Crest` falls back to the CSS crest when a club has no entry or the image fails. Why: no image files in the repo, and the game must still look right offline.
 - Rules that depend on career mode read it through `isNW(g)`; saves from before modes existed have no mode and count as the normal one. Why: old saves keep working.
+- Every career runs on its own saved random stream: screens call rules through `step` in `src/game/engine.ts`, never `Math.random`. Why: a seed code replays the same dice.
+- A new field on the saved career gets a default in `migrate` in `src/game/engine.ts`. Why: older saves must keep loading.
+- People, life events and curveballs are data in `src/game/people.ts` and `src/game/life.ts`; what a choice does is described by `Fx` fields and applied in one place, `applyFx`. Why: new events need no new code.
+- The legacy card image draws badges through the same-site `/api/badge/$id` route, which only serves ids in the badge map. Why: the badge CDN sends no CORS headers, so a canvas cannot export them directly.
+- Sounds are synthesised in `src/components/game/sound.ts` and stay off until the player switches them on. Why: no audio files, no autoplay.

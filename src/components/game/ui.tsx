@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { BADGES } from "@/game/badges";
 import { FLAG } from "@/game/data";
 import { getClub } from "@/game/core";
@@ -81,16 +81,89 @@ export function Flag({ nation, size = 20 }: { nation: string; size?: number }) {
   );
 }
 
+/** The player's age, big enough to read from the back of the stand. */
+export function AgeBadge({
+  age,
+  season,
+  small = false,
+}: {
+  age: number;
+  season?: string | undefined;
+  small?: boolean;
+}) {
+  return (
+    <div
+      data-testid="age-badge"
+      role="img"
+      aria-label={`Age ${age}${season ? `, ${season} season` : ""}`}
+      className={cn(
+        "pop-in shrink-0 rounded-xl border border-primary/50 bg-amber-soft text-center shadow-(--shadow-glow)",
+        small ? "px-2.5 py-1" : "px-3.5 py-1.5",
+      )}
+    >
+      <div className="label-caps text-primary">Age</div>
+      <div
+        className={cn(
+          "font-display font-extrabold leading-none text-primary tabular-nums",
+          small ? "text-3xl" : "text-5xl",
+        )}
+      >
+        {age}
+      </div>
+      {season ? (
+        <div className="mt-0.5 font-display text-[0.68rem] font-semibold tracking-wider text-muted-foreground">
+          {season}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Counts up (or down) to a number, unless the player prefers things to hold still. */
+export function useCountUp(target: number, ms = 900): number {
+  const [n, setN] = useState(target);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setN(target);
+      return;
+    }
+    let raf = 0;
+    let start = 0;
+    let from = 0;
+    setN((cur) => {
+      from = cur;
+      return cur;
+    });
+    const tick = (t: number) => {
+      if (!start) start = t;
+      const k = Math.min(1, (t - start) / ms);
+      setN(Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return n;
+}
+
 export function Meter({
   label,
   value,
   compact = false,
+  from,
 }: {
   label: string;
   value: number;
   compact?: boolean;
+  /** Start the bar here and let it grow or shrink to the value. */
+  from?: number;
 }) {
   const v = Math.round(Math.max(0, Math.min(100, value)));
+  const [shown, setShown] = useState(from ?? v);
+  useEffect(() => {
+    const id = window.setTimeout(() => setShown(v), from === undefined ? 0 : 350);
+    return () => window.clearTimeout(id);
+  }, [v, from]);
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
@@ -115,7 +188,11 @@ export function Meter({
       >
         <div
           className="meter-fill"
-          style={{ width: `${v}%`, ...(v < 30 ? { background: "var(--destructive)" } : {}) }}
+          style={{
+            width: `${shown}%`,
+            ...(from !== undefined ? { animation: "none", transitionDuration: "1100ms" } : {}),
+            ...(v < 30 ? { background: "var(--destructive)" } : {}),
+          }}
         />
       </div>
     </div>
@@ -220,20 +297,31 @@ export function Heading({
   title,
   children,
   crestId,
+  age,
+  season,
 }: {
   kicker?: string;
   title: string;
   children?: ReactNode;
   crestId?: string;
+  age?: number;
+  season?: string;
 }) {
   return (
     <header className="screen-in mb-4 pt-2">
-      {kicker ? <div className="label-caps mb-1.5 text-primary">{kicker}</div> : null}
-      <div
-        className={crestId ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3" : undefined}
-      >
-        {crestId ? <Crest clubId={crestId} size={52} /> : null}
-        <h1 className="text-[2.6rem] font-extrabold text-balance">{title}</h1>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0">
+          {kicker ? <div className="label-caps mb-1.5 text-primary">{kicker}</div> : null}
+          <div
+            className={
+              crestId ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3" : undefined
+            }
+          >
+            {crestId ? <Crest clubId={crestId} size={52} /> : null}
+            <h1 className="text-[2.6rem] font-extrabold text-balance">{title}</h1>
+          </div>
+        </div>
+        {age !== undefined ? <AgeBadge age={age} season={season} /> : null}
       </div>
       {children ? (
         <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{children}</p>

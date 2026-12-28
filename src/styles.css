@@ -241,6 +241,89 @@
     );
 }
 
+@utility flip-in {
+  animation: flip-in 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: center;
+  backface-visibility: hidden;
+}
+@utility slide-in {
+  animation: slide-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@utility pop-in {
+  animation: pop-in 520ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@utility reveal-in {
+  animation: reveal-in 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: center top;
+}
+@utility tick-in {
+  animation: slide-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@utility confetti-piece {
+  position: absolute;
+  top: -4%;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  animation: confetti-fall 2600ms cubic-bezier(0.3, 0.6, 0.6, 1) both;
+}
+
+@keyframes flip-in {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-70deg) translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0) translateX(0);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes reveal-in {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(35deg) scale(0.86);
+    filter: brightness(2.2);
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(1.3);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0) scale(1);
+    filter: brightness(1);
+  }
+}
+@keyframes confetti-fall {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--drift, 0), 105vh, 0) rotate(var(--spin, 540deg));
+  }
+}
 @keyframes screen-in {
   from {
     opacity: 0;
