@@ -320,6 +320,8 @@ describe("big matches", () => {
         const c = currentCard(g);
         if (!c) break;
         if (c.act && !g.outcome) {
+          // A play-off final at the end of the season is a new match, from nil-nil.
+          if (c.act.n === 1) prev = [0, 0];
           // The score on the card is the score the last part ended on, and the text says so.
           expect(c.score).toEqual(prev);
           expect(c.body).not.toMatch(/\{score\}/);

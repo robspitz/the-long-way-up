@@ -127,7 +127,7 @@ import {
   suitorOf,
   TOURNAMENT_EXTRA,
 } from "./arcs";
-import { BIG_GK, BIG_MATCHES, type BigMatch } from "./bigmatch";
+import { BIG_GK, BIG_MATCHES, PLAYOFF_SEMI, type BigMatch } from "./bigmatch";
 import { bestPages, makePage, paste, type PressIn } from "./press";
 import { album } from "./stickers";
 import { buildStory } from "./story";
@@ -2169,6 +2169,8 @@ function buildCard(
             0.15,
             0.92,
           );
+      // Nothing on a football pitch is a certainty: the top end is squeezed.
+      if (p > 0.75) p = 0.75 + (p - 0.75) * 0.6;
     }
     const own: string[] = [g.player.trait, g.player.personality];
     const tag = c.only
@@ -2188,6 +2190,27 @@ function buildCard(
           : null,
     };
   });
+  // The bigger the prize, the longer the odds: the bold option is never the safe one as well.
+  const prize = (fx: Fx) =>
+    Math.max(0, fx.form ?? 0) +
+    Math.max(0, fx.fans ?? 0) +
+    Math.max(0, fx.media ?? 0) +
+    Math.max(0, fx.trust ?? 0) +
+    Math.max(0, fx.confidence ?? 0) +
+    Math.max(0, fx.morale ?? 0) +
+    (fx.star ?? 0) * 8 +
+    (fx.assists ?? 0) * 5;
+  const odds = choices
+    .map((c, i) => ({ c, d: defs[i], up: prize(c.win.fx) }))
+    .filter((x) => x.c.p !== null && x.d?.check && !x.d.check.p);
+  if (odds.length >= 2) {
+    const safe = odds.reduce((a, b) => (b.up < a.up ? b : a));
+    for (const x of odds) {
+      if (x === safe || x.up < safe.up + 4) continue;
+      const cap = (safe.c.p ?? 0.5) - (x.up >= safe.up + 12 ? 0.12 : 0.07);
+      if ((x.c.p ?? 0) > cap) x.c.p = Math.max(0.15, cap);
+    }
+  }
   return {
     id: def.id,
     kind,
@@ -2893,6 +2916,9 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
   const club = myClub(g).club.name;
   let res: "W" | "D" | "L" = sc[0] > sc[1] ? "W" : sc[0] < sc[1] ? "L" : "D";
   let tail = ` Full time: ${club} ${sc[0]}-${sc[1]} ${opp}.`;
+  // A goal that only narrows the gap is not written up as a winner.
+  if (success === true && sc[0] < sc[1])
+    tail += " A consolation, and nobody celebrates one for long.";
   if (card.fix !== undefined) settle(g, card.fix, sc[0], sc[1], g.flags["bmStars"] ?? 0);
   else if (res === "D") {
     // A final has to end somehow.
@@ -3237,6 +3263,9 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     };
     text += ` ${old} found out from the newspaper. Your agent is now ${g.people.agent.name}: one name, like a footballer. ${AGENT_BLURB.Shark}`;
   }
+  // A first is only a first once: any penalty a keeper has faced counts.
+  if (g.player.position === "GK" && /penalty/i.test(`${card.title} ${card.body} ${out.text}`))
+    g.flags["pen_first"] = g.flags["pen_first"] || g.year;
   if (out.fx.then) insertFollow(g, out.fx.then, card, rng);
   let bigMoment = false;
   if (out.fx.jump) {
@@ -3419,6 +3448,8 @@ function playoffStep(g: Game, rng: Rng): boolean {
     }
     c.at = total;
     c.opp = opp;
+    c.minute = 0;
+    c.score = [0, 0];
     return c;
   };
   const final = () => {
@@ -3503,9 +3534,7 @@ function slump(g: Game, rng: Rng): void {
     myClub(g).league.base,
   );
   const words = ["no", "one", "two", "three", "four", "five", "Six", "Seven", "Eight"];
-  card.body = card.body
-    .replace("{slumpL}", words[lost] ?? "Six")
-    .replace("{oldMgr}", oldMgr);
+  card.body = card.body.replace("{slumpL}", words[lost] ?? "Six").replace("{oldMgr}", oldMgr);
   if (!dropped) {
     const nm = g.people.manager;
     card.body += ` ${nm.name} is a ${nm.style}. ${mgrBlurb(nm.style)}`;
@@ -3572,7 +3601,7 @@ function develop(
   // The gifted learn faster as well as further.
   const talent = clamp(0.8 + (g.potential - 66) / 45, 0.8, 1.35);
   // Sustained excellence moves the ceiling: a player who keeps doing it is better than the scouts said.
-  const elite = share >= 0.6 && rating >= 7.5 && g.age <= 30;
+  const elite = share >= 0.6 && rating >= 7.42 && g.age <= 30;
   if (elite) g.potential = Math.min(93, g.potential + clamp((rating - 7.3) * 2, 0.3, 1.2));
   const base = a < 28 ? Math.min(2.8, (2.8 * (28 - a)) / 12) * talent : elite ? 0.3 * talent : 0;
   const minutesF =
@@ -3595,7 +3624,7 @@ function develop(
   const potF = clamp((g.potential - ovr) / 10, elite ? 0.2 : 0.05, 1);
   // A season of real quality is its own education, whatever the birth certificate says.
   const eliteG = elite
-    ? clamp((rating - 7.45) * 1, 0, 0.42) * (g.age >= 21 && g.age <= 27 ? 1 : 0.5)
+    ? clamp((rating - 7.25) * 1.1, 0, 0.5) * (g.age >= 21 && g.age <= 27 ? 1 : 0.5)
     : 0;
   const G =
     base * minutesF * levelF * potF * perfF * (breakthrough ? 1.35 : plateau ? 0.25 : 1) + eliteG;
@@ -3626,6 +3655,9 @@ function develop(
   const early = overallOf(g.attrs) - 79.4;
   if (g.age <= 20 && early > 0)
     g.attrs = g.attrs.map((v, i) => Math.max(Math.min(v, before[i] ?? v), v - early));
+  // Nobody becomes a different player in a single year, however well it went.
+  const leap = overallOf(g.attrs) - overallOf(before) - 5.5;
+  if (leap > 0) g.attrs = g.attrs.map((v, i) => Math.max(Math.min(v, before[i] ?? v), v - leap));
   const why = pick(rng, share >= 0.6 ? GROW_WHY.high : share >= 0.3 ? GROW_WHY.mid : GROW_WHY.low);
   const changes: AttrChange[] = [];
   defs.forEach(([name], i) => {
@@ -3674,7 +3706,17 @@ function develop(
 }
 
 /** How the season goal stands today: "3 of 7 clean sheets". Never goes backwards. */
-export function goalProgress(g: Game): { now: string; of: string; done: boolean } | null {
+export function goalProgress(
+  g: Game,
+): { now: string; of: string; done: boolean; label: string } | null {
+  const p = goalNow(g);
+  if (!p) return null;
+  const k = g.goal?.kind;
+  const label =
+    k === "rival" ? `${p.now}, ${p.of}` : k === "keep" ? `today: ${p.now}` : `${p.now} of ${p.of}`;
+  return { ...p, label };
+}
+function goalNow(g: Game): { now: string; of: string; done: boolean } | null {
   const goal = g.goal;
   if (!goal || !g.clubId) return null;
   const ci = myClub(g);

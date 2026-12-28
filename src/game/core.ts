@@ -241,7 +241,8 @@ export function fresh(g: Game, key: string, opts: string[], rng: Rng): string {
   // Never the line he heard last time, while there is another to choose.
   const last = (g.seen[`${key}:last`] ?? 0) - 1;
   if (idxs.length > 1) idxs = idxs.filter((i) => i !== last);
-  else if (idxs[0] === last && opts.length > 1) idxs = opts.map((_, i) => i).filter((i) => i !== last);
+  else if (idxs[0] === last && opts.length > 1)
+    idxs = opts.map((_, i) => i).filter((i) => i !== last);
   const i = pick(rng, idxs);
   g.seen[`${key}:${i}`] = count(i) + 1;
   g.seen[`${key}:last`] = i + 1;

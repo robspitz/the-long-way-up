@@ -152,7 +152,7 @@ export function SeasonStrip({ g }: { g: Game }) {
                 gp.done ? "bg-pitch/20 text-pitch" : "bg-background/60 text-foreground",
               )}
             >
-              {gp.now} of {gp.of}
+              {gp.label}
             </span>
           )}
         </div>

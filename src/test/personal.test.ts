@@ -1,3 +1,4 @@
+import { CLUBS } from "@/game/clubs";
 import { describe, expect, it } from "vitest";
 import { clubInfo, isHome, myClub, seeded } from "@/game/core";
 import {
@@ -182,7 +183,7 @@ describe("the partner and the children", () => {
     g.people.family.bond = 70;
     g.flags = {};
     const here = myClub(g).league.country;
-    const awayClub = Object.keys(g.clubMeta).find((id) => {
+    const awayClub = CLUBS.map((c) => c.id).find((id) => {
       const L = clubInfo(g.clubMeta, id).league;
       return L.country !== here && !isHome(g, L.country) && !L.money;
     });

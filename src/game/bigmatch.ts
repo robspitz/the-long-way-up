@@ -793,7 +793,11 @@ BIG_MATCHES.push({
       choices: [
         {
           label: "Demand the ball. Be the one who decides it.",
-          check: { cat: "ovr", diff: -3, bonus: { Leader: 8, Showman: 8, Maverick: 8, Poacher: 6 } },
+          check: {
+            cat: "ovr",
+            diff: -3,
+            bonus: { Leader: 8, Showman: 8, Maverick: 8, Poacher: 6 },
+          },
           win: [
             "Everything {club} do for ten minutes goes through you, and in the eighty-seventh it tells: one more attack, one more goal, and a noise from behind it that you'll be able to hear for years.",
             { fans: 14, form: 10, media: 10, confidence: 8 },

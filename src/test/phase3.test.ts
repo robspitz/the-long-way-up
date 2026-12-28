@@ -156,7 +156,16 @@ describe("administration and points deductions", () => {
     expect(jump.cards.length).toBeGreaterThan(1);
     let s = jump;
     let guard = 0;
-    while (s.phase === "cards" && guard++ < 60) s = s.outcome ? next(s, rng) : choose(s, 0, rng);
+    // A January window may open on the way: he stays put.
+    while (s.phase !== "report" && guard++ < 90)
+      s =
+        s.phase === "window"
+          ? stay(s, rng)
+          : s.phase === "janNews"
+            ? leaveJanuary(s)
+            : s.outcome
+              ? next(s, rng)
+              : choose(s, 0, rng);
     expect(s.phase).toBe("report");
     expect(s.report?.clubId).toBe(jump.clubId);
   });

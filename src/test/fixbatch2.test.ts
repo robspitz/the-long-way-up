@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { CLUB_BY_ID, CLUBS, LEAGUE_BY_ID } from "@/game/clubs";
 import { BADGES } from "@/game/badges";
 import { derbyRival, seeded } from "@/game/core";
-import { acceptOffer, chooseTraining, newGame, trophyLabel } from "@/game/engine";
+import {
+  acceptOffer,
+  choose,
+  chooseTraining,
+  currentCard,
+  newGame,
+  trophyLabel,
+} from "@/game/engine";
 import { resultIn, stateIn, tableView, verdictFor, type VerdictIn } from "@/game/season";
 import type { Game, PlayerSetup } from "@/game/types";
 import { playCareer } from "./sim";
@@ -126,13 +133,21 @@ describe("dates", () => {
     let found = 0;
     for (let seed = 1; seed <= 60 && found < 5; seed++) {
       let checked = false;
-      playCareer(seed, "low", 30, undefined, "open", undefined, (g) => {
-        if (checked || g.seasonNo > 0) return;
-        const m = g.memories.find((x) => x.text.startsWith("the debut"));
-        if (!m) return;
+      playCareer(seed, "low", 17, undefined, "open", undefined, (g) => {
+        if (checked || g.seasonNo > 0 || g.phase !== "cards" || g.outcome) return;
+        const c = currentCard(g);
+        if (c?.id !== "debut") return;
         checked = true;
-        found++;
-        expect(m.year).toBe(2026);
+        // Whichever way he plays it, a debut that is remembered is remembered in the right year.
+        c.choices.forEach((_, i) => {
+          for (let t = 0; t < 4; t++) {
+            const g2 = choose(structuredClone(g), i, seeded(seed * 100 + i * 10 + t));
+            const m = g2.memories.find((x) => x.text.startsWith("the debut"));
+            if (!m) continue;
+            found++;
+            expect(m.year).toBe(2026);
+          }
+        });
       });
     }
     expect(found).toBeGreaterThan(0);

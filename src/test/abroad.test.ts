@@ -34,7 +34,9 @@ describe("abroad destinations", () => {
       for (const club of clubs)
         expect(BADGES[club.id], club.name).toMatch(/^https:\/\/r2\.thesportsdb\.com\//);
     }
-    expect(ABROAD_FILLERS["cro"]).toEqual(["Vukovar", "Dubrava"]);
+    // Croatia has ten clubs, all in the game; the smaller sides fill the division below.
+    expect(ABROAD_FILLERS["cro"]).toBeUndefined();
+    expect(ABROAD_FILLERS["cro2"]).toEqual(expect.arrayContaining(["Vukovar", "Dubrava"]));
     expect(new Set(CLUBS.map((c) => c.id)).size).toBe(CLUBS.length);
   });
 
