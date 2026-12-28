@@ -2,7 +2,7 @@ import { clamp, money, pick, rnd, roundMoney } from "./core";
 import type { Fx, Game, Rng } from "./types";
 
 /**
- * The shop between seasons: what there is to buy, what it costs to keep, what
+ * The shop, open all year (holidays wait for the summer): what there is to buy, what it costs to keep, what
  * it pays back, and what happens when the bills are bigger than the balance.
  * Prices are real-world prices, not weeks of wage: a watch costs what a watch
  * costs, and he buys what he can afford.

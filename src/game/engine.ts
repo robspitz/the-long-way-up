@@ -1295,7 +1295,7 @@ export function negotiate(g0: Game, offerId: string, what: "wage" | "clause", rn
   return g;
 }
 
-/** Buys something from the shop, between seasons. */
+/** Buys something from the shop, at any point in a career. */
 export function buyItem(g0: Game, id: string, rng: Rng): Game {
   const g = clone(g0);
   const q = quote(g, id);
@@ -3154,8 +3154,8 @@ function jumpShip(g: Game, card: Card, rng: Rng): string {
   }
   g.deduction = 0;
   card.at = 0;
-  // This year's decision at home has not been made yet: it follows him to the new club.
-  delete g.flags["home"];
+  // This year's decision at home follows him to the new club, unless he has already made it.
+  if (g.flags["homeDone"] !== g.year) delete g.flags["home"];
   buildSeason(g, rng, { lead: card });
   return `${ci.club.name} took you the same afternoon: ${money(o.wage)} a week, ${o.years} year${o.years > 1 ? "s" : ""}, and nobody in a grey suit in the car park.`;
 }
@@ -3387,6 +3387,8 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   const card = currentCard(g);
   const ch = card?.choices[idx];
   if (!card || !ch || g.outcome) return g;
+  // The till receipt is for the visit it was printed on.
+  g.receipt = null;
   const lastPage = g.pages[g.pages.length - 1]?.id;
   const success = ch.p === null || !ch.lose ? null : rng() < ch.p;
   const out = success === false && ch.lose ? ch.lose : ch.win;
@@ -3395,7 +3397,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     const left = g.fixtures.filter((m) => !m.done).length / g.fixtures.length;
     out.fx.missed = Math.min(out.fx.missed, Math.max(0.02, left));
   }
-  if (card.personal) g.flags["homeDone"] = g.year;
+  if (card.personal || card.stage.startsWith("Home ·")) g.flags["homeDone"] = g.year;
   if (card.personal)
     g.notes["homeTold"] = [
       card.title,
