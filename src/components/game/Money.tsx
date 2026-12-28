@@ -276,6 +276,7 @@ export function MoneyScreen({
   );
   const canIds = new Set(can.map((it) => it.id));
   const rest = SHOP.filter((it) => !canIds.has(it.id));
+  const cheapest = Math.min(...rest.map((it) => it.price));
   const groupName = (it: ShopItem) => SHOP_GROUPS.find((x) => x.id === it.group)?.name ?? "";
   return (
     <div data-testid="money-screen">
@@ -289,23 +290,25 @@ export function MoneyScreen({
       </div>
       <div className="space-y-3">
         <BudgetPanel g={g} />
-        {!open && (
-          <p
-            className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground"
-            data-testid="shop-closed"
-          >
-            The shops open in the summer, between seasons. Until then you can look.
-          </p>
-        )}
+        <p
+          className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground"
+          data-testid="shop-open"
+        >
+          {open
+            ? "The shops are open. So are the travel agents: it is the summer."
+            : "The shops are open all year. Only holidays wait for the summer break."}
+        </p>
         <section data-testid="shop-affordable">
           <h2 className="mb-1.5 mt-4 font-display text-lg font-bold uppercase tracking-wider">
-            {open ? "You can afford" : "Within reach"}
+            You can afford
           </h2>
           {can.length === 0 ? (
             <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-              {open
-                ? "Nothing in the shops today, at these prices. The window displays are free."
-                : "Come back in the summer."}
+              {`Nothing in the shops today, at these prices. ${
+                budgetOf(g).left > 0
+                  ? `You are putting away ${money(budgetOf(g).left)} a week; the cheapest thing on the shelves is ${money(cheapest)}.`
+                  : "The window displays are free."
+              }`}
             </p>
           ) : (
             <div className="space-y-2">

@@ -182,6 +182,8 @@ export interface Card {
   opp?: string;
   /** A once-in-a-blue-moon story. */
   rare?: boolean;
+  /** This season's decision at home: what it is about, and who is in it. */
+  personal?: { theme: string; who: { role: string; name: string }[] };
 }
 
 /** One league game of the season. */
@@ -314,6 +316,8 @@ export interface Report {
   intlGoals?: number;
   intlMark?: CapMark;
   notes: string[];
+  /** The season's personal decision, and what he did about it. */
+  home?: { title: string; chose: string; who: string };
   rival: { name: string; clubId: string; ovr: number; line: string; ahead: boolean } | null;
   ticker: { month: string; w: number; d: number; l: number; note: string | null }[];
   followersFrom: number;

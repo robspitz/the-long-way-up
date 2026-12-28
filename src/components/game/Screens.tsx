@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   Flame,
+  Heart,
   ImageIcon,
   Plane,
   Share2,
@@ -886,10 +887,32 @@ export function CardScreen({
     card.kind === "ceremony";
   // Real life and prize-givings don't come with odds printed on them.
   const plain = card.kind === "life" || card.kind === "ceremony";
+  // The season's one decision at home gets a screen of its own. Saves from before it was marked still get the look.
+  const personal =
+    card.personal ??
+    (card.kind === "life" && card.stage.startsWith("Home ·") ? { theme: "Home", who: [] } : null);
   return (
     <div>
       {out?.big && <Confetti />}
       <SeasonStrip g={g} />
+      {personal && (
+        <div
+          data-testid="personal-banner"
+          className="screen-in mb-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl bg-home px-3.5 py-3 text-background"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-background/15">
+            <Heart className="size-6" fill="currentColor" />
+          </span>
+          <div className="min-w-0">
+            <div className="font-display text-2xl font-extrabold uppercase leading-none tracking-wide">
+              Personal moment
+            </div>
+            <div className="mt-1 text-sm font-semibold leading-snug">
+              Away from football · this season's decision at home
+            </div>
+          </div>
+        </div>
+      )}
       <div className="screen-in mb-3 grid grid-cols-4 gap-2.5 rounded-xl border border-border bg-card/70 p-3">
         <Meter compact label="Form" value={g.form} />
         <Meter compact label="Confid." value={g.meters.confidence} />
@@ -915,7 +938,8 @@ export function CardScreen({
       <Panel
         pitch={!offPitch}
         className={cn(
-          "flip-in crowd overflow-hidden",
+          "flip-in overflow-hidden",
+          personal ? "panel-home" : "crowd",
           (card.kind === "injury" || card.kind === "crisis") && "border-destructive/40",
           (card.kind === "life" || card.kind === "deadline" || card.kind === "ceremony") &&
             "border-primary/50",
@@ -925,7 +949,9 @@ export function CardScreen({
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="label-caps text-primary">{card.stage}</span>
+                <span className={cn("label-caps", personal ? "text-home" : "text-primary")}>
+                  {personal ? `${personal.theme} · ${card.stage.replace(/^Home · /, "")}` : card.stage}
+                </span>
                 {card.curve && <Chip tone="amber">Curveball</Chip>}
                 {card.rare && <Chip tone="amber">Once in a blue moon</Chip>}
                 {card.act && (
@@ -982,6 +1008,26 @@ export function CardScreen({
               </div>
             </div>
           )}
+          {personal && personal.who.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2" data-testid="personal-who" aria-label="Who this is about">
+              {personal.who.map((w) => (
+                <li
+                  key={w.role + w.name}
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-full bg-background/40 py-1 pl-1 pr-3"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-home font-display text-base font-extrabold text-background">
+                    {w.name.replace(/^Your /, "").charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-[0.65rem] font-bold uppercase tracking-wider text-home">
+                      {w.role}
+                    </span>
+                    <span className="block truncate text-sm font-semibold">{w.name}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="mt-3 text-[1.02rem] leading-relaxed">{card.body}</p>
         </div>
       </Panel>
@@ -998,7 +1044,10 @@ export function CardScreen({
                 data-testid="choice"
                 onClick={() => onChoose(i)}
                 style={{ animationDelay: `${120 + i * 70}ms` }}
-                className="panel rise-in w-full p-4 text-left transition duration-200 hover:border-primary/60 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-ring"
+                className={cn(
+                  "panel rise-in w-full p-4 text-left transition duration-200 hover:border-primary/60 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-ring",
+                  personal && "border-home/50 hover:border-home",
+                )}
               >
                 <div className="text-[1.05rem] font-semibold leading-snug">{c.label}</div>
                 {(c.tag || o || anyOdds) && (
@@ -1022,6 +1071,7 @@ export function CardScreen({
         <div className="slide-in mt-3 space-y-3" data-testid="outcome">
           <Panel
             className={cn(
+              personal && "border-home/60",
               !plain && out.success === true && "border-pitch/50",
               !plain && out.success === false && "border-destructive/50",
             )}
@@ -1035,6 +1085,11 @@ export function CardScreen({
               >
                 {out.success ? <Check className="size-5" /> : <X className="size-5" />}
                 {out.success ? "It comes off" : "It does not come off"}
+              </div>
+            )}
+            {personal && (
+              <div className="mb-2 inline-flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wider text-home">
+                <Heart className="size-5" fill="currentColor" /> What it changed at home
               </div>
             )}
             <p className="text-[1.02rem] leading-relaxed">{out.text}</p>
@@ -1124,6 +1179,21 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
         <Panel>
           <SeasonSticker g={g} />
         </Panel>
+        {r.home && (
+          <div data-testid="report-home">
+            <Panel className="border-home/50">
+              <div className="label-caps mb-1 flex items-center gap-1.5 text-home">
+                <Heart className="size-3.5" fill="currentColor" /> Away from football
+              </div>
+              <div className="font-display text-xl font-bold uppercase tracking-wide">
+                {r.home.title}
+              </div>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {r.home.who ? `With ${r.home.who}. ` : ""}You chose: {r.home.chose}
+              </p>
+            </Panel>
+          </div>
+        )}
         {r.goal && (
           <div data-testid="goal-result">
             <Panel className={cn(r.goal.met ? "border-pitch/50" : "border-destructive/30")}>

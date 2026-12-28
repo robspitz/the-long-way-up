@@ -462,6 +462,9 @@ export function budgetOf(g: Game): Budget {
   };
 }
 
+/** Phases after the last game, when there is nothing left to buy for. */
+const OVER: string[] = ["after", "legacy", "epilogue", "story"];
+
 export interface Quote {
   item: ShopItem;
   /** What leaves the account, after any trade-in. */
@@ -491,13 +494,15 @@ export function quote(g: Game, id: string): Quote | null {
   } else if (it.repeat === "summer") {
     const key = it.group === "holiday" ? "shop_holiday" : `shop_${it.id}`;
     if (g.flags[key] === g.year)
-      why = it.group === "holiday" ? "One holiday a summer" : "Done this summer";
+      why = it.group === "holiday" ? "One holiday a summer" : "Done this year";
   } else if (it.repeat === "many") {
     if (owned >= (it.max ?? 99)) why = "That is plenty";
   } else if (owned > 0) why = "Yours";
   const cost = Math.max(0, it.price - tradeIn);
   if (!why && it.minAge && g.age < it.minAge) why = `Not until you're ${it.minAge}`;
-  if (!why && g.phase !== "hub") why = "The shops open in the summer";
+  // The shops are open all year. Only a holiday has to wait for the break, and nothing sells to a retired man's save.
+  if (!why && OVER.includes(g.phase)) why = "The career is over";
+  if (!why && it.group === "holiday" && g.phase !== "hub") why = "Holidays wait for the summer break";
   if (!why && cost > g.savings) why = `${money(cost - g.savings)} short`;
   const after = g.savings - cost;
   const b = budgetOf(g);
@@ -538,7 +543,7 @@ export function spree(g: Game, it: ShopItem, cost: number): string | null {
   g.meters.fans = clamp(g.meters.fans - 3, 0, 100);
   g.meters.trust = clamp(g.meters.trust - 2, 0, 100);
   g.meters.media = clamp(g.meters.media + 3, 0, 100);
-  return `The papers have added up your summer: ${money(before + cost)}, with a photograph of each item. The fans' forum has a thread called 'Priorities'. The manager has read it.`;
+  return `The papers have added up your ${g.phase === "hub" ? "summer" : "spending"}: ${money(before + cost)}, with a photograph of each item. The fans' forum has a thread called 'Priorities'. The manager has read it.`;
 }
 
 /** Fills a line of the shop's own with the names it needs. */

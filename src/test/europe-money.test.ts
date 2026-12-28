@@ -190,7 +190,7 @@ describe("money", () => {
     expect(buyItem(b, "car1", seeded(1)).savings).toBe(13500);
   });
 
-  it("refuses what he cannot afford, and anything at all during the season", () => {
+  it("refuses what he cannot afford, and sells during the season to a player who can", () => {
     const g = summer();
     g.savings = 5000;
     expect(quote(g, "car2")?.ok).toBe(false);
@@ -198,8 +198,10 @@ describe("money", () => {
     expect(buyItem(g, "car2", seeded(1)).savings).toBe(5000);
     g.savings = 9e6;
     g.phase = "cards";
+    expect(quote(g, "car2")?.ok).toBe(true);
+    expect(buyItem(g, "car2", seeded(1)).savings).toBeLessThan(9e6);
+    g.phase = "legacy";
     expect(quote(g, "car2")?.ok).toBe(false);
-    expect(buyItem(g, "car2", seeded(1)).savings).toBe(9e6);
   });
 
   it("trades the old house in when he moves up", () => {

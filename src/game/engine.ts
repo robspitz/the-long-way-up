@@ -173,6 +173,8 @@ import {
   jobFor,
   needsHome,
   partnerJob,
+  castOf,
+  type Conundrum,
   partnerView,
   pickConundrum,
 } from "./home";
@@ -2747,7 +2749,10 @@ function buildSeason(
     slots.push({ def: d, kind: "life", at: Math.round((0.4 + i * 0.04) * total) }),
   );
   // Every season brings one decision that has nothing to do with football.
-  if (g.flags["home"] !== g.year) {
+  // A mid-season move re-deals what is left: a decision he had not reached yet is dealt again.
+  const homeOwed =
+    g.flags["home"] !== g.year || (opts.from !== undefined && g.flags["homeDone"] !== g.year);
+  if (homeOwed) {
     const con = pickConundrum(g, rng);
     if (con) {
       g.flags["home"] = g.year;
@@ -2755,12 +2760,10 @@ function buildSeason(
       // A holy day is dated when it falls, not when the fixture list has a gap.
       const hm = holyMonth(g, con.body);
       const hi = hm ? g.fixtures.findIndex((m) => monthName(g, m.m) === hm) : -1;
-      slots.push({
-        def: con,
-        kind: "life",
-        at: hi >= 0 ? hi : Math.round((quick ? 0.42 : 0.34) * total),
-        label: "Home",
-      });
+      const homeAt = hi >= 0 ? hi : Math.round((quick ? 0.42 : 0.34) * total);
+      const homeFrom =
+        opts.from !== undefined ? clamp(Math.round(opts.from * total) + 1, 0, total - 1) : 0;
+      slots.push({ def: con, kind: "life", at: Math.max(homeAt, homeFrom), label: "Home" });
     }
   }
   const fixOf = (d: CardDef) => MOMENT_FIX[d.id] ?? "any";
@@ -2885,6 +2888,7 @@ function buildSeason(
     }
     card.at = sl.at;
     if (sl.def === rare) card.rare = true;
+    if (sl.label === "Home") card.personal = castOf(g, sl.def as Conundrum);
     cards.push(card);
     if (sl.kind !== "moment") continue;
     if (sl.act && big) {
@@ -3391,6 +3395,13 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     const left = g.fixtures.filter((m) => !m.done).length / g.fixtures.length;
     out.fx.missed = Math.min(out.fx.missed, Math.max(0.02, left));
   }
+  if (card.personal) g.flags["homeDone"] = g.year;
+  if (card.personal)
+    g.notes["homeTold"] = [
+      card.title,
+      ch.label,
+      card.personal.who.map((w) => w.name.replace(/^Your /, "your ")).join(" and "),
+    ].join("\n");
   const deltas = applyFx(g, out.fx, rng);
   if (card.kind === "moment" && !card.act) {
     if (success === true && (out.fx.star || (out.fx.form ?? 0) >= 10))
@@ -4659,7 +4670,10 @@ function simulateSeason(g: Game, rng: Rng) {
       );
     }
   }
+  const told = (g.notes["homeTold"] ?? "").split("\n");
+  delete g.notes["homeTold"];
   g.report = {
+    ...(told[0] ? { home: { title: told[0], chose: told[1] ?? "", who: told[2] ?? "" } } : {}),
     pages: pressIds,
     season,
     clubId: g.clubId,

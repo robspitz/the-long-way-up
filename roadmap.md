@@ -46,3 +46,7 @@ Open from batch 6:
 - [ ] Caps are still counted once a season in the report (and after a tournament), not match by match; needs international fixtures inside the season.
 - [ ] The season label still reads "2030/31" in summer leagues.
 - [ ] Trust and confidence changes are shown per card but not summarised with a reason in the report.
+
+## Rob's playtest, 28 Dec late (done)
+- [x] Shop open all year; only holidays wait for the summer break
+- [x] Personal moment: its own labelled screen, people named, noted in the season report; no longer lost after a mid-season move

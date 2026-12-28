@@ -1,6 +1,6 @@
 import { clubInfo, isHome, myClub } from "./core";
 import { SERVICE_ECHOES } from "./service";
-import type { CardDef, Game, Offer } from "./types";
+import type { Card, CardDef, Game, Offer } from "./types";
 
 /**
  * Home life: the one personal decision every season brings, the partner and children who
@@ -1439,6 +1439,45 @@ export const CONUNDRUMS: Conundrum[] = [
     ],
   },
 ];
+
+const THEME_NAME: Record<string, string> = {
+  family: "Family",
+  partner: "You and yours",
+  kids: "The kids",
+  mates: "Old friends",
+  money: "Money at home",
+  identity: "Who you are",
+  loyalty: "Loyalty",
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Who a personal decision is about, by name, for the top of its screen. */
+export function castOf(g: Game, def: Conundrum): NonNullable<Card["personal"]> {
+  const f = fam(g);
+  const text = [def.body, ...def.choices.flatMap((c) => [c.label, c.win[0], c.lose?.[0] ?? ""])].join(
+    " ",
+  );
+  const who: { role: string; name: string }[] = [];
+  if (f.partner && (text.includes("{partner}") || def.theme === "partner"))
+    who.push({ role: f.married ? "Your other half" : "Your partner", name: f.partner });
+  if (f.kids.length && (text.includes("{eldest}") || def.theme === "kids"))
+    who.push({
+      role: f.kids.length > 1 ? "Your eldest" : "Your child",
+      name: `${f.kids[0] ?? ""}, ${Math.max(0, eldestAge(g))}`,
+    });
+  if (/\{[Pp]arent\}/.test(text) || def.theme === "family")
+    who.push({ role: "Family", name: cap(f.parent) });
+  if (text.includes("{bestMate}") || def.theme === "mates")
+    who.push({ role: "Your best mate", name: homeCtx(g)["bestMate"] ?? "Gaz" });
+  // Somebody at home always has a view.
+  if (!who.length)
+    who.push(
+      f.partner
+        ? { role: f.married ? "Your other half" : "Your partner", name: f.partner }
+        : { role: "Family", name: cap(f.parent) },
+    );
+  return { theme: THEME_NAME[def.theme] ?? "Home", who };
+}
 
 /** This season's personal decision: something always comes up. */
 const HOME_SCENE =
