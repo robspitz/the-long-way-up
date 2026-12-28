@@ -38,7 +38,16 @@ function CssCrest({ clubId, size }: { clubId: string; size: number }) {
 }
 
 /** The club's real badge, falling back to a crest drawn from its colours and initials. */
-export function Crest({ clubId, size = 44 }: { clubId: string; size?: number }) {
+export function Crest({
+  clubId,
+  size = 44,
+  eager = false,
+}: {
+  clubId: string;
+  size?: number;
+  /** For badges on screen at first load: fetch them straight away. */
+  eager?: boolean;
+}) {
   const src = BADGES[clubId];
   const [failed, setFailed] = useState<string | null>(null);
   if (!src || failed === src) return <CssCrest clubId={clubId} size={size} />;
@@ -53,7 +62,7 @@ export function Crest({ clubId, size = 44 }: { clubId: string; size?: number }) 
         data-badge={clubId}
         width={size}
         height={size}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(src)}
@@ -97,7 +106,7 @@ export function AgeBadge({
       role="img"
       aria-label={`Age ${age}${season ? `, ${season} season` : ""}`}
       className={cn(
-        "pop-in shrink-0 rounded-xl border border-primary/50 bg-amber-soft text-center shadow-(--shadow-glow)",
+        "pop-in shrink-0 rounded-xl border border-primary/60 bg-background/90 text-center shadow-(--shadow-glow)",
         small ? "px-2.5 py-1" : "px-3.5 py-1.5",
       )}
     >
@@ -111,7 +120,7 @@ export function AgeBadge({
         {age}
       </div>
       {season ? (
-        <div className="mt-0.5 font-display text-[0.68rem] font-semibold tracking-wider text-muted-foreground">
+        <div className="mt-0.5 font-display text-[0.68rem] font-semibold tracking-wider text-foreground/85">
           {season}
         </div>
       ) : null}
@@ -324,7 +333,7 @@ export function Heading({
         {age !== undefined ? <AgeBadge age={age} season={season} /> : null}
       </div>
       {children ? (
-        <p className="mt-2 text-[0.95rem] leading-relaxed text-muted-foreground">{children}</p>
+        <p className="mt-2 text-[0.95rem] leading-relaxed text-foreground/85">{children}</p>
       ) : null}
     </header>
   );
@@ -358,12 +367,14 @@ export function TableStrip({
   up,
   playoff,
   down,
+  rpo = 0,
 }: {
   place: number;
   size: number;
   up: number;
   playoff: number;
   down: number;
+  rpo?: number | undefined;
 }) {
   return (
     <div data-testid="table-strip" role="img" aria-label={`Finished ${ordinal(place)} of ${size}`}>
@@ -377,9 +388,21 @@ export function TableStrip({
                 ? "bg-pitch/40"
                 : pos > size - down
                   ? "bg-destructive/70"
-                  : "bg-muted-foreground/25";
+                  : pos > size - down - rpo
+                    ? "bg-destructive/35"
+                    : "bg-muted-foreground/25";
+          const zoneName =
+            pos <= up
+              ? "up"
+              : pos <= up + playoff
+                ? "playoff"
+                : pos > size - down
+                  ? "down"
+                  : pos > size - down - rpo
+                    ? "rpo"
+                    : "mid";
           return (
-            <span key={pos} className="relative flex-1">
+            <span key={pos} className="relative flex-1" data-zone={zoneName} data-pos={pos}>
               {pos === place && (
                 <span className="pop-in absolute -top-6 left-1/2 -translate-x-1/2 rounded-md bg-primary px-1.5 font-display text-sm font-extrabold text-primary-foreground tabular-nums">
                   {pos}
@@ -409,6 +432,12 @@ export function TableStrip({
             <span>
               <i className="mr-1 inline-block size-2 rounded-[2px] bg-pitch/40" />
               Play-offs
+            </span>
+          )}
+          {rpo > 0 && (
+            <span>
+              <i className="mr-1 inline-block size-2 rounded-[2px] bg-destructive/35" />
+              Relegation play-off
             </span>
           )}
           {down > 0 && (

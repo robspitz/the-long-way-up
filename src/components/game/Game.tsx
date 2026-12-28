@@ -80,8 +80,7 @@ function Title({
         </p>
       </div>
       <div
-        className="rise-in mt-6 flex flex-wrap justify-center gap-3"
-        style={{ animationDelay: "150ms" }}
+        className="mt-6 flex flex-wrap justify-center gap-3"
         aria-hidden="true"
         data-testid="front-badges"
       >
@@ -94,7 +93,7 @@ function Title({
           "barcelona",
           "maccabi-tel-aviv",
         ].map((id) => (
-          <Crest key={id} clubId={id} size={38} />
+          <Crest key={id} clubId={id} size={40} eager />
         ))}
       </div>
       <div className="rise-in mt-8 space-y-2.5" style={{ animationDelay: "250ms" }}>

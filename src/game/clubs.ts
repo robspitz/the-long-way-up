@@ -675,6 +675,20 @@ export const CLUBS: Club[] = [
     ["Malaga", 4, "#6CACE4", "#FFFFFF", "Sunshine, sea and a cautionary tale about owners."],
   ]),
   ...league("seg", [
+    [
+      "Las Palmas",
+      1,
+      "#FFE400",
+      "#0055A4",
+      "Canary yellow, an island away, and football played at walking pace on purpose.",
+    ],
+    [
+      "Almeria",
+      2,
+      "#E30613",
+      "#FFFFFF",
+      "The south-east corner of Spain. Hot, dry and regularly promoted.",
+    ],
     ["Girona", 1, "#CD2534", "#FFFFFF", "Small, clever and surprisingly well connected."],
     ["Mallorca", 1, "#E20613", "#000000", "Football on a holiday island. There are worse jobs."],
     [

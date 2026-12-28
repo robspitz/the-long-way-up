@@ -6,6 +6,7 @@ import {
   clone,
   clubInfo,
   compact,
+  derbyRival,
   fill,
   getClub,
   getLeague,
@@ -56,6 +57,7 @@ import {
   resolveMoment,
   scoreIn,
   spreadGoals,
+  stateIn,
   tableView,
   VERDICT_LABEL,
   verdictFor,
@@ -314,23 +316,61 @@ const REASONS = {
   ],
   homecoming: [
     "A club from home has rung. Your mother already knows, somehow.",
-    "They want the one who went to England to come back and show everybody what he learnt.",
+    "They want the one who went abroad to come back and show everybody what he learnt.",
     "Home. Hebrew in the dressing room, your aunt in the stand, and nobody asking how to spell your surname.",
   ],
-  up: [
+  upPlay: [
     "Their scout watched you all season and hasn't shut up since.",
-    "They see you as one for the future. The future is mostly bench-shaped.",
+    "A bigger club, and they want you in the team rather than the team photo.",
+    "They have sold their {pos} and would like you to be the answer. No pressure.",
+  ],
+  upSquad: [
     "A bigger club with bigger expectations and a longer queue for your position.",
+    "You'd play some weeks and watch others. They were honest about it, which is something.",
+    "Their scout likes you. Their manager likes you 'as an option'.",
   ],
-  down: [
+  upBenchYoung: [
+    "They see you as one for the future. The future is mostly bench-shaped.",
+    "A big club's waiting room. Lovely chairs. Bring a book.",
+  ],
+  upBench: [
+    "They need cover at {pos}. 'Cover' was the word, and they used it several times.",
+    "A big club and a small role. The training kit is very nice.",
+  ],
+  downStar: [
     "You'd be the best player they've had since the nineties.",
-    "Football every week, and a chairman who knows your name.",
     "Guaranteed starter. The word 'talisman' was used, without irony.",
+    "They would build the side round you. The chairman has drawn a diagram.",
   ],
-  level: [
+  downPlay: [
+    "Football every week, and a chairman who knows your name.",
+    "A step down and a shirt with your number on it every Saturday.",
+  ],
+  downSquad: [
+    "A smaller club that still can't promise you a shirt. You'd have to win one.",
+    "Less glamour and no guarantees either. They were clear about the second part.",
+  ],
+  downBench: [
+    "Even here you would start on the bench. Their manager said so, kindly.",
+    "They need a squad player and thought of you. Take that how you like.",
+  ],
+  levelPlay: [
     "They need a {pos}. You are a {pos}. Negotiations were brief.",
     "Their manager remembers you having a good game against them. You don't, but still.",
     "Similar level, different motorway.",
+  ],
+  levelSquad: [
+    "They need a {pos} for the squad. Not the team: the squad.",
+    "Similar level, different motorway, and a place in the eighteen most weeks.",
+  ],
+  levelBench: [
+    "Similar level, different bench.",
+    "They need numbers at {pos}. You are, they feel, a number.",
+  ],
+  back: [
+    "They'd like you back. Your old peg is still there, with somebody else's coat on it.",
+    "You left, they sulked, time passed. They have rung.",
+    "Back to the club that knows how you take your tea, and has opinions on why you left.",
   ],
   nw: [
     "Twenty minutes from your mum's. She has already worked out the bus.",
@@ -390,6 +430,11 @@ function mkOffer(
       fee = roundMoney(value * rnd(rng, 0.8, 1.3));
       stance =
         g.contractYears <= 1 ? "open" : ROLE_RANK[g.role] >= 2 && rng() < 0.45 ? "blocked" : "open";
+      // Nobody pays more than the clause, and the club cannot refuse it.
+      if (g.releaseClause !== null && fee >= g.releaseClause) {
+        fee = g.releaseClause;
+        stance = "clause";
+      }
     }
   }
   if (reasonKey) key = reasonKey;
@@ -399,14 +444,29 @@ function mkOffer(
   else if (!isHome(g, ci.league.country) && rng() < 0.6) key = "abroad";
   else if (g.clubId) {
     const d = ci.rating - myClub(g).rating;
-    key = d >= 3 ? "up" : d <= -3 ? "down" : "level";
-  } else key = "level";
+    // What the club says has to match the shirt it is offering.
+    const fit = role === "Bench" ? "Bench" : role === "Rotation" ? "Squad" : "Play";
+    if (d >= 3)
+      key = fit === "Bench" ? (g.age <= 22 ? "upBenchYoung" : "upBench") : (`up${fit}` as const);
+    else if (d <= -3) key = role === "Star" ? "downStar" : (`down${fit}` as const);
+    else key = `level${fit}` as const;
+  } else key = "levelPlay";
+  const wasHere = g.history.some((h) => h.clubId === clubId);
+  if (!reasonKey && wasHere && (kind === "transfer" || kind === "free")) key = "back";
   if (!reasonKey && ci.league.country === "ISR" && kind !== "renewal" && kind !== "loan") {
     // Israeli clubs sell themselves as a way home, or as a shop window.
-    if (g.player.nation === "Israel") key = "homecoming";
+    if (g.player.nation === "Israel" && key !== "back") key = "homecoming";
     else if (key === "abroad") key = "israel";
   }
-  if (!reasonKey && isNW(g) && kind !== "renewal" && kind !== "loan" && rng() < 0.4) key = "nw";
+  if (
+    !reasonKey &&
+    isNW(g) &&
+    kind !== "renewal" &&
+    kind !== "loan" &&
+    rng() < 0.4 &&
+    key !== "back"
+  )
+    key = "nw";
   const reason = fill(pick(rng, REASONS[key]), { pos: POS_NAME[g.player.position] }, rng);
   offerSeq += 1;
   return {
@@ -785,6 +845,8 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     );
   } else {
     g.news = [];
+    const before = g.history.filter((h) => h.clubId === o.clubId);
+    const lastHere = before[before.length - 1];
     if (!first) g.prevClubId = g.clubId;
     g.parentClubId = null;
     g.clubId = o.clubId;
@@ -802,11 +864,28 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
       g.meters.fans = clamp(g.meters.fans - 6, 0, 100);
     }
     arriveAt(g, o.clubId, rng, first ? "first" : "move");
-    g.news.unshift(
-      first
-        ? `You have signed for ${getClub(o.clubId).name}. Your mum has bought four copies of the local paper.`
-        : `Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}. You held the shirt up and squinted, as is tradition.`,
-    );
+    if (lastHere) {
+      // Going back is not the same as arriving.
+      const yrs = g.year - Number(lastHere.season.slice(0, 4)) - 1;
+      const ago = yrs <= 1 ? "a year" : `${yrs} years`;
+      g.flags["returned"] = g.year;
+      g.meters.fans = clamp(g.meters.fans + 10, 0, 100);
+      g.news.unshift(
+        `Back at ${getClub(o.clubId).name}, ${ago} after you left${lastHere.loan ? " at the end of the loan" : ""}${o.fee ? `, for ${money(o.fee)}` : ""}. The kit man looked you up and down and said 'you've filled out'.`,
+      );
+      g.memories.push({
+        year: g.year,
+        text: `Went back to ${getClub(o.clubId).name}, ${ago} after leaving.`,
+        kind: "life",
+        clubId: o.clubId,
+        good: true,
+      });
+    } else
+      g.news.unshift(
+        first
+          ? `You have signed for ${getClub(o.clubId).name}. Your mum has bought four copies of the local paper.`
+          : `Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}. You held the shirt up and squinted, as is tradition.`,
+      );
   }
   g.offers = [];
   if (first) {
@@ -832,15 +911,42 @@ export function negotiate(g0: Game, offerId: string, what: "wage" | "clause", rn
   const first = a.name.split(" ")[0] ?? a.name;
   const ask =
     what === "wage" ? `${money(roundMoney(o.wage * 1.3))} a week` : "a release clause, in writing";
+  const asks: Record<string, string[]> = {
+    Shark: [
+      `My client has four other clubs on the phone. Three of them exist. We want ${ask}.`,
+      `I'll save us both an afternoon. ${ask.replace(/^a /, "A ")}, or I start returning other people's calls.`,
+      `You've seen what he did last season. So has everybody else. We want ${ask}.`,
+      `I have a car outside with the engine running. It leaves when I hear something other than ${ask}.`,
+    ],
+    "Old School": [
+      `Let's not insult each other before the soup arrives. The lad wants ${ask}.`,
+      `I did a deal with your father in this very room. He was difficult as well. We'd like ${ask}.`,
+      `I've written a figure on this napkin. It says ${ask}. Have a look and then we'll order.`,
+      `Thirty years I've been doing this, and I've never once asked for too much. ${ask.replace(/^a /, "A ")}.`,
+    ],
+    "Family Friend": [
+      `His mum thinks he's worth a bit more, and frankly so do I. Could you do ${ask}?`,
+      `I'm not really an agent, I just don't want him done over. Is ${ask} mad?`,
+      `I promised his dad I'd ask, so I'm asking: ${ask}. Sorry. Is that all right?`,
+      `We've talked it over at Sunday dinner, and the table feels it should be ${ask}.`,
+    ],
+  };
   o.talk = [
-    `${first}: "${
-      a.style === "Shark"
-        ? `My client has four other clubs on the phone. Three of them exist. We want ${ask}.`
-        : a.style === "Old School"
-          ? `Let's not insult each other before the soup arrives. The lad wants ${ask}.`
-          : `His mum thinks he's worth a bit more, and frankly so do I. Could you do ${ask}?`
-    }"`,
-    `${club}: "${pick(rng, ["We were told he was just happy to be here.", "That is not the number we had written down.", "The chairman has gone very quiet. That is not a good sign, or possibly it is."])}"`,
+    `${first}: "${fresh(g, `ask:${a.style}`, asks[a.style] ?? [`We want ${ask}.`], rng)}"`,
+    `${club}: "${fresh(
+      g,
+      "askReply",
+      [
+        "We were told he was just happy to be here.",
+        "That is not the number we had written down.",
+        "The chairman has gone very quiet. That is not a good sign, or possibly it is.",
+        "Our finance director has left the room. He does that.",
+        "We have a wage structure. It is laminated.",
+        "I'll need to make a phone call, and it won't be a short one.",
+        "You do know where we finished last season?",
+      ],
+      rng,
+    )}"`,
   ];
   const p = clamp(
     0.48 +
@@ -853,7 +959,18 @@ export function negotiate(g0: Game, offerId: string, what: "wage" | "clause", rn
   );
   if (rng() < p) {
     o.talk.push(
-      `${first}: "${pick(rng, ["Then we understand each other. I'll have the fish.", "He'll sign today. I'll need that in writing before pudding.", "Lovely. You won't regret it, and if you do, it's in the contract."])}"`,
+      `${first}: "${fresh(
+        g,
+        "askWon",
+        [
+          "Then we understand each other. I'll have the fish.",
+          "He'll sign today. I'll need that in writing before pudding.",
+          "Lovely. You won't regret it, and if you do, it's in the contract.",
+          "There. That wasn't so hard, and I've only aged a year.",
+          "I'll ring the lad. Try to look pleased when he gets here.",
+        ],
+        rng,
+      )}"`,
     );
     if (what === "wage") {
       o.wage = roundMoney(o.wage * rnd(rng, 1.1, 1.22));
@@ -868,11 +985,15 @@ export function negotiate(g0: Game, offerId: string, what: "wage" | "clause", rn
   const others = g.offers.filter((x) => !x.gone && x.id !== o.id).length;
   const safe = others > 0 || (g.clubId !== "" && g.contractYears > 0);
   if (safe && rng() < walk) {
-    o.talk.push(`${club}: "Then we wish him every success elsewhere. The door is behind you."`);
+    o.talk.push(
+      `${club}: "${fresh(g, "askWalk", ["Then we wish him every success elsewhere. The door is behind you.", "In that case there is no offer. Mind the step on your way out.", "We'll leave it there. And we'll remember this, pleasantly."], rng)}"`,
+    );
     o.gone = true;
     o.note = `${a.name} pushed too hard. ${getClub(o.clubId).name} have withdrawn the offer and, he reports, 'their sense of humour'.`;
   } else {
-    o.talk.push(`${club}: "The offer is the offer. It is a good offer. Take your time."`);
+    o.talk.push(
+      `${club}: "${fresh(g, "askNo", ["The offer is the offer. It is a good offer. Take your time.", "No. But the original offer still stands, and so do we.", "We can't, and we won't pretend we might. It's there if he wants it.", "That's a no, said with affection. The first offer hasn't moved."], rng)}"`,
+    );
     o.note = `${a.name} asked. They said no, politely, and the offer stands as it was.`;
   }
   return g;
@@ -1007,6 +1128,30 @@ const LOCAL_OTHER = {
   bore: ["air conditioning", "cardamom coffee"],
 };
 
+/** One of several ways of saying it: whichever this career has heard least. */
+function fresh(g: Game, key: string, opts: string[], rng: Rng): string {
+  const count = (i: number) => g.seen[`${key}:${i}`] ?? 0;
+  const least = Math.min(...opts.map((_, i) => count(i)));
+  const idxs = opts.map((_, i) => i).filter((i) => count(i) === least);
+  const i = pick(rng, idxs);
+  g.seen[`${key}:${i}`] = count(i) + 1;
+  return opts[i] ?? "";
+}
+
+/** The year something in the season happened: autumn belongs to the year the season began. */
+function yearOf(g: Game, card: Card | null): number {
+  if (!card || g.cardMode !== "season" || !g.fixtures.length) return g.year + 1;
+  const i = clamp(card.fix ?? card.at ?? 0, 0, g.fixtures.length - 1);
+  return (g.fixtures[i]?.m ?? 0) <= 4 ? g.year : g.year + 1;
+}
+
+/** Club honours are dated by season, so nobody has to guess which summer "2031" means. */
+export function trophyLabel(t: { year: number; name: string }): string {
+  return /World Cup|Euros|Copa|Cup of Nations|Asian Cup|Gold Cup|Nations Cup|Ballon/.test(t.name)
+    ? `${t.name} ${t.year}`
+    : `${t.name} ${seasonLabel(t.year - 1)}`;
+}
+
 function ctxFor(g: Game, rng: Rng): Record<string, string> {
   const ci = myClub(g);
   const local = LOCAL[ci.league.country] ?? LOCAL_OTHER;
@@ -1014,10 +1159,11 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     custom: pick(rng, local.custom),
     unbearable: pick(rng, local.bore),
     club: ci.club.name,
-    rival: rivalOf(g, g.clubId).name,
+    rival: (derbyRival(g) ?? rivalOf(g, g.clubId)).name,
     mgr: g.manager,
     mate: pick(rng, SURNAMES),
     old: g.prevClubId ? getClub(g.prevClubId).name : "your old club",
+    from: g.prevClubId ? clubInfo(g.clubMeta, g.prevClubId).league.countryName : "England",
     parent: g.parentClubId ? getClub(g.parentClubId).name : ci.club.name,
     nation: g.player.nation,
     pos: POS_NAME[g.player.position],
@@ -1120,6 +1266,9 @@ const MOMENT_FIX: Record<string, FixKind | "cup" | "none"> = {
   old_club: "old",
   final_day: "last",
   survival_day: "last",
+  new_shirt_b: "first",
+  new_shirt_c: "away",
+  back_again: "first",
   reserves: "none",
 };
 const MOMENT_MIN: Record<string, number> = {
@@ -1130,8 +1279,26 @@ const MOMENT_MIN: Record<string, number> = {
   half_time: 45,
   debut: 0,
   new_shirt: 0,
+  new_shirt_b: 0,
+  new_shirt_c: 0,
+  back_again: 0,
   cup_final_pen: 120,
 };
+
+/** Games the whole season turns on: the ones a Quick season saves its match moment for. */
+const BIG_GAMES = [
+  "derby",
+  "cup_giant",
+  "cup_banana",
+  "cup_final_pen",
+  "sixpointer",
+  "run_in",
+  "final_day",
+  "survival_day",
+];
+/** Stories that are set in the last weeks of the season. */
+const LATE = ["sixpointer", "run_in"];
+const FIRST_GAMES = ["new_shirt", "new_shirt_b", "new_shirt_c"];
 
 function buildCard(
   def: CardDef,
@@ -1374,6 +1541,8 @@ export function chooseTraining(
   g.report = null;
   g.streak = 0;
   g.deduction = 0;
+  g.flags["wage0"] = g.wage;
+  if (g.wage >= 600 && !g.flags["waged"]) g.flags["waged"] = g.year;
   buildSeason(g, rng, opts);
   return g;
 }
@@ -1462,17 +1631,35 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
     }
   };
   // A debut happens once. Later clubs get a first game, and not always a story about it.
-  if (g.clubSeasons === 0 && g.history.length === 0) need("debut");
-  else if (g.clubSeasons === 0 && rng() < 0.6) need("new_shirt");
-  if (isNW(g) && rng() < 0.5) need("derby");
-  if (g.contractYears === 1 && !g.parentClubId) need("contract_year");
+  const debut = g.clubSeasons === 0 && g.history.length === 0;
+  const firstGame = g.clubSeasons === 0 && rng() < 0.6;
+  const nwDerby = isNW(g) && rng() < 0.5;
+  if (debut) need("debut");
+  else if (!quick) {
+    if (g.clubSeasons === 0 && g.flags["returned"] === g.year) need("back_again");
+    else if (firstGame) {
+      // A first game at a new club is told a different way each time.
+      const order = [...FIRST_GAMES].sort((x, y) => (g.seen[x] ?? 0) - (g.seen[y] ?? 0));
+      for (const id2 of order) {
+        if (forced.length) break;
+        need(id2);
+      }
+    }
+    if (nwDerby) need("derby");
+    if (g.contractYears === 1 && !g.parentClubId) need("contract_year");
+  }
+  const allMoments = [...MOMENTS, ...BIG_MOMENTS];
+  // A Quick season has one match moment, so unless it is the debut it is a game that matters.
+  const bigOnes = quick && !debut ? allMoments.filter((d) => BIG_GAMES.includes(d.id)) : [];
+  const drawn = bigOnes.length ? drawDefs(bigOnes, g, g.recentMoments, nM, rng, taken) : [];
   const moms = [
     ...forced,
+    ...drawn,
     ...drawDefs(
-      [...MOMENTS, ...BIG_MOMENTS],
+      allMoments,
       g,
       g.recentMoments,
-      Math.max(0, nM - forced.length),
+      Math.max(0, nM - forced.length - drawn.length),
       rng,
       taken,
     ),
@@ -1501,12 +1688,14 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   );
   const fixOf = (d: CardDef) => MOMENT_FIX[d.id] ?? "any";
   const rank = (d: CardDef) => (fixOf(d) === "first" ? -1 : fixOf(d) === "last" ? 1 : 0);
-  const mPos = quick ? [0.7] : [0.25, 0.62, 0.9];
+  const mPos = quick ? [0.72] : [0.25, 0.62, 0.9];
   [...moms]
     .sort((a, b) => rank(a) - rank(b))
     .forEach((d, i) => {
       const k = fixOf(d);
-      const target = Math.round((mPos[i] ?? 0.9) * total);
+      const target = Math.round(
+        (LATE.includes(d.id) ? Math.max(0.9, mPos[i] ?? 0.9) : (mPos[i] ?? 0.9)) * total,
+      );
       if (k === "cup" || k === "none") {
         const final = d.id === "cup_final_pen";
         slots.push({
@@ -1545,7 +1734,9 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
         ? `Club crisis · ${month}`
         : sl.kind === "event"
           ? sl.def.summer
-            ? "Pre-season"
+            ? sl.def.id === "isr_europe"
+              ? "July · European qualifier"
+              : "Pre-season"
             : month
           : sl.kind === "life"
             ? `Real life · ${month}`
@@ -1571,7 +1762,10 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
       (c) => scoreIn(c.win.text) !== null || (c.lose !== null && scoreIn(c.lose.text) !== null),
     );
     const x = rng();
-    card.score = told || card.minute < 30 || x < 0.5 ? [0, 0] : x < 0.9 ? [1, 1] : [2, 2];
+    // "Half-time, 2-0 down" starts at 0-2, not 0-0.
+    const stated = stateIn(`${card.title}. ${card.body}`);
+    card.score =
+      stated ?? (told || card.minute < 30 || x < 0.5 ? [0, 0] : x < 0.9 ? [1, 1] : [2, 2]);
     if (sl.fix !== undefined) card.fix = sl.fix;
     mi += 1;
     if (mi === injAt) {
@@ -1624,8 +1818,14 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
   for (const k of METERS) {
     const v = fx[k];
     if (v) {
-      g.meters[k] = clamp(g.meters[k] + v, 0, 100);
-      d.push({ label: METER_LABEL[k], amount: sign(v), good: v > 0 });
+      // The last few points are the hardest: nobody is adored, or delighted, all the time.
+      const cur = g.meters[k];
+      const eased =
+        v > 0 && k !== "fitness" && cur > 75
+          ? Math.max(1, Math.round(v * Math.max(0.25, (100 - cur) / 25)))
+          : v;
+      g.meters[k] = clamp(cur + eased, 0, 100);
+      d.push({ label: METER_LABEL[k], amount: sign(eased), good: v > 0 });
     }
   }
   g.maxFans = Math.max(g.maxFans, g.meters.fans);
@@ -1873,7 +2073,13 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     const mt = MEMORY_TEXT[card.id];
     if (big && mt) {
       const text = fill(mt[success ? 0 : 1], ctxFor(g, rng), rng);
-      g.memories.push({ year: g.year + 1, text, kind: "moment", clubId: g.clubId, good: success });
+      g.memories.push({
+        year: yearOf(g, card),
+        text,
+        kind: "moment",
+        clubId: g.clubId,
+        good: success,
+      });
       const moments = g.memories.filter((m) => m.kind === "moment");
       if (moments.length > 10) {
         const drop = moments[0];
@@ -1891,7 +2097,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   }
   if (out.fx.memory) {
     g.memories.push({
-      year: g.year,
+      year: g.cardMode === "season" ? yearOf(g, card) : g.year,
       text: out.fx.memory,
       kind: card.curve ? "curveball" : "life",
       clubId: g.clubId,
@@ -1949,7 +2155,7 @@ const ASSIST_RATE: Record<string, number> = {
 };
 
 const inLeague = (name: string) =>
-  /^(League|La Liga|Ligue|Serie|MLS|Segunda)/.test(name) ? name : `the ${name}`;
+  /^(League|La Liga|Liga|Ligue|Serie|MLS|Segunda|Primera)/.test(name) ? name : `the ${name}`;
 const ordinal = (n: number) => {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
@@ -1980,7 +2186,10 @@ function develop(
   const a = g.age - (g.player.background === "Late Developer" ? 2 : 0);
   // The gifted learn faster as well as further.
   const talent = clamp(0.8 + (g.potential - 66) / 45, 0.8, 1.35);
-  const base = a < 28 ? Math.min(2.8, (2.8 * (28 - a)) / 12) * talent : 0;
+  // Sustained excellence moves the ceiling: a player who keeps doing it is better than the scouts said.
+  const elite = share >= 0.6 && rating >= 7.5 && g.age <= 30;
+  if (elite) g.potential = Math.min(93, g.potential + clamp((rating - 7.3) * 2, 0.3, 1.2));
+  const base = a < 28 ? Math.min(2.8, (2.8 * (28 - a)) / 12) * talent : elite ? 0.3 * talent : 0;
   const minutesF =
     0.2 +
     0.9 * share +
@@ -1991,15 +2200,20 @@ function develop(
   const perfF = rating > 0 ? clamp(1 + (rating - 6.9) * 0.5, 0.6, 1.15) : 0.7;
   // Breakthroughs are earned: a young player who plays most weeks and plays well.
   const breakthrough =
-    g.age <= 24 && rating >= 7.45 && share >= 0.55 && (g.flags["breakthrough"] ?? 0) <= g.year - 4;
+    g.age <= 24 && rating >= 7.45 && share >= 0.6 && (g.flags["breakthrough"] ?? 0) <= g.year - 4;
   if (breakthrough) {
     g.potential += rnd(rng, 1, 2);
     g.flags["breakthrough"] = g.year;
   }
   // And some years nothing happens at all.
   const plateau = !breakthrough && g.age >= 18 && g.age <= 26 && rng() < 0.13;
-  const potF = clamp((g.potential - ovr) / 10, 0.05, 1);
-  const G = base * minutesF * levelF * potF * perfF * (breakthrough ? 1.35 : plateau ? 0.25 : 1);
+  const potF = clamp((g.potential - ovr) / 10, elite ? 0.2 : 0.05, 1);
+  // A season of real quality is its own education, whatever the birth certificate says.
+  const eliteG = elite
+    ? clamp((rating - 7.45) * 1, 0, 0.42) * (g.age >= 21 && g.age <= 27 ? 1 : 0.5)
+    : 0;
+  const G =
+    base * minutesF * levelF * potF * perfF * (breakthrough ? 1.35 : plateau ? 0.25 : 1) + eliteG;
   const fit = g.meters.fitness;
   const D = (a >= 29 ? Math.min(3.4, 0.4 * (a - 28)) : 0) * (fit < 40 ? 1.5 : fit > 75 ? 0.75 : 1);
   const over = ovr >= g.potential ? 0.4 : 1;
@@ -2055,7 +2269,8 @@ function develop(
           : "You barely played, and nobody improves much from the bench",
     );
     if (levelF < 1) bits.push("this league no longer stretches you");
-    if (potF < 0.35) bits.push("you are close to as good as you are going to get");
+    if (potF < 0.35 && !elite) bits.push("you are close to as good as you are going to get");
+    if (elite) bits.push("a season that good raises what people think you can become");
     if (rating > 0 && perfF < 0.88) bits.push("a poor run of form held you back");
     else if (rating >= 7.3) bits.push("playing well made it stick");
   }
@@ -2081,7 +2296,9 @@ function simulateSeason(g: Game, rng: Rng) {
   if (!g.fixtures.length) makeFixtures(g, rng);
   const seenTo = g.fixtures.filter((m) => m.done).length;
   playTo(g, g.fixtures.length, rng);
-  const wageFrom = g.wage;
+  const wageNow = g.wage;
+  // The report compares with the wage he started the season on.
+  const wageFrom = g.flags["wage0"] || g.wage;
   const savingsFrom = g.savings;
   const followersFrom = g.followers;
 
@@ -2138,33 +2355,45 @@ function simulateSeason(g: Game, rng: Rng) {
   const medal = apps >= 5;
   let finish = `${ordinal(place)} in ${inLeague(L.name)}`;
   let leagueMove: "up" | "down" | null = null;
-  const autoUp = L.id === "nl" ? 1 : 2;
-  const downN = L.id === "l2" ? 2 : 3;
+  const clubName = ci.club.name;
   if (place === 1) {
     finish = `Champions of ${inLeague(L.name)}`;
     if (medal) trophies.push(`${L.name} title`);
   }
   if (L.up) {
-    if (place <= autoUp) leagueMove = "up";
-    else if (place <= autoUp + 4 && rng() < 0.25) {
+    if (place <= L.autoUp) {
       leagueMove = "up";
-      finishNotes.push(
-        "Promoted through the play-offs, at Wembley or its local equivalent, by the skin of everyone's teeth.",
-      );
-    }
-    if (leagueMove === "up" && place <= autoUp)
       finishNotes.push(
         `Promoted to ${inLeague(getLeague(L.up).name)}. The open-top bus has been booked, and it's raining.`,
       );
+    } else if (place <= L.autoUp + L.po) {
+      // Higher seeds get no favours: that is the point of play-offs, and the cruelty.
+      if (rng() < (L.po === 1 ? 0.4 : 1 / L.po)) {
+        leagueMove = "up";
+        finishNotes.push(
+          `${ordinal(place)}, and promoted through the play-offs to ${inLeague(getLeague(L.up).name)}, by the skin of everyone's teeth.`,
+        );
+      } else
+        finishNotes.push(
+          `${ordinal(place)} meant the play-offs, and the play-offs meant ${pick(rng, ["a semi-final defeat on penalties", "a final lost to a goal in the 89th minute", "two legs, one bad night and a long drive home"])}. ${clubName} go again next year.`,
+        );
+    }
   }
-  if (L.down && place > n - downN) {
-    leagueMove = "down";
+  const inDrop = L.downN > 0 && place > n - L.downN;
+  const inRpo = !inDrop && L.rpo > 0 && place > n - L.downN - L.rpo;
+  if (inDrop || (inRpo && rng() < 0.35)) {
+    if (L.down) {
+      leagueMove = "down";
+      finishNotes.push(
+        `Relegated to ${inLeague(getLeague(L.down).name)}${inRpo ? ", through a relegation play-off lost over two grim legs" : ""}. The chairman's statement uses the word 'rebuild' four times.`,
+      );
+    } else
+      finishNotes.push(
+        `${ordinal(place)} is a relegation place. Then a club above failed its licence, the divisions were shuffled over the summer and ${clubName} were reprieved. Nobody is boasting about it.`,
+      );
+  } else if (inRpo) {
     finishNotes.push(
-      `Relegated to ${inLeague(getLeague(L.down).name)}. The chairman's statement uses the word 'rebuild' four times.`,
-    );
-  } else if (!L.down && place === n) {
-    finishNotes.push(
-      "Bottom of the table, and spared only by a relegation play-off nobody enjoyed.",
+      `${ordinal(place)} meant a relegation play-off, which ${clubName} survived. Nobody enjoyed it, including the winners.`,
     );
   }
   const lowCup = L.cup === "EFL Trophy" || L.cup === "FA Trophy";
@@ -2284,7 +2513,12 @@ function simulateSeason(g: Game, rng: Rng) {
   g.peakOvr = Math.max(g.peakOvr, ovr1);
 
   // Meters drift
-  g.meters.fitness = clamp(g.meters.fitness - (3 + Math.max(0, g.age - 28) + share * 3), 0, 100);
+  // A season costs fitness, and more with age, but one sensible summer can win it back.
+  g.meters.fitness = clamp(
+    g.meters.fitness - (3 + Math.max(0, g.age - 30) * 0.6 + share * 3),
+    0,
+    100,
+  );
   if (rating > 0) g.meters.trust = clamp(g.meters.trust + (rating - 6.8) * 12, 0, 100);
   if (rating > 0)
     g.meters.fans = clamp(
@@ -2306,27 +2540,56 @@ function simulateSeason(g: Game, rng: Rng) {
     100,
   );
   g.maxFans = Math.max(g.maxFans, g.meters.fans);
+  // Confidence follows the football: a good year lifts it, a year on the bench drains it.
+  const confTarget =
+    rating > 0
+      ? clamp(50 + (rating - 6.8) * 42 + (share < 0.3 ? -8 : 0) + trophies.length * 4, 12, 94)
+      : 34;
   g.meters.confidence = clamp(
-    g.meters.confidence +
-      (55 - g.meters.confidence) * 0.25 +
-      (rating > 0 ? (rating - 6.8) * 8 : -4),
+    g.meters.confidence + (confTarget - g.meters.confidence) * 0.5,
     0,
     100,
   );
   const around = seasonPeople(g, { rating, share, place, n, leagueMove, trophies }, rng);
   if (trophies.length)
     addPost(g, `${handleOf(g)}: a photo of a medal on a hotel pillow, captioned '${trophies[0]}.'`);
+  // Adoration fades a little every summer; it has to be earned again.
+  for (const k of ["fans", "media", "morale", "trust"] as const) {
+    const v = g.meters[k];
+    if (v > 84) g.meters[k] = Math.round(84 + (v - 84) * 0.55);
+  }
   const c = L.country;
   if (!isHome(g, c)) g.settled[c] = clamp((g.settled[c] ?? 30) + 10, 0, 100);
 
   // Role and wage
-  let wageNote: string | null = null;
+  let wageNote: string | null =
+    wageNow < wageFrom
+      ? "Your wage is down on last summer: that was agreed during the season, and is no verdict on the football."
+      : wageNow > wageFrom
+        ? "Your wage went up during the season, as agreed at the time."
+        : null;
+  let roleNote: string | null = null;
   const after = myClub(g);
   let roleTo = g.role;
   if (!g.parentClubId) {
     roleTo = roleFor(
       ovr1 - after.rating + (g.meters.trust - 50) / 10 + (rating > 0 ? (rating - 6.8) * 3 : -2),
     );
+    if (ROLE_RANK[roleTo] < ROLE_RANK[roleFrom]) {
+      // A man who has just had a good season does not lose his place for it.
+      const earned =
+        share >= 0.5 && (rating >= 7 || (pos !== "GK" && goals + assists >= 10 && rating >= 6.8));
+      if (earned) roleTo = roleFrom;
+      else
+        roleNote =
+          leagueMove === "up"
+            ? `Role: ${roleTo}. The club has signed players for the higher division, and two of them play where you do.`
+            : rating > 0 && rating < 6.7
+              ? `Role: ${roleTo}. ${aRating(rating).replace(/^an? /, "A ")} average is why; ${g.manager} was polite about it.`
+              : g.age >= 31
+                ? `Role: ${roleTo}. Nothing personal: ${g.manager} wants younger legs for the long run of games.`
+                : `Role: ${roleTo}. ${g.manager} trusts somebody else a little more at the moment, and has said so.`;
+    }
     if (leagueMove === "up") {
       g.wage = roundMoney(g.wage * 1.4);
       wageNote = "Promotion clause triggered. Your agent has sent a thumbs-up emoji.";
@@ -2343,7 +2606,8 @@ function simulateSeason(g: Game, rng: Rng) {
     }
     g.role = roleTo;
   }
-  g.savings += Math.round(wageFrom * 52 * 0.45);
+  if (roleNote) wageNote = wageNote ? `${wageNote} ${roleNote}` : roleNote;
+  g.savings += Math.round(wageNow * 52 * 0.45);
 
   // International
   const nat = nationOf(g);
@@ -2477,6 +2741,7 @@ function simulateSeason(g: Game, rng: Rng) {
       rng,
     ),
     apps,
+    games,
     goals,
     assists,
     cs,
@@ -2546,48 +2811,50 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
         `A watching brief at ${club}: ${s.apps} appearances, a lot of bibs, and a thorough education in how cold a dugout gets.`,
       ]),
     );
-  } else if (v === "outstanding") {
-    parts.push(
-      pick(rng, [
+  } else {
+    const first75 = s.share >= 0.75;
+    const lines: Record<string, string[]> = {
+      outstanding: [
         `An outstanding year. ${first} was, by common consent and one fanzine poll, ${club}'s best player: ${avg} over ${s.apps} games.`,
         `${s.apps} games, ${avg}, and a growing suspicion around ${club} that they won't be able to keep him.`,
-      ]),
-    );
-  } else if (v === "breakthrough") {
-    parts.push(
-      pick(rng, [
-        `The year it clicked. ${first} went from a name on the teamsheet to the first name on it: ${s.apps} games for ${club}, ${avg}, and a manager who has stopped pretending he has other options.`,
+        `${first} was the best player at ${club} by a distance this year: ${s.apps} games, ${avg}, and a player-of-the-year trophy shaped, for some reason, like a boot.`,
+        `The sort of season a player gets one or two of. ${s.apps} appearances for ${club}, ${avg}, and opposition managers mentioning him by name beforehand.`,
+        `${club} supporters ran out of new ways to say it by March. ${s.apps} games, ${avg}, and a standing ovation for being substituted.`,
+      ],
+      breakthrough: [
+        first75
+          ? `The year it clicked. ${first} went from a name on the teamsheet to the first name on it: ${s.apps} games for ${club}, ${avg}, and a manager who has stopped pretending he has other options.`
+          : `The year it clicked. ${first} went from hoping for a game to expecting one: ${s.apps} appearances for ${club}, ${avg}, and a manager who has started asking his opinion.`,
         `A breakthrough season. ${s.apps} appearances, ${avg}, and the sort of year after which people at ${club} start sentences with 'I always said'.`,
-      ]),
-    );
-  } else if (v === "strong") {
-    parts.push(
-      pick(rng, [
+        `This was the season ${first} stopped being a prospect. ${s.apps} games for ${club}, ${avg}, and his name spelt right in the programme at last.`,
+      ],
+      strong: [
         `A very good season by any honest measure: ${s.apps} games for ${club} and ${avg}. The fanzine put him on the cover, slightly out of focus.`,
         `${first} was one of ${club}'s best this year. ${s.apps} appearances, ${avg}, and a noticeably better table at the players' awards.`,
-      ]),
-    );
-  } else if (v === "solid") {
-    parts.push(
-      pick(rng, [
+        `A season to be pleased with, and ${first} is trying not to look it. ${s.apps} games for ${club}, ${avg}.`,
+        `${s.apps} appearances, ${avg}, and a run of form in the spring that had ${club}'s supporters learning a new song.`,
+        `Good, and good often: ${s.apps} games for ${club}, ${avg}, and three man-of-the-match bottles of something fizzy he doesn't drink.`,
+      ],
+      solid: [
         `A solid season: ${s.apps} appearances for ${club} and ${avg}. Nobody wrote a song about it, but nobody wrote a letter either.`,
         `${first} was quietly good for ${club}, which is the hardest kind of good to get paid for. ${s.apps} appearances, ${avg}.`,
-      ]),
-    );
-  } else if (v === "mixed") {
-    parts.push(
-      pick(rng, [
+        `Dependable. ${s.apps} games for ${club}, ${avg}, and a manager who never had to think about him, which is a compliment.`,
+        `${s.apps} appearances and ${avg}: a season that did exactly what it said on the teamsheet.`,
+      ],
+      mixed: [
         `A mixed bag. ${s.apps} games for ${club}, some of them good, a few of them best discussed in the past tense.`,
         `${first} had what managers call 'a learning season' and supporters call something shorter. ${s.apps} appearances, ${avg}.`,
-      ]),
-    );
-  } else {
-    parts.push(
-      pick(rng, [
+        `Good in August, anonymous by February, decent again once it no longer mattered. ${s.apps} games for ${club}, ${avg}.`,
+        `${s.apps} appearances for ${club} and ${avg}: some days he looked the part, other days he looked for it.`,
+      ],
+      difficult: [
         `A difficult year. ${s.apps} appearances for ${club} and ${avg} that the local paper described, generously, as 'honest'.`,
         `Not one for the scrapbook. ${first} played ${s.apps} times and looked, for long stretches, like a man trying to remember where he'd parked.`,
-      ]),
-    );
+        `It never got going. ${s.apps} games for ${club}, ${avg}, and a lot of long walks back to the halfway line.`,
+        `${s.apps} appearances, ${avg}, and a phone-in caller who would like a word. A year to learn from and not to frame.`,
+      ],
+    };
+    parts.push(fresh(g, `story:${v}`, lines[v] ?? lines["solid"] ?? [""], rng));
   }
   const pos = g.player.position;
   if (s.apps > 0) {
@@ -2686,12 +2953,28 @@ function summerOrTournament(g: Game, rng: Rng) {
           `${nat.name} have qualified for the ${name}${nat.str <= 2 ? ", through the play-offs, on a night that will be replayed at weddings" : ""}. You are in the squad.`,
         ];
       g.form = 55;
+      // The first tournament starts with the opening game; after that, each one is its own story.
+      const been = g.flags["tournaments"] ?? 0;
+      g.flags["tournaments"] = been + 1;
       const opener = TOURNAMENT_MOMENTS[0];
-      const second = pick(rng, TOURNAMENT_MOMENTS.slice(1));
-      const defs = opener ? [opener, second] : [second];
-      g.cards = defs.map((d, i) =>
-        buildCard(d, g, "tournament", `${name} · ${i + 1} of ${defs.length}`, rng, nat.lvl - 2),
+      const others = drawDefs(
+        TOURNAMENT_MOMENTS.slice(1),
+        g,
+        [],
+        been === 0 && opener ? 1 : 2,
+        rng,
+        new Set<string>(),
       );
+      const defs = been === 0 && opener ? [opener, ...others] : others;
+      g.cards = defs.map((d, i) => {
+        const stage = `${name} · ${i + 1} of ${defs.length}`;
+        let card = buildCard(d, g, "tournament", stage, rng, nat.lvl - 2);
+        for (let tries = 0; tries < 5 && g.seen[textKey(card)]; tries++)
+          card = buildCard(d, g, "tournament", stage, rng, nat.lvl - 2);
+        g.seen[textKey(card)] = 1;
+        g.seen[d.id] = (g.seen[d.id] ?? 0) + 1;
+        return card;
+      });
       g.cardIndex = 0;
       g.cardMode = "tournament";
       g.outcome = null;
@@ -2728,16 +3011,34 @@ function finishTournament(g: Game, rng: Rng) {
             : score >= 3.8
               ? "Last 16"
               : "Group stage";
-  const texts: Record<string, string> = {
-    Winners: `${nat.name} have won the ${t.name}. You have a medal, a hangover and a place in a photograph that will hang in pubs for fifty years. There is talk of a stamp.`,
-    "Runners-up": `${nat.name} lost the final. You collected your medal, took it straight off, and will spend the rest of your life being told how proud everyone was. They were, too.`,
-    "Semi-finals": `Out in the semi-finals. The country went through all five stages of grief in about ninety minutes and then, grudgingly, bought the commemorative mug.`,
-    "Quarter-finals": `Out in the quarter-finals, which for ${nat.name} is somewhere between a triumph and a tradition.`,
-    "Last 16": `Out in the first knockout round. The flight home was quiet. Somebody's headphones were leaking and nobody had the energy to complain.`,
-    "Group stage": `Home after the group stage. Three games, one hotel, and a very thorough knowledge of its breakfast buffet.`,
+  const texts: Record<string, string[]> = {
+    Winners: [
+      `${nat.name} have won the ${t.name}. You have a medal, a hangover and a place in a photograph that will hang in pubs for fifty years. There is talk of a stamp.`,
+      `Champions. ${nat.name} have won the ${t.name}, and you were on the pitch at the end, crying on a man you have never liked. The bus home took six hours to go two miles.`,
+    ],
+    "Runners-up": [
+      `${nat.name} lost the final. You collected your medal, took it straight off, and will spend the rest of your life being told how proud everyone was. They were, too.`,
+      `Beaten in the final of the ${t.name}. You stood and watched the other lot lift it, because you were told that's what you do. The silver one is in a drawer.`,
+    ],
+    "Semi-finals": [
+      `Out in the semi-finals. The country went through all five stages of grief in about ninety minutes and then, grudgingly, bought the commemorative mug.`,
+      `${nat.name} went out in the semi-final, one game short. The plane home was met by more people than anyone expected, which made it slightly worse.`,
+    ],
+    "Quarter-finals": [
+      `Out in the quarter-finals, which for ${nat.name} is somewhere between a triumph and a tradition.`,
+      `The quarter-final was as far as it went. ${nat.name} were the better side for an hour, which will be mentioned for years by people who were not there.`,
+    ],
+    "Last 16": [
+      `Out in the first knockout round. The flight home was quiet. Somebody's headphones were leaking and nobody had the energy to complain.`,
+      `${nat.name} got out of the group and no further. A decent tournament, a bad evening, and a suitcase full of kit you will never wear again.`,
+    ],
+    "Group stage": [
+      `Home after the group stage. Three games, one hotel, and a very thorough knowledge of its breakfast buffet.`,
+      `Three games and out. ${nat.name} came home before most people had finished putting the flags up.`,
+    ],
   };
   t.stage = stage;
-  t.text = texts[stage] ?? "";
+  t.text = fresh(g, `tour:${stage}`, texts[stage] ?? [""], rng);
   const capsWon =
     stage === "Group stage"
       ? 3
@@ -2883,7 +3184,13 @@ export function careerSummary(g: Game): Summary {
   };
 }
 
-const LOW = ["National League", "League Two", "National League North", "Northern Premier League"];
+const LOW = [
+  "National League",
+  "League Two",
+  "National League North",
+  "National League South",
+  "Northern Premier League",
+];
 const MAJOR =
   /^(Premier League|La Liga|Bundesliga|Serie A|Ligue 1) title$|^Champions League$|^World Cup$|^Euros$|^Copa America$|^Africa Cup of Nations$/;
 const famous = (g: Game) => g.memories.filter((m) => m.kind === "moment" && m.good).length;
@@ -3080,7 +3387,13 @@ export function seeEpilogue(g0: Game, rng: Rng): Game {
     const s = careerSummary(g);
     const firstClub = g.history[0]?.clubId ?? g.clubId;
     const count = (id: string) => g.history.filter((r) => r.clubId === id).length;
-    const mainClub = [...s.clubs].sort((a, b) => count(b) - count(a))[0] ?? firstClub;
+    const appsAt = (id: string) =>
+      g.history.filter((r) => r.clubId === id).reduce((a, r) => a + r.apps, 0);
+    const lastAt = (id: string) => g.history.map((r) => r.clubId).lastIndexOf(id);
+    const mainClub =
+      [...s.clubs].sort(
+        (a, b) => count(b) - count(a) || appsAt(b) - appsAt(a) || lastAt(b) - lastAt(a),
+      )[0] ?? firstClub;
     const song = g.memories.find((m) => m.good && m.kind === "moment" && m.clubId === firstClub);
     g.epilogue = buildEpilogue(
       g,
@@ -3133,7 +3446,7 @@ export function shareText(g: Game, extra: string[] = []): string {
     `Peak overall ${s.peak} | ${s.apps} apps | ${s.goals} goals | ${s.assists} assists`,
     `${s.clubs.length} club${s.clubs.length === 1 ? "" : "s"}: ${s.clubs.map((id) => getClub(id).name).join(", ")}`,
     s.trophies.length
-      ? `Trophies (${s.trophies.length}): ${s.trophies.map((t) => `${t.name} ${t.year}`).join(", ")}`
+      ? `Trophies (${s.trophies.length}): ${s.trophies.map(trophyLabel).join(", ")}`
       : `Trophies: none, but thanks for asking`,
     s.caps ? `${s.caps} caps for ${g.player.nation}` : ``,
     isNW(g) ? `Mode: Never Leave The North West` : ``,
@@ -3200,6 +3513,8 @@ function migrate(g: Game): Game {
   def("deadline", null);
   def("ballon", null);
   def("epilogue", null);
+  // Anyone already earning a proper wage has had his first pay packet.
+  if (g.wage >= 600 && g.seasonNo > 0 && !g.flags["waged"]) g.flags["waged"] = g.year - 1;
   if (g.report) {
     const r = g.report as unknown as Record<string, unknown>;
     if (r["notes"] === undefined) r["notes"] = [];

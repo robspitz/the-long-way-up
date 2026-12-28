@@ -50,9 +50,13 @@ export function clubTheme(c1: string, c2: string): Record<string, string> {
     "--card": ok(0.205, Math.min(0.05, c * 0.3)),
     "--secondary": ok(0.26, Math.min(0.055, c * 0.34)),
     "--muted": ok(0.245, Math.min(0.05, c * 0.3)),
-    "--muted-foreground": ok(0.78, Math.min(0.035, c * 0.2)),
+    "--muted-foreground": ok(0.84, Math.min(0.03, c * 0.18)),
     "--accent": ok(0.32, Math.min(0.08, c * 0.5)),
-    "--club": ok(0.72, Math.min(0.17, c)),
+    // Borders keep close to the club's real shade, lifted just enough to show on a dark page.
+    "--club": ok(Math.min(0.74, Math.max(0.56, main.l + 0.08)), Math.min(0.17, c)),
+    // The glow behind the heading is a deep shade, so pale colours (yellow, sky blue, mint) never
+    // wash out the text on top of it.
+    "--club-glow": ok(Math.min(0.5, Math.max(0.36, main.l)), Math.min(0.14, c)),
     "--club-2": c2,
     "--gradient-pitch": `linear-gradient(135deg, ${ok(0.33, Math.min(0.11, c * 0.65))}, ${ok(0.18, Math.min(0.045, c * 0.28))})`,
   };

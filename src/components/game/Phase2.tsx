@@ -162,12 +162,8 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
   const total = r.matches.length;
   const quick = g.pace === "quick";
   const [shown, setShown] = useState(Math.min(r.seenTo, total));
-  const [still, setStill] = useState(false);
-  const doneRef = useRef(onDone);
-  doneRef.current = onDone;
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setStill(true);
       setShown(total);
       return;
     }
@@ -178,17 +174,12 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
           return Math.min(total, n + 1);
         });
       },
-      quick ? 60 : 150,
+      quick ? 110 : 150,
     );
     return () => window.clearInterval(id);
   }, [total, quick]);
   const done = shown >= total;
-  // Quick pace: no extra tap. The report follows once the last result is in.
-  useEffect(() => {
-    if (!done || !quick || still) return;
-    const id = window.setTimeout(() => doneRef.current(), 1100);
-    return () => window.clearTimeout(id);
-  }, [done, quick, still]);
+  // Both paces wait for a tap: the results are there to be read, not flashed past.
   const rows = r.matches.slice(0, shown);
   const last = rows[rows.length - 1];
   const sum = rows.reduce(
@@ -237,7 +228,7 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
         </div>
         <div className="relative mt-1.5 flex justify-between text-xs text-foreground/75">
           <span>
-            {shown} of {total} league games
+            {getClub(r.clubId).name}: {shown} of {total} league games
           </span>
           {g.player.position !== "GK" && <span>Your league goals: {sum.goals}</span>}
         </div>
@@ -275,6 +266,12 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
           );
         })}
       </ol>
+      {done && (
+        <p className="mt-3 text-sm text-foreground/85" data-testid="ticker-apps">
+          Those are the club's {total} league games. You played in {r.apps} game
+          {r.apps === 1 ? "" : "s"} this season, cups included.
+        </p>
+      )}
       {done && r.table && (
         <Panel className="mt-3">
           <div className="label-caps mb-7">Final table · {r.finish}</div>

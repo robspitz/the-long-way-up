@@ -8,6 +8,8 @@ Phase 3 is complete: kid epilogue (with stand, street, academy and forgotten alt
 
 Israeli Premier League is in: 14 real clubs with real badges, top clubs at good-Championship level, Israeli clubs bidding (hardest for Israeli nationals, who count Israel as home), Israel adaptation and homecoming events, European qualifiers for the top three and cup winners. Front screen row is Stockport County, Manchester United, Altrincham, Rangers, Real Madrid, Barcelona, Maccabi Tel Aviv; never Celtic or Liverpool. 45 tests pass.
 
+Fix batch 2 (22 playtest fixes) is complete: real 2026/27 divisions and promotion places for every league, 32 clubs added with badges, consistent reports and dates, release clause respected, role-matched offer wording, collapsible offers, Quick-pace tap-to-continue and big-game moment, readable pale themes, softer plateau (about 12% of bot careers reach 85+, about 1% reach 90), stats no longer pinned, more variants, epilogue fixes. 61 tests pass; verified with a full Quick career on a phone-sized screen.
+
 Ideas for later (not started)
 - More events and match moments, so Full-pace careers past 20 seasons repeat even less.
 - Real opponents with badges for National League North and Northern Premier League (they currently use named sides without badges).

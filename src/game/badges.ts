@@ -3,6 +3,8 @@
  * A club without an entry, or whose image fails to load, shows its coloured initial crest instead.
  */
 export const BADGES: Record<string, string> = {
+  "las-palmas": "https://r2.thesportsdb.com/images/media/team/badge/mmhyb11616443601.png",
+  almeria: "https://r2.thesportsdb.com/images/media/team/badge/yswsww1473503818.png",
   "1-fc-koln": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png",
   aberdeen: "https://r2.thesportsdb.com/images/media/team/badge/f9s6vg1781155578.png",
   "ac-milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png",

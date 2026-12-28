@@ -779,7 +779,8 @@ export const EVENTS: CardDef[] = [
   {
     id: "first_wage",
     title: "First Proper Wage",
-    when: (g) => g.age <= 21 && g.wage >= 600,
+    // Once, in the first season the money is real: not three years after it started arriving.
+    when: (g) => g.age <= 21 && g.wage >= 600 && (g.flags["waged"] ?? g.year) >= g.year,
     body: "Your first proper pay packet lands. It is more than your dad earns. [He has seen the payslip and gone for a walk.|Your mum has hidden the payslip from him.|He's asked what you plan to do with it, twice.]",
     choices: [
       {
@@ -1858,7 +1859,7 @@ export const ISRAEL_EVENTS: CardDef[] = [
     id: "isr_home",
     title: "Arrivals",
     when: (g) => homeInIsrael(g) && g.player.nation === "Israel" && g.clubSeasons <= 1,
-    body: "You left as a boy with a kit bag and came back as {club}'s signing from England. [Your whole family is at the airport, with a banner, which is spelt wrong.|The man at passport control says 'about time' and stamps you in.|Your old youth coach is at the first training session, standing where he always stood.] Everyone would like to know what took you so long, and whether England was really that cold.",
+    body: "You left as a boy with a kit bag and came back as {club}'s signing from {from}. [Your whole family is at the airport, with a banner, which is spelt wrong.|The man at passport control says 'about time' and stamps you in.|Your old youth coach is at the first training session, standing where he always stood.] Everyone would like to know what took you so long, and whether England was really that cold.",
     choices: [
       {
         label: "Tell them the truth: it was that cold.",
@@ -1896,6 +1897,7 @@ export const ISRAEL_EVENTS: CardDef[] = [
     id: "isr_europe",
     title: "Second Qualifying Round",
     when: inEurope,
+    summer: true,
     body: "It is July. The rest of football is on a beach and {club} are playing a European qualifier [away, two flights and a coach from anywhere|at home, in front of a full house that has waited all year for this|in a neutral stadium with nine hundred people in it]. The other lot are [champions of somewhere small and proud|a team of part-timers with a very large centre-half|a famous old name on its way down]. Lose and Europe is over before August.",
     choices: [
       {

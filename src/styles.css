@@ -111,6 +111,7 @@
   /* The current club's colour. Game.tsx overrides these, and the surfaces above, per club. */
   --club: var(--pitch);
   --club-2: var(--primary);
+  --club-glow: oklch(0.5 0.14 150);
   --gradient-pitch: linear-gradient(135deg, oklch(0.27 0.07 155), oklch(0.17 0.03 160));
   --gradient-meter: linear-gradient(90deg, var(--pitch-deep), var(--pitch));
   --gradient-amber: linear-gradient(135deg, oklch(0.86 0.15 85), oklch(0.74 0.17 62));
@@ -147,7 +148,7 @@
     background-image:
       radial-gradient(
         120% 55% at 50% -10%,
-        color-mix(in oklab, var(--club) 30%, transparent),
+        color-mix(in oklab, var(--club-glow) 34%, transparent),
         transparent 70%
       ),
       repeating-linear-gradient(

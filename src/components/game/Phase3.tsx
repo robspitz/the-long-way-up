@@ -78,7 +78,7 @@ export function EpilogueScreen({
   };
   return (
     <div data-testid="epilogue" data-kind={ep.kind}>
-      <section className="reveal-in crowd overflow-hidden rounded-2xl border border-primary/50 bg-(image:--gradient-pitch) p-5 shadow-(--shadow-glow)">
+      <section className="screen-in crowd overflow-hidden rounded-2xl border border-primary/50 bg-(image:--gradient-pitch) p-5 shadow-(--shadow-glow)">
         <div className="relative">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <Logo className="size-16" />
@@ -95,12 +95,25 @@ export function EpilogueScreen({
               {g.player.name} · {getClub(ep.clubId).name}
             </div>
           </div>
+          <p className="mt-1 text-sm text-foreground/80" data-testid="epilogue-club">
+            {(() => {
+              const n = g.history.filter((h) => h.clubId === ep.clubId).length;
+              const last = g.history[g.history.length - 1]?.clubId;
+              const where =
+                ep.kind === "kid"
+                  ? `${getClub(ep.clubId).name} was your first club`
+                  : `${getClub(ep.clubId).name} is where you played longest: ${n} season${n === 1 ? "" : "s"}`;
+              return last && last !== ep.clubId
+                ? `${where}. You finished at ${getClub(last).name}.`
+                : `${where}.`;
+            })()}
+          </p>
           <div className="mt-4 space-y-3.5">
             {ep.paras.map((p, i) => (
               <p
                 key={i}
                 className="rise-in text-[1.04rem] leading-relaxed"
-                style={{ animationDelay: `${500 + i * 450}ms` }}
+                style={{ animationDelay: `${i === 0 ? 0 : 120 + i * 140}ms` }}
               >
                 {p}
               </p>

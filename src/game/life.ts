@@ -775,7 +775,8 @@ export const LIFE_EVENTS: CardDef[] = [
   {
     id: "parent_stands",
     title: "Row F, Seat 12",
-    when: (g) => g.age <= 27,
+    // Only where the family can actually get to the ground.
+    when: (g) => g.age <= 27 && myClub(g).league.country === (g.base || "ENG"),
     body: "{Parent} has not missed a home game since you were nine, and has views on all of them. This weekend is a big one, and the club has offered you two seats in the directors' box, with a meal.",
     choices: [
       {
@@ -797,7 +798,7 @@ export const LIFE_EVENTS: CardDef[] = [
   {
     id: "parent_stream",
     title: "The Usual Seat",
-    when: (g) => g.age >= 31,
+    when: (g) => g.age >= 31 && myClub(g).league.country === (g.base || "ENG"),
     body: "{Parent} can't manage the stairs to Row F any more and watches on a tablet you bought, held at arm's length, with the commentary off. They ring at full time, every week, and begin with 'well'.",
     choices: [
       {
@@ -1049,6 +1050,10 @@ export const MEMORY_TEXT: Record<string, [string, string]> = {
   run_in: ["the run-in", "the collapse in the run-in"],
   final_day: ["the final-day winner", "the final day"],
   debut: ["the debut", "the debut nobody mentions"],
+  back_again: [
+    "the second debut for {club}",
+    "the second debut for {club}, which went worse than the first",
+  ],
   old_club: ["the goal against {old}", "the day {old} had the last laugh"],
   telly: ["the night it was live on the telly", "the night it was live on the telly, sadly"],
   cup_final_pen: ["the cup final penalty", "the cup final penalty miss"],

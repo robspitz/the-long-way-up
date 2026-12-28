@@ -1,7 +1,7 @@
 import { BADGES } from "@/game/badges";
 import { challengeResult, seedCode } from "@/game/challenges";
 import { getClub, initials, isNW } from "@/game/core";
-import { careerSummary, curveballsSurvived, famousMoments } from "@/game/engine";
+import { careerSummary, curveballsSurvived, famousMoments, trophyLabel } from "@/game/engine";
 import type { Game } from "@/game/types";
 import { clubShades } from "./theme";
 import { logoSvg } from "./logo";
@@ -142,7 +142,12 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
       30,
       MUTED,
     );
-    para(`Mode: ${isNW(g) ? "Never Leave The North West" : "The Long Way Up"}`, 28, AMBER, 600);
+    para(
+      isNW(g) ? "Mode: Never Leave The North West" : "Mode: Open career, any club anywhere",
+      28,
+      AMBER,
+      600,
+    );
     const ch = challengeResult(g);
     if (ch)
       para(`Challenge: ${ch.name} - ${ch.done ? "COMPLETED" : "not completed"}`, 28, AMBER, 600);
@@ -203,10 +208,8 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
     label(`Trophies (${s.trophies.length})`);
     para(
       s.trophies.length
-        ? s.trophies
-            .slice(0, 14)
-            .map((t) => `${t.name} ${t.year}`)
-            .join(" · ") + (s.trophies.length > 14 ? " · and more" : "")
+        ? s.trophies.slice(0, 14).map(trophyLabel).join(" · ") +
+            (s.trophies.length > 14 ? " · and more" : "")
         : "None. The mantelpiece has a nice clock on it instead.",
       28,
       TEXT,

@@ -579,7 +579,9 @@ const BIG_TITLES = [
 ];
 
 export function epilogueKind(g: Game, e: EpilogueIn): Epilogue["kind"] {
-  if (g.people.family.kids.length > 0) return "kid";
+  const f = g.people.family;
+  // A family, not only a child already born: the epilogue is years away.
+  if (f.kids.length > 0 || f.partner !== null || f.married !== null) return "kid";
   const small =
     e.seasons < 6 ||
     (e.peak < 70 && e.trophies === 0 && e.famous === 0 && g.maxFans < 75 && g.legacyPts < 3);
@@ -603,7 +605,13 @@ export function buildEpilogue(g: Game, e: EpilogueIn, rng: Rng): Epilogue {
   const num = SHIRT[g.player.position];
   const gk = g.player.position === "GK";
   const years =
-    kind === "kid" ? rint(rng, 9, 14) : kind === "forgotten" ? rint(rng, 12, 20) : rint(rng, 8, 15);
+    kind === "kid"
+      ? f.kids.length
+        ? rint(rng, 9, 14)
+        : rint(rng, 18, 21)
+      : kind === "forgotten"
+        ? rint(rng, 12, 20)
+        : rint(rng, 8, 15);
   const year = g.year + years;
   const age = g.age + years;
   const first = getClub(e.firstClub).name;
@@ -613,7 +621,7 @@ export function buildEpilogue(g: Game, e: EpilogueIn, rng: Rng): Epilogue {
   let clubId = e.firstClub;
 
   if (kind === "kid") {
-    const kid = f.kids[0] ?? "Alfie";
+    const kid = f.kids[0] ?? pick(rng, ["Alfie", "Mia", "Leo", "Ruby", "Noah", "Isla"]);
     const girl = DAUGHTERS.includes(kid);
     const he = girl ? "she" : "he";
     const He = girl ? "She" : "He";

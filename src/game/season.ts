@@ -128,8 +128,6 @@ const FILLERS: Record<string, string[]> = {
   ],
   lal: ["Espanyol", "Elche"],
   seg: [
-    "Almeria",
-    "Las Palmas",
     "Leganes",
     "Valladolid",
     "Castellon",
@@ -622,7 +620,8 @@ const RANK: Record<Role, number> = { Bench: 0, Rotation: 1, Starter: 2, Star: 3 
 export function verdictFor(v: VerdictIn): VerdictKey {
   if (v.apps === 0) return "unused";
   const roleUp = RANK[v.roleTo] > RANK[v.roleFrom];
-  if (v.share < 0.3 && v.rating < 7.4 && !roleUp) return "fringe";
+  // A handful of games from the bench is a handful of games, however well they went.
+  if (v.share < 0.3) return "fringe";
   const attacker = v.pos === "ST" || v.pos === "W" || v.pos === "AM";
   let score =
     v.rating +
@@ -643,7 +642,10 @@ export function verdictFor(v: VerdictIn): VerdictKey {
           : score >= 6.4
             ? "mixed"
             : "difficult";
-  if ((key === "outstanding" || key === "strong") && !v.hadBreak && v.age <= 24)
+  // The big words are for players who played: most weeks for the biggest, half of them for the rest.
+  if (key === "outstanding" && v.share < 0.6) return v.share >= 0.45 ? "strong" : "solid";
+  if (key === "strong" && v.share < 0.45) return "solid";
+  if ((key === "outstanding" || key === "strong") && !v.hadBreak && v.age <= 24 && v.share >= 0.6)
     if (roleUp || v.dOvr >= 3) return "breakthrough";
   return key;
 }

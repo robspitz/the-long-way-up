@@ -1,4 +1,4 @@
-import { myClub } from "./core";
+import { derbyRival, myClub } from "./core";
 import type { CardDef, Position } from "./types";
 
 const OUTFIELD: Position[] = ["CB", "FB", "DM", "CM", "AM", "W", "ST"];
@@ -9,6 +9,8 @@ export const MOMENTS: CardDef[] = [
   {
     id: "derby",
     title: "Derby Day",
+    // Only against the actual old enemy: a long trip to the other end of the country is not a derby.
+    when: (g) => derbyRival(g) !== null,
     body: "{rival} at home. The city has been unbearable all week. [Your barber refused to finish the cut until you promised a win.|A man at the petrol station shouted something anatomical.|Your neighbour has put a scarf on his dog.]",
     choices: [
       {
@@ -350,7 +352,7 @@ export const MOMENTS: CardDef[] = [
   {
     id: "new_shirt",
     title: "[New Shirt, Same Nerves|First Game In New Colours|Meet The New Lot]",
-    when: (g) => g.clubSeasons === 0 && g.history.length > 0,
+    when: (g) => g.clubSeasons === 0 && g.history.length > 0 && g.flags["returned"] !== g.year,
     body: "Your first game for {club}. [The home end is working out what to think of you.|Somebody has already made up a song, and it doesn't scan.|Your new team-mates still call you by your old club's name.] You've done this before, at {old}. It doesn't feel like it.",
     choices: [
       {
@@ -383,6 +385,131 @@ export const MOMENTS: CardDef[] = [
         win: [
           "He needs you to run, and to stop asking questions. You do both. {mgr} nods at something on his clipboard.",
           { trust: 12, form: 6 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "new_shirt_b",
+    title: "[The Number They Gave You|Somebody Else's Peg|Squad Photo, Back Row]",
+    when: (g) => g.clubSeasons === 0 && g.history.length > 0 && g.flags["returned"] !== g.year,
+    body: "First home game at {club}. [The shirt number belonged to a man they still talk about.|The kit man has spelt your name his own way.|The programme has printed last season's photo of you, in {old}'s colours.] {mgr} has put you straight in. The crowd would like to know why.",
+    choices: [
+      {
+        label: "Win the first tackle. Everything else follows.",
+        check: { cat: "phys", diff: 2, bonus: { "Brick Wall": 10, Engine: 8, Leader: 4 } },
+        win: [
+          "Ninety seconds in, you win a ball you had no right to. The stand makes the noise that means 'he'll do'. It is the best review you will get all year.",
+          { fans: 10, trust: 8, form: 6 },
+        ],
+        lose: [
+          "Ninety seconds in, you arrive slightly after the ball and slightly before the referee's whistle. A yellow card and a murmur.",
+          { fans: -4, trust: -4, form: -4 },
+        ],
+      },
+      {
+        label: "Ask for the ball, every time, until they trust you with it.",
+        check: { cat: "tech", bonus: { Playmaker: 10, Technician: 8, Showman: 4 } },
+        win: [
+          "By the hour they are giving it to you without looking. You {star}, and a man in the front row decides he was in favour of the signing all along.",
+          { fans: 12, form: 10, star: 1, media: 4 },
+        ],
+        lose: [
+          "You ask for it and lose it, twice, in the same spot. The third time nobody passes. That is a kind of feedback.",
+          { fans: -5, form: -6 },
+        ],
+      },
+      {
+        label: "Keep your head down and learn everybody's name.",
+        only: ["Quiet", "Professional"],
+        win: [
+          "A seven out of ten and four new first names. {mate} gives you a lift home and tells you which of the others to ignore.",
+          { trust: 8, morale: 6, form: 4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "new_shirt_c",
+    title: "[Away First|New Club, Old Ground|First Trip On The New Coach]",
+    when: (g) => g.clubSeasons === 0 && g.history.length > 0 && g.flags["returned"] !== g.year,
+    body: "Your first game for {club} is away from home, which nobody mentioned when you signed. [You don't know where to sit on the coach.|The card school has let you in, and is taking your money.|You are rooming with {mate}, who snores in a regional accent.] Nine hundred travelling supporters are waiting to see what was bought.",
+    choices: [
+      {
+        label: "Go and applaud the away end before kick-off.",
+        check: { cat: "ment", diff: 4, bonus: { Showman: 10, Leader: 6 } },
+        win: [
+          "They sing your name back at you, to a tune that needs work. You play like someone who has been here for years. A point, and a hand on the shoulder from {mgr}.",
+          { fans: 12, form: 7, morale: 5 },
+        ],
+        lose: [
+          "You applaud. They are still finding their seats. Then you give the ball away for the goal, and now they know exactly who you are.",
+          { fans: -6, form: -6 },
+        ],
+      },
+      {
+        label: "Do the running nobody else fancies.",
+        check: { cat: "phys", diff: 3, bonus: { Engine: 12, Professional: 6 } },
+        win: [
+          "You cover every yard of a pitch you have never seen before. The away end notices; away ends always do. A win, and a pat from the driver.",
+          { fans: 9, trust: 9, form: 7, rating: 0.06 },
+        ],
+        lose: [
+          "You run a great deal, mostly in the wrong direction, behind a winger who knows the slope. Beaten, and stiff on the coach home.",
+          { form: -6, trust: -3, fitness: -2 },
+        ],
+      },
+      {
+        label: "Try something. They paid for something.",
+        only: ["Maverick", "Showman", "Technician"],
+        check: { cat: "tech", diff: -2 },
+        win: [
+          "From nowhere, you {star}. Nine hundred people who had never said your name out loud say it rather a lot.",
+          { fans: 15, form: 10, star: 1, media: 5 },
+        ],
+        lose: [
+          "It does not come off, in front of the only people who travelled. {mgr} mentions 'the basics' in his interview, without naming anybody.",
+          { fans: -5, trust: -5, form: -5 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "back_again",
+    title: "[Second Debut|Same Peg, Different Man|Back Through The Same Door]",
+    when: (g) => g.clubSeasons === 0 && g.flags["returned"] === g.year,
+    body: "Your first game back at {club}. [The tea lady says you've got thin.|The man on the gate lets you in without a pass and says 'thought you'd be back'.|Your old seat in the dressing room has a new name on it; the owner has moved along without being asked.] Half the ground remembers you leaving. The other half remembers why.",
+    choices: [
+      {
+        label: "Play as if you never went.",
+        check: { cat: "ovr", diff: 2, bonus: { Professional: 8, Quiet: 6 } },
+        win: [
+          "Ten minutes in, it is as though no time has passed, except that you are better at it. The song comes back in the second half, word for word.",
+          { fans: 14, form: 8, trust: 6, morale: 6 },
+        ],
+        lose: [
+          "You go looking for the player they remember. He isn't there; he was younger. A quiet afternoon and a kind round of applause, which is worse.",
+          { fans: -4, form: -6, confidence: -4 },
+        ],
+      },
+      {
+        label: "Give them a reason to forgive you.",
+        check: { cat: "tech", diff: -1, bonus: { Showman: 10, Poacher: 8, Playmaker: 6 } },
+        win: [
+          "You {star}, in front of the end that sang the unkind song the day you left. All is forgiven by full time. Most of it, anyway.",
+          { fans: 18, form: 10, media: 6, star: 1 },
+        ],
+        lose: [
+          "You try too hard, which they can smell. Someone shouts that you should have stayed away. It's your uncle.",
+          { fans: -6, form: -6 },
+        ],
+      },
+      {
+        label: "Find the supporters' bar afterwards and buy a round.",
+        only: ["Leader", "Maverick", "Showman"],
+        win: [
+          "It costs a fortune and settles everything. By ten o'clock a man who called you a traitor on the internet is showing you photographs of his dog.",
+          { fans: 12, morale: 8, moneyW: -1 },
         ],
       },
     ],
@@ -1093,6 +1220,100 @@ export const TOURNAMENT_MOMENTS: CardDef[] = [
         lose: [
           "You try to win the tournament in the first twenty minutes. The tournament has other plans.",
           { media: -8, morale: -6 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "t_group",
+    title: "[Win Or Go Home|The Last Group Game|Permutations]",
+    body: "Last group game at the {tournament}. {nation} need a win; a draw sends you home [on goal difference|on goals scored|by a coin toss nobody understands]. The coach has drawn something on a flipchart that looks like a weather map.",
+    choices: [
+      {
+        label: "Ignore the sums. Play the game in front of you.",
+        check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8 } },
+        win: [
+          "You play it like any other game and it turns into one. {nation} win and go through. A man with a calculator in the press box looks faintly disappointed.",
+          { won: 1, media: 8, morale: 8, fans: 5 },
+        ],
+        lose: [
+          "You ignore the sums. So does everybody else, including the part about needing to score. Nil-nil, and a quiet coach to the airport.",
+          { morale: -8, media: -4 },
+        ],
+      },
+      {
+        label: "Take it on yourself. Somebody has to.",
+        check: { cat: "ovr", diff: -2, bonus: { Leader: 10, Showman: 8, Poacher: 6 } },
+        win: [
+          "With twelve minutes left you {star}. At home, they will be showing it for years, usually in slow motion, often to people who have asked them not to.",
+          { won: 1, media: 15, fans: 10, star: 1, grow: "ment" },
+        ],
+        lose: [
+          "You take it on yourself and it gets heavy. A shot from forty yards with three better options. {nation} go home, and you are the photograph.",
+          { morale: -10, media: -6, fans: -4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "t_bench",
+    title: "[Dropped|A Word From The Coach|Bib Duty]",
+    body: "The coach of {nation} has taken you aside at breakfast. You are on the bench for the biggest game of the {tournament}. He says it is 'tactical'. [He does not meet your eye.|He has brought a diagram.|He says it three times.]",
+    choices: [
+      {
+        label: "Take it well. Be ready.",
+        check: { cat: "ment", diff: 4, bonus: { Professional: 12, Quiet: 6, Leader: 4 } },
+        win: [
+          "You warm up for forty minutes without sulking and come on at sixty-eight. In twenty-two minutes you change the game. He picks you for the next one and says nothing; neither do you.",
+          { won: 1, media: 8, morale: 8, grow: "ment" },
+        ],
+        lose: [
+          "You take it well, visibly, for the cameras. Then you come on and play like a man composing a speech. {nation} scrape through without much help from you.",
+          { morale: -6, media: -3 },
+        ],
+      },
+      {
+        label: "Tell him, politely, that he's wrong.",
+        only: ["Maverick", "Showman", "Leader"],
+        check: { cat: "ment", diff: -2 },
+        win: [
+          "He listens, to everyone's surprise including his own, and starts you. You are the best player on the pitch for an hour and too tired to gloat.",
+          { won: 1, media: 10, fans: 6, morale: 6 },
+        ],
+        lose: [
+          "It is in the papers by lunchtime. You watch the whole match in a bib, next to the third-choice goalkeeper, who has opinions on everything.",
+          { media: -8, morale: -8 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "t_extra",
+    title: "[Extra Time|Thirty More Minutes|Cramp]",
+    body: "Knockout game at the {tournament}, level after ninety minutes. [Your calves have filed for separation.|Half the team is lying down having their legs shaken.|The physio is handing out bananas like a man at a marathon.] Thirty minutes more, then the thing nobody wants to mention.",
+    choices: [
+      {
+        label: "Keep going. Somebody's legs will go first; not yours.",
+        check: { cat: "phys", diff: 3, bonus: { Engine: 12, Professional: 6 } },
+        win: [
+          "In the 113th minute you are still running, and the man marking you isn't. One cross, one header, and {nation} are through. You are carried off, technically, as a casualty.",
+          { won: 1, media: 10, fans: 8, assists: 1, fitness: -3 },
+        ],
+        lose: [
+          "It is your legs that go first. You watch the winner from a seated position on the halfway line, holding your own hamstring.",
+          { morale: -8, fitness: -5 },
+        ],
+      },
+      {
+        label: "Slow it down. Keep the ball. Wait for the mistake.",
+        check: { cat: "tech", diff: 2, bonus: { Playmaker: 10, Technician: 10, Quiet: 4 } },
+        win: [
+          "You keep it for what feels like a week. They chase, they tire, and in the last minute they leave a gap you could drive a team bus through. {nation} go through.",
+          { won: 1, media: 8, morale: 8, grow: "tech" },
+        ],
+        lose: [
+          "You slow it down so thoroughly that it stops. It goes to penalties, and {nation} lose the way they usually do.",
+          { morale: -8, media: -3 },
         ],
       },
     ],

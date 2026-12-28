@@ -51,3 +51,6 @@ use the editor.
 - The official logo is authored once in `src/components/game/logo.ts`; inline SVG, local icons and the legacy canvas use that geometry. Why: the nephew-selected crest stays consistent without external logo requests.
 - Club crises, deadline day, the Ballon d'Or ceremony and the epilogue are written in `src/game/phase3.ts`; the engine runs them as cards (`cardMode` deadline or ceremony, card kind crisis) and applies them through `Fx`. Why: one card screen plays everything, and the bot in `src/test/sim.ts` can play them.
 - One-off set pieces (deadline day, the "Robbed" row) are capped per career with a flag, and repeat visits get their own text. Why: nothing is told word for word twice in a career.
+- Each league's promotion, play-off and relegation places are fields on the league in `src/game/clubs.ts` (`autoUp`, `po`, `downN`, `rpo`); the season result and the table graphic both read them. Why: the rules and the picture cannot drift apart.
+- A club that drops out of a modelled division moves to a lower league entry (fixture lists filled from `FILLERS` in `src/game/season.ts`) rather than being deleted. Why: old saves reference club ids.
+- Lines that can recur in a career (negotiation, report, tournament) are picked with `fresh` in `src/game/engine.ts`, which prefers the least-used variant. Why: nothing reads the same twice.

@@ -54,6 +54,8 @@ describe("the epilogue", () => {
   it("falls back on the legacy when there were no children", () => {
     const g = retired(11);
     g.people.family.kids = [];
+    g.people.family.partner = null;
+    g.people.family.married = null;
     const base: EpilogueIn = {
       title: "Journeyman",
       firstClub: g.history[0]?.clubId ?? g.clubId,
@@ -297,6 +299,7 @@ describe("the Ballon d'Or", () => {
 
     const second: Game = {
       ...report,
+      trophies: [],
       flags: {},
       ballon: { year: report.year + 1, place: 2, winner: "A Rival", winnerClub: "X", shown: false },
     };

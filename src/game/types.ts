@@ -238,6 +238,8 @@ export interface Report {
   leagueName: string;
   story: string;
   apps: number;
+  /** Games the club played in all competitions. Missing on older saves. */
+  games?: number;
   goals: number;
   assists: number;
   cs: number | null;

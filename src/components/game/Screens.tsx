@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   Check,
+  ChevronDown,
   Copy,
   Download,
   Flame,
@@ -33,7 +34,7 @@ import {
   wageBand,
   wageText,
 } from "@/game/core";
-import { MODES, PACES } from "@/game/data";
+import { PACES } from "@/game/data";
 import { challengeResult, seedCode } from "@/game/challenges";
 import {
   careerSummary,
@@ -44,6 +45,7 @@ import {
   lifeMoments,
   shareText,
   trainingOptions,
+  trophyLabel,
 } from "@/game/engine";
 import { oppName } from "@/game/season";
 import type { AttrChange, Game, Offer, Pace } from "@/game/types";
@@ -78,12 +80,16 @@ function OfferCard({
   i,
   onAccept,
   onHaggle,
+  open,
+  onToggle,
 }: {
   g: Game;
   o: Offer;
   i: number;
   onAccept: (o: Offer, request: boolean) => void;
   onHaggle: (o: Offer, what: "wage" | "clause") => void;
+  open: boolean;
+  onToggle: () => void;
 }) {
   const ci = clubInfo(g.clubMeta, o.clubId);
   const abroad = !isHome(g, ci.league.country);
@@ -92,19 +98,37 @@ function OfferCard({
   const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
   const talk = o.talk ?? [];
   return (
-    <Panel i={i} className={cn(o.gone && "opacity-60")}>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
-        <Crest clubId={o.clubId} size={50} />
-        <div className="min-w-0">
-          <h2 className="text-2xl font-bold text-balance">{ci.club.name}</h2>
-          <div className="text-sm text-muted-foreground">
+    <Panel i={i} className={cn(o.gone && "opacity-60", open && "border-primary/50")}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        data-testid="offer-head"
+        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left"
+      >
+        <Crest clubId={o.clubId} size={open ? 50 : 42} />
+        <span className="min-w-0">
+          <span className="block font-display text-2xl font-bold uppercase leading-none text-balance">
+            {ci.club.name}
+          </span>
+          <span className="mt-0.5 block text-sm text-muted-foreground">
             {ci.league.name} ·{" "}
             {["Title contenders", "Top-half side", "Mid-table", "Strugglers"][ci.tier - 1]}
-          </div>
-        </div>
-      </div>
-      <p className="mt-2.5 text-sm italic text-muted-foreground">{ci.club.note}</p>
-      <div className="mt-3 flex flex-wrap gap-1.5">
+          </span>
+        </span>
+        <ChevronDown
+          className={cn("size-5 text-muted-foreground transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {!open && (
+        <p className="mt-2 text-sm font-medium tabular-nums" data-testid="offer-summary">
+          {o.role} · {money(o.wage)}/wk · {o.years} yr{o.years > 1 ? "s" : ""}
+          {o.fee ? ` · fee ${money(o.fee)}` : ""}
+          {o.gone ? " · withdrawn" : ""}
+        </p>
+      )}
+      {open && <p className="mt-2.5 text-sm italic text-muted-foreground">{ci.club.note}</p>}
+      <div className={cn("flex flex-wrap gap-1.5", open ? "mt-3" : "mt-2")}>
         {!first && <Chip tone="amber">{KIND_LABEL[o.kind]}</Chip>}
         <Chip tone={o.role === "Star" || o.role === "Starter" ? "pitch" : "muted"}>
           Role: {o.role}
@@ -119,102 +143,115 @@ function OfferCard({
         {o.stance === "clause" && <Chip tone="pitch">Release clause met</Chip>}
         {o.stance === "blocked" && <Chip tone="bad">Club won't sell</Chip>}
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Stat label="Wage / wk" value={money(o.wage)} />
-        <Stat
-          label={o.kind === "loan" ? "Loan" : "Contract"}
-          value={`${o.years} yr${o.years > 1 ? "s" : ""}`}
-          sub={o.kind === "loan" ? undefined : `to age ${g.age + o.years}`}
-        />
-        <Stat
-          label={o.fee ? "Fee" : "Squad level"}
-          value={o.fee ? money(o.fee) : Math.round(ci.rating)}
-        />
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        First-team wages here run from {money(band[0])} to {money(band[1])} a week.
-        {o.wage < band[0]
-          ? g.age <= 20
-            ? " Under-21s are on youth terms, a fraction of that; it rises with age."
-            : " This is below their usual floor: you would be making up the numbers."
-          : ""}
-        {o.clause ? ` Release clause: ${money(o.clause)}.` : ""}
-      </p>
-      <p className="mt-2.5 border-l-2 border-primary pl-3 text-[0.95rem] leading-relaxed">
-        {o.reason}
-      </p>
-      {talk.length > 0 && (
-        <div className="mt-2.5 space-y-1.5" data-testid="haggle-talk">
-          <div className="label-caps">Across the table</div>
-          {talk.map((line, k) => (
-            <p
-              key={k}
-              style={{ animationDelay: `${k * 650}ms` }}
-              className={cn(
-                "slide-in rounded-xl px-3 py-2 text-sm",
-                line.startsWith(agent) ? "mr-6 bg-selected" : "ml-6 bg-muted",
-              )}
-            >
-              {line}
-            </p>
-          ))}
-        </div>
-      )}
-      {o.note && (
-        <p
-          style={{ animationDelay: `${talk.length * 650}ms` }}
-          className={cn(
-            "slide-in mt-2.5 rounded-xl px-3 py-2 text-sm font-medium",
-            o.gone ? "bg-destructive/15 text-destructive" : "bg-selected text-primary",
-          )}
-          data-testid="haggle-note"
+      {!open && !o.gone && (
+        <button
+          type="button"
+          onClick={onToggle}
+          className="mt-2.5 min-h-10 w-full rounded-xl border border-input bg-secondary/60 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
         >
-          {o.note}
-        </p>
+          Look at this offer
+        </button>
       )}
-      {!o.gone && !o.haggled && o.kind !== "loan" && (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => onHaggle(o, "wage")}
-            className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
-          >
-            Send {agent} in for more money
-          </button>
-          <button
-            type="button"
-            onClick={() => onHaggle(o, "clause")}
-            className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
-          >
-            Send {agent} in for a release clause
-          </button>
-          <p className="col-span-2 text-xs text-muted-foreground">
-            {g.people.agent.name} ({g.people.agent.style}) negotiates for you, and gets one go at
-            each offer.
+      {open && (
+        <div data-testid="offer-details">
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <Stat label="Wage / wk" value={money(o.wage)} />
+            <Stat
+              label={o.kind === "loan" ? "Loan" : "Contract"}
+              value={`${o.years} yr${o.years > 1 ? "s" : ""}`}
+              sub={o.kind === "loan" ? undefined : `to age ${g.age + o.years}`}
+            />
+            <Stat
+              label={o.fee ? "Fee" : "Squad level"}
+              value={o.fee ? money(o.fee) : Math.round(ci.rating)}
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            First-team wages here run from {money(band[0])} to {money(band[1])} a week.
+            {o.wage < band[0]
+              ? g.age <= 20
+                ? " Under-21s are on youth terms, a fraction of that; it rises with age."
+                : " This is below their usual floor: you would be making up the numbers."
+              : ""}
+            {o.clause ? ` Release clause: ${money(o.clause)}.` : ""}
           </p>
+          <p className="mt-2.5 border-l-2 border-primary pl-3 text-[0.95rem] leading-relaxed">
+            {o.reason}
+          </p>
+          {talk.length > 0 && (
+            <div className="mt-2.5 space-y-1.5" data-testid="haggle-talk">
+              <div className="label-caps">Across the table</div>
+              {talk.map((line, k) => (
+                <p
+                  key={k}
+                  style={{ animationDelay: `${k * 650}ms` }}
+                  className={cn(
+                    "slide-in rounded-xl px-3 py-2 text-sm",
+                    line.startsWith(agent) ? "mr-6 bg-selected" : "ml-6 bg-muted",
+                  )}
+                >
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
+          {o.note && (
+            <p
+              style={{ animationDelay: `${talk.length * 650}ms` }}
+              className={cn(
+                "slide-in mt-2.5 rounded-xl px-3 py-2 text-sm font-medium",
+                o.gone ? "bg-destructive/15 text-destructive" : "bg-selected text-primary",
+              )}
+              data-testid="haggle-note"
+            >
+              {o.note}
+            </p>
+          )}
+          {!o.gone && !o.haggled && o.kind !== "loan" && (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => onHaggle(o, "wage")}
+                className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
+              >
+                Send {agent} in for more money
+              </button>
+              <button
+                type="button"
+                onClick={() => onHaggle(o, "clause")}
+                className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
+              >
+                Send {agent} in for a release clause
+              </button>
+              <p className="col-span-2 text-xs text-muted-foreground">
+                {g.people.agent.name} ({g.people.agent.style}) negotiates for you, and gets one go
+                at each offer.
+              </p>
+            </div>
+          )}
+          <div className={cn("mt-3.5", o.gone && "hidden")}>
+            {o.stance === "blocked" ? (
+              <>
+                <Btn variant="danger" onClick={() => onAccept(o, true)}>
+                  Hand in a transfer request
+                </Btn>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  The chairman called the bid 'derisory'. Forcing it through will cost you with the
+                  press and the new fans.
+                </p>
+              </>
+            ) : (
+              <Btn onClick={() => onAccept(o, false)}>
+                {o.kind === "renewal"
+                  ? "Sign the new deal"
+                  : o.kind === "loan"
+                    ? "Go on loan"
+                    : `Sign for ${ci.club.name}`}
+              </Btn>
+            )}
+          </div>
         </div>
       )}
-      <div className={cn("mt-3.5", o.gone && "hidden")}>
-        {o.stance === "blocked" ? (
-          <>
-            <Btn variant="danger" onClick={() => onAccept(o, true)}>
-              Hand in a transfer request
-            </Btn>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              The chairman called the bid 'derisory'. Forcing it through will cost you with the
-              press and the new fans.
-            </p>
-          </>
-        ) : (
-          <Btn onClick={() => onAccept(o, false)}>
-            {o.kind === "renewal"
-              ? "Sign the new deal"
-              : o.kind === "loan"
-                ? "Go on loan"
-                : `Sign for ${ci.club.name}`}
-          </Btn>
-        )}
-      </div>
     </Panel>
   );
 }
@@ -232,6 +269,10 @@ export function OffersScreen({
 }) {
   const first = g.clubId === "";
   const expired = !first && g.contractYears <= 0;
+  // One offer open at a time; a lone offer needs no extra tap.
+  const [openId, setOpenId] = useState<string | null>(
+    g.offers.length === 1 ? (g.offers[0]?.id ?? null) : null,
+  );
   return (
     <div>
       <Heading
@@ -241,11 +282,11 @@ export function OffersScreen({
         season={seasonLabel(g.year)}
       >
         {first
-          ? "A few clubs have been in touch. Bigger clubs mean better coaching and a longer wait; smaller ones mean football now, in the cold."
+          ? "A few clubs have been in touch. Bigger clubs mean better coaching and a longer wait; smaller ones mean football now, in the cold. Tap a club to look closer."
           : expired
             ? "Your deal has run out. These are the clubs willing to put a contract in front of you."
             : g.offers.length
-              ? `${g.people.agent.name} has laid the options out on a pub table.`
+              ? `${g.people.agent.name} has laid the options out on a pub table. Tap one to look closer.`
               : `Nobody has rung. ${g.people.agent.name} says this is 'a good sign', without elaborating.`}
       </Heading>
       {g.offers.some((o) => !isHome(g, clubInfo(g.clubMeta, o.clubId).league.country)) && (
@@ -274,7 +315,16 @@ export function OffersScreen({
           </Panel>
         )}
         {g.offers.map((o, i) => (
-          <OfferCard key={o.id} g={g} o={o} i={i + 1} onAccept={onAccept} onHaggle={onHaggle} />
+          <OfferCard
+            key={o.id}
+            g={g}
+            o={o}
+            i={i + 1}
+            onAccept={onAccept}
+            onHaggle={onHaggle}
+            open={openId === o.id}
+            onToggle={() => setOpenId(openId === o.id ? null : o.id)}
+          />
         ))}
       </div>
     </div>
@@ -340,12 +390,13 @@ export function Hub({
           <p className="relative mt-3 flex flex-wrap items-center gap-x-1.5 text-sm text-foreground/75">
             <Flag nation={g.player.nation} size={18} />
             <span>
-              {g.player.nation} · {g.player.trait} · {g.player.personality} · {g.player.background}
+              {g.player.nation} · {g.player.trait} · {g.player.personality}
               {g.caps ? ` · ${g.caps} caps` : ""}
             </span>
           </p>
-          <div className="relative mt-2.5" data-testid="mode">
-            <Chip tone={isNW(g) ? "amber" : "muted"}>Mode: {modeName(g)}</Chip>
+          <div className="relative mt-2.5 flex flex-wrap gap-1.5" data-testid="mode">
+            <Chip>Started as: {g.player.background}</Chip>
+            <Chip tone={isNW(g) ? "amber" : "muted"}>{modeName(g)}</Chip>
           </div>
         </Panel>
 
@@ -851,7 +902,7 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
           <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
         </Panel>
         <div className="rise-in grid grid-cols-4 gap-2" style={{ animationDelay: "80ms" }}>
-          <Stat label="Apps" value={r.apps} />
+          <Stat label="Apps" value={r.apps} sub={r.games ? `of ${r.games} games` : undefined} />
           <Stat label="Goals" value={r.goals} />
           <Stat label="Assists" value={r.assists} />
           <Stat
@@ -1154,7 +1205,7 @@ export function Legacy({
               </span>
             </div>
             <div className="mt-2">
-              <Chip tone={isNW(g) ? "amber" : "muted"}>Mode: {modeName(g)}</Chip>
+              <Chip tone={isNW(g) ? "amber" : "muted"}>{modeName(g)}</Chip>
             </div>
             {ch && (
               <div className="mt-2" data-testid="challenge-result">
@@ -1190,7 +1241,7 @@ export function Legacy({
               <div className="flex flex-wrap gap-1.5">
                 {s.trophies.map((t, i) => (
                   <Chip key={i} tone="amber">
-                    {t.name} {t.year}
+                    {trophyLabel(t)}
                   </Chip>
                 ))}
               </div>
@@ -1303,6 +1354,7 @@ function groupByReason(list: AttrChange[]): [string, AttrChange[]][] {
   return out;
 }
 
+/** Where the career may go, said plainly: the start in life is shown separately. */
 const modeName = (g: Game) =>
-  MODES.find((m) => m.id === (isNW(g) ? "northwest" : "open"))?.name ?? "The Long Way Up";
+  isNW(g) ? "Mode: Never Leave The North West" : "Mode: Open career · any club, anywhere";
 const START = (g: Game) => g.year - g.history.length;
