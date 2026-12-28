@@ -289,7 +289,10 @@ describe("the Ballon d'Or", () => {
         expect(last?.ovr).toBeGreaterThanOrEqual(84);
         expect(last?.rating).toBeGreaterThanOrEqual(7.3);
         const league = clubInfo(s.clubMeta, last?.clubId ?? "").league;
-        expect(getLeague(league.id).base).toBeGreaterThanOrEqual(76);
+        // A club that went down that May is listed in its new division by the time of the gala.
+        expect(
+          getLeague(league.id).base >= 76 || /relegat/i.test(last?.finish ?? ""),
+        ).toBe(true);
       });
       if (seen) careers++;
     }

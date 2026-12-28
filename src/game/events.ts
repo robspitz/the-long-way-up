@@ -332,7 +332,7 @@ export const EVENTS: CardDef[] = [
   {
     id: "podcast",
     title: "The Podcast",
-    body: "Two ex-pros with microphones and [a brewery sponsor|a mattress sponsor|a betting sponsor you should probably check on] want you on their podcast. It is 'just banter'. It's always just banter.",
+    body: "Two ex-pros with microphones and [a crisp sponsor|a mattress sponsor|a sponsor that sells car insurance to people who have never met a car] want you on their podcast. It is 'just banter'. It's always just banter.",
     choices: [
       {
         label: "Go on. Be yourself.",

@@ -1196,7 +1196,7 @@ export const MOMENTS: CardDef[] = [
   {
     id: "final_day",
     title: "Final Day",
-    body: "Last game of the season. [Everything|Nothing in particular|A European place|Pride, allegedly] rides on it. The away end has come in fancy dress; you are being heckled by a man dressed as a [traffic cone|banana|nun].",
+    body: "Last game of the season. [Nothing in particular|Pride, allegedly|A bonus nobody can explain|One league place and the prize money that goes with it] rides on it. The away end has come in fancy dress; you are being heckled by a man dressed as a [traffic cone|banana|nun].",
     choices: [
       {
         label: "One last big effort.",

@@ -172,8 +172,8 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-/** Nobody lasts for ever: the summer a club's real manager moves on, one to five years in. */
-export const realUntil = (g: Game, clubId: string) => START + 1 + (hash(`${g.seed}:${clubId}`) % 5);
+/** Nobody lasts for ever: the summer a club's real manager moves on, three to eleven years in, so a career that reaches the top still meets them. */
+export const realUntil = (g: Game, clubId: string) => START + 3 + (hash(`${g.seed}:${clubId}`) % 9);
 
 /** The real manager still in the job at a club, if there is one. */
 export function realAt(g: Game, clubId: string): [string, number] | null {
@@ -184,10 +184,10 @@ export function realAt(g: Game, clubId: string): [string, number] | null {
 
 /** Now and then a familiar face who has left his old job turns up at another good club. */
 export function comeback(g: Game, clubId: string): string | null {
-  if (g.year < START + 2 || g.year > START + 13) return null;
-  if (clubInfo(g.clubMeta, clubId).rating < 66) return null;
+  if (g.year < START + 2 || g.year > START + 20) return null;
+  if (clubInfo(g.clubMeta, clubId).rating < 62) return null;
   const n = hash(`${g.seed}:${clubId}:${g.year}:back`);
-  if (n % 100 >= 14) return null;
+  if (n % 100 >= 40) return null;
   const free = Object.entries(REAL_MANAGERS)
     .filter(
       ([id, m]) =>

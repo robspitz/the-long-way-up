@@ -231,7 +231,9 @@ function OfferCard({
               style={{ animationDelay: `${talk.length * 650}ms` }}
               className={cn(
                 "slide-in mt-2.5 rounded-xl px-3 py-2 text-sm font-medium",
-                o.gone ? "bg-destructive/15 text-destructive" : "bg-selected text-primary",
+                o.gone
+                  ? "border border-destructive/50 bg-background/70 text-foreground"
+                  : "border border-primary/50 bg-background/70 text-foreground",
               )}
               data-testid="haggle-note"
             >
@@ -714,7 +716,8 @@ export function Hub({
           (confirm ? (
             <Panel className="border-destructive/40">
               <p className="text-[0.95rem]">
-                Hang up the boots at {g.age}? There is no coming back, except possibly as a pundit.
+                Hang up the {g.player.position === "GK" ? "gloves" : "boots"} at {g.age}? There is
+                no coming back, except possibly as a pundit.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Btn variant="ghost" onClick={() => setConfirm(false)}>

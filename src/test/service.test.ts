@@ -86,7 +86,7 @@ describe("national service", () => {
   it("offers the medal route only in an Asian Games year", () => {
     const g0 = seen("South Korea", 6, 3).cards[0]?.g;
     expect(g0).toBeTruthy();
-    const base = { ...(g0 as Game), flags: {}, age: 24, parentClubId: null };
+    const base = { ...(g0 as Game), flags: {}, age: 24, parentClubId: null, caps: 0 };
     expect(pickService({ ...base, year: 2030 }, () => 0)?.id).toBe("svc_kor_games");
     expect(pickService({ ...base, year: 2031 }, () => 0)?.id).toBe("svc_kor");
     expect(pickService({ ...base, year: 2031, age: 27 }, () => 0.99)?.id).toBe("svc_kor_last");

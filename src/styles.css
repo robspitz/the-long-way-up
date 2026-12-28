@@ -98,7 +98,7 @@
   --muted-foreground: oklch(0.74 0.03 150);
   --accent: oklch(0.3 0.06 155);
   --accent-foreground: oklch(0.965 0.012 110);
-  --destructive: oklch(0.68 0.19 25);
+  --destructive: oklch(0.76 0.16 25);
   --destructive-foreground: oklch(0.985 0.003 247.858);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
@@ -328,9 +328,12 @@
     opacity: 1;
     transform: translate3d(0, 0, 0) rotate(0deg);
   }
+  45% {
+    opacity: 0.55;
+  }
   to {
     opacity: 0;
-    transform: translate3d(var(--drift, 0), 105vh, 0) rotate(var(--spin, 540deg));
+    transform: translate3d(var(--drift, 0), 70vh, 0) rotate(var(--spin, 540deg));
   }
 }
 @keyframes screen-in {

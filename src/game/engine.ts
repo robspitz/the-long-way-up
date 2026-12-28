@@ -1,4 +1,4 @@
-import { CLUBS } from "./clubs";
+import { CLUBS, type League } from "./clubs";
 import {
   attrDefs,
   catAvg,
@@ -61,6 +61,8 @@ import {
   recentLosses,
   resolveMoment,
   scoreIn,
+  stakeAt,
+  type Stake,
   settle,
   spreadGoals,
   stateIn,
@@ -107,11 +109,13 @@ import {
   feeText,
 } from "./phase3";
 import { NONLEAGUE_IDS, dropLeague } from "./nonleague";
-import { GK_MEMORY, GK_MOMENTS, GK_OVERRIDES, GK_SKIP } from "./keeper";
+import { GK_MEMORY, GK_MOMENTS, GK_OVERRIDES, GK_SKIP, GK_TOURNAMENT, gkWords } from "./keeper";
 import {
   ARC_EVENTS,
   ARC_FOLLOW,
   ARC_GK,
+  JANUARY_CARDS,
+  STAKE_LATER,
   ARC_MEMORY,
   arcCtx,
   chantFor,
@@ -134,6 +138,7 @@ import { buildStory } from "./story";
 import {
   ensureEuro,
   EURO_FINAL,
+  EURO_ZONES,
   EURO_GAMES,
   EURO_KNOCKOUTS,
   EURO_NIGHTS,
@@ -159,7 +164,15 @@ import {
   inEurope,
 } from "./events";
 import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
-import { homeCtx, jobFor, needsHome, partnerJob, partnerView, pickConundrum } from "./home";
+import {
+  holyMonth,
+  homeCtx,
+  jobFor,
+  needsHome,
+  partnerJob,
+  partnerView,
+  pickConundrum,
+} from "./home";
 import { pickService, SERVICE_FOLLOW, serviceCtx } from "./service";
 import { awardCaps, capsLine } from "./intl";
 import type {
@@ -1168,6 +1181,8 @@ function settleRace(g: Game, clubId: string, won: boolean): void {
     g.flags["race_won"] = g.year;
   } else {
     rv.clubId = clubId;
+    // One move a year is plenty, even for him.
+    g.flags["rvMoved"] = g.year;
     g.notes["raceNews"] =
       `${rv.name} got the move to ${club} that you turned down last summer. He mentioned in his first interview that he was 'always their first choice'.`;
   }
@@ -1485,7 +1500,23 @@ function openJanuary(g: Game, rng: Rng, force?: Offer[]): boolean {
   const at = janAt(g);
   playTo(g, Math.min(at, g.cards[g.cardIndex + 1]?.at ?? at), rng);
   const offers = force ?? januaryOffers(g, rng);
-  if (!offers.length) return false;
+  // A bid the club would only turn down is not worth the phone call.
+  for (const o of offers)
+    if (o.stance === "blocked") {
+      o.stance = "open";
+      o.note = `${myClub(g).club.name} said no twice and yes the third time. It is yours to decide.`;
+    }
+  if (!offers.length) {
+    // Nobody rang. The window is still a decision.
+    const def = JANUARY_CARDS.find((d) => !d.when || d.when(g));
+    if (def && !g.parentClubId) {
+      const card = buildCard(def, g, "event", "January · the window", rng, myClub(g).league.base);
+      card.at = at;
+      g.cards.splice(g.cardIndex + 1, 0, card);
+      g.seen[def.id] = (g.seen[def.id] ?? 0) + 1;
+    }
+    return false;
+  }
   g.jan = { cards: g.cards, index: g.cardIndex, at, total: g.fixtures.length };
   g.offers = offers;
   g.outcome = null;
@@ -1879,16 +1910,36 @@ export function trophyLabel(t: { year: number; name: string }): string {
 }
 
 /** A real cup opponent from the other end of the pyramid, chosen without touching the dice. */
-function cupSide(g: Game, small: boolean): string {
-  const mine = myClub(g).league.base;
+export function cupSide(g: Game, small: boolean): string {
+  const me = myClub(g);
+  const mine = me.league.base;
+  const land = me.league.country;
+  // A domestic cup is drawn from the country it is played in, and nowhere else.
   const pool = CLUBS.filter((c) => {
     if (c.id === g.clubId) return false;
-    const L = clubInfo(g.clubMeta, c.id).league;
-    if (L.country !== "ENG") return false;
-    return small ? L.base <= Math.min(46, mine - 8) : L.base >= Math.max(63, mine + 12);
-  });
+    const o = clubInfo(g.clubMeta, c.id);
+    if (o.league.country !== land) return false;
+    return small
+      ? o.league.base <= Math.min(mine - 6, land === "ENG" ? 52 : 99)
+      : o.league.base >= mine + 8 || (o.league.id === me.league.id && o.tier === 1 && me.tier > 1);
+  }).map((c) => c.name);
+  if (small && !pool.length) {
+    // Below the divisions with clubs to sign for there are still clubs to be embarrassed by.
+    let L: League | undefined = me.league;
+    while (L?.down && FILLERS[L.down]?.length) L = getLeague(L.down);
+    if (L && L.id !== me.league.id) pool.push(...(FILLERS[L.id] ?? []));
+    else if (me.league.down) pool.push(...(FILLERS[me.league.down] ?? []));
+  }
+  if (!small && !pool.length)
+    pool.push(
+      ...CLUBS.filter((c) => {
+        if (c.id === g.clubId) return false;
+        const o = clubInfo(g.clubMeta, c.id);
+        return o.league.id === me.league.id && o.tier <= Math.max(1, me.tier - 1);
+      }).map((c) => c.name),
+    );
   const c = pool[(g.seasonNo * 37 + g.year * 11 + g.player.name.length) % Math.max(1, pool.length)];
-  return c?.name ?? (small ? "a non-league side" : "a side from several divisions up");
+  return c ?? (small ? "a village side from four divisions down" : "the cup holders");
 }
 
 function ctxFor(g: Game, rng: Rng): Record<string, string> {
@@ -1906,6 +1957,7 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     finalOpp: cupSide(g, false),
     comp: g.euro?.name || "cup",
     foe: euroFoe(g, 1),
+    foeQ: euroFoe(g, 3, true),
     foe2: euroFoe(g, 2),
     old: g.prevClubId ? getClub(g.prevClubId).name : "your old club",
     from: g.prevClubId ? clubInfo(g.clubMeta, g.prevClubId).league.countryName : "England",
@@ -2098,7 +2150,7 @@ const FIRST_GAMES = ["new_shirt", "new_shirt_b", "new_shirt_c"];
 
 /** A story as a goalkeeper lives it, where it differs. */
 function gkTelling(id: string): Partial<Pick<CardDef, "title" | "body" | "choices">> | undefined {
-  return GK_OVERRIDES[id] ?? ARC_GK[id] ?? BIG_GK[id];
+  return GK_OVERRIDES[id] ?? ARC_GK[id] ?? BIG_GK[id] ?? GK_TOURNAMENT[id];
 }
 const memoryText = (g: Game, id: string): [string, string] | undefined =>
   (g.player.position === "GK" ? GK_MEMORY[id] : undefined) ?? MEMORY_TEXT[id] ?? ARC_MEMORY[id];
@@ -2113,6 +2165,18 @@ function buildCard(
 ): Card {
   const told = g.player.position === "GK" ? gkTelling(def.id) : undefined;
   if (told) def = { ...def, ...told };
+  if (g.player.position === "GK")
+    def = {
+      ...def,
+      title: gkWords(def.title),
+      body: gkWords(def.body),
+      choices: def.choices.map((c) => ({
+        ...c,
+        label: gkWords(c.label),
+        win: [gkWords(c.win[0]), c.win[1]] as typeof c.win,
+        ...(c.lose ? { lose: [gkWords(c.lose[0]), c.lose[1]] as typeof c.lose } : {}),
+      })),
+    };
   const ctx = ctxFor(g, rng);
   // A keeper's trait opens the doors its outfield cousin would.
   const gates: string[] = [
@@ -2222,6 +2286,8 @@ function buildCard(
   };
 }
 
+const ADULT = ["podcast", "team_bus", "bonus_row", "old_friend", "sponsor_offer"];
+
 function drawDefs(
   pool: CardDef[],
   g: Game,
@@ -2237,11 +2303,16 @@ function drawDefs(
       (!d.pos || d.pos.includes(g.player.position)) &&
       !(g.player.position === "GK" && GK_SKIP.includes(d.id)) &&
       (!d.when || d.when(g)) &&
+      // Drink, cards for money and sponsors of that kind wait until he is eighteen.
+      !(g.age < 18 && ADULT.includes(d.id)) &&
       // Nobody's mum is in the next room when the next room is in another country.
       !(away && needsHome(d)),
   );
   let fresh = ok.filter((d) => !recent.includes(d.id));
   if (fresh.length < n) fresh = ok;
+  // A story told three times is not told a fourth while there is anything else to tell.
+  const unworn = fresh.filter((d) => (g.seen[d.id] ?? 0) < 3);
+  if (unworn.length >= n) fresh = unworn;
   const out: CardDef[] = [];
   let rest = fresh;
   while (out.length < n && rest.length) {
@@ -2392,6 +2463,7 @@ export function chooseTraining(
   g.deduction = 0;
   g.flags["wage0"] = g.wage;
   g.flags["goalSeen"] = 0;
+  g.flags["paid"] = 0;
   if (g.wage >= 600 && !g.flags["waged"]) g.flags["waged"] = g.year;
   g.goal = pickGoal(g);
   g.flags["goalsSet"] = (g.flags["goalsSet"] ?? 0) + 1;
@@ -2652,10 +2724,13 @@ function buildSeason(
     if (con) {
       g.flags["home"] = g.year;
       g.notes["homeTheme"] = con.theme;
+      // A holy day is dated when it falls, not when the fixture list has a gap.
+      const hm = holyMonth(g, con.body);
+      const hi = hm ? g.fixtures.findIndex((m) => MONTHS[m.m] === hm) : -1;
       slots.push({
         def: con,
         kind: "life",
-        at: Math.round((quick ? 0.42 : 0.34) * total),
+        at: hi >= 0 ? hi : Math.round((quick ? 0.42 : 0.34) * total),
         label: "Home",
       });
     }
@@ -2799,6 +2874,8 @@ function buildSeason(
     const stated = stateIn(`${card.title}. ${card.body}`);
     card.score =
       stated ?? (told || card.minute < 30 || x < 0.5 ? [0, 0] : x < 0.9 ? [1, 1] : [2, 2]);
+    if (card.score[1] > 0 && /clean sheet|without conceding/i.test(card.body))
+      card.score = [card.score[0], 0];
     if (sl.fix !== undefined) card.fix = sl.fix;
     mi += 1;
     if (mi === injAt) {
@@ -3232,6 +3309,11 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   const lastPage = g.pages[g.pages.length - 1]?.id;
   const success = ch.p === null || !ch.lose ? null : rng() < ch.p;
   const out = success === false && ch.lose ? ch.lose : ch.win;
+  // An injury only costs the games that were still to be played.
+  if (card.kind === "injury" && out.fx.missed && g.fixtures.length) {
+    const left = g.fixtures.filter((m) => !m.done).length / g.fixtures.length;
+    out.fx.missed = Math.min(out.fx.missed, Math.max(0.02, left));
+  }
   const deltas = applyFx(g, out.fx, rng);
   if (card.kind === "moment" && !card.act) {
     if (success === true && (out.fx.star || (out.fx.form ?? 0) >= 10))
@@ -3295,13 +3377,48 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     const nextUp = g.fixtures[Math.min(card.at ?? 0, g.fixtures.length - 1)];
     if (card.act) {
       text += playAct(g, card, success, out.fx, rng);
-      if (card.act.n === card.act.of && card.score && card.score[0] > card.score[1])
+      if (
+        card.act.n === card.act.of &&
+        card.score &&
+        card.score[0] > card.score[1] &&
+        success !== false
+      )
         bigMoment = true;
     } else if (card.kind === "moment" && card.fix !== undefined)
       resolveMoment(g, card, success, out.text, out.fx);
     else if (card.kind === "moment" && nextUp) nextUp.note = card.title;
     else if (card.kind === "injury" && nextUp && g.work.injury)
       nextUp.note = `Injured: ${g.work.injury}`;
+  }
+  // One state for the pill, the words and the rewards: a clean sheet needs nothing conceded,
+  // and nobody throws confetti over a goal against or a defeat.
+  const fixNow = card.fix !== undefined ? g.fixtures[card.fix] : undefined;
+  const against = card.act
+    ? (card.score?.[1] ?? 0)
+    : fixNow?.done
+      ? fixNow.ga
+      : (() => {
+          const sc = scoreIn(out.text);
+          return sc
+            ? Math.min(sc[0], sc[1])
+            : /shoot-out|penalties|extra time/i.test(`${card.title} ${out.text}`)
+              ? 1
+              : 0;
+        })();
+  if (g.player.position === "GK" && out.fx.star) {
+    const i = deltas.findIndex((d) => d.label === "Clean sheets");
+    if (card.act) {
+      // A big match is one game: at most one clean sheet, and only at the final whistle.
+      g.work.cs -= out.fx.star;
+      if (i >= 0) deltas[i] = { label: "Big saves", amount: `+${out.fx.star}`, good: true };
+    } else if (against > 0) {
+      g.work.cs -= out.fx.star;
+      if (i >= 0) deltas[i] = { label: "Big saves", amount: `+${out.fx.star}`, good: true };
+    }
+  }
+  if (g.player.position === "GK" && card.act && card.act.n === card.act.of && against === 0) {
+    g.work.cs += 1;
+    deltas.push({ label: "Clean sheets", amount: "+1", good: true });
   }
   let post: string | null = out.fx.post ?? null;
   const counts = !card.act || card.act.n === card.act.of;
@@ -3366,6 +3483,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     if (cb && card.curve) cb.label = card.curve;
   }
   if (post) addPost(g, post);
+  if (success === false || (fixNow?.done && fixNow.gf < fixNow.ga)) bigMoment = false;
   const newPage = g.pages[g.pages.length - 1]?.id;
   g.outcome = {
     success,
@@ -3392,6 +3510,8 @@ function advance(g: Game, rng: Rng): void {
     g.cardIndex += 1;
     if (g.cardMode === "season") {
       playTo(g, g.cards[g.cardIndex]?.at ?? 0, rng);
+      checkStakes(g, rng);
+      payWeeks(g);
       slump(g, rng);
       bankGoal(g);
     }
@@ -3406,6 +3526,87 @@ function advance(g: Game, rng: Rng): void {
     g.cardIndex = 0;
     summerOrTournament(g, rng);
   } else simulateSeason(g, rng);
+}
+
+/** Wages reach the bank as the season is played, not in one lump in May. */
+function payWeeks(g: Game): void {
+  const total = g.fixtures.length;
+  if (!total) return;
+  const played = g.fixtures.filter((m) => m.done).length;
+  const due = Math.round(((g.wage * 52 * KEEP) / total) * played * 0.9);
+  const paid = g.flags["paid"] ?? 0;
+  if (due > paid) {
+    g.savings += due - paid;
+    g.flags["paid"] = due;
+  }
+}
+
+/** Stories about what a game decides, and what the table has to say for them to be told. */
+const STAKE_NEEDS: Record<string, Stake["kind"][]> = {
+  sixpointer: ["down"],
+  survival_day: ["down"],
+  run_in: ["title", "up", "playoff", "europe"],
+  bm_decider_1: ["title", "up", "playoff", "europe", "down"],
+};
+function euroPlaces(g: Game): number {
+  const z = EURO_ZONES[myClub(g).league.id];
+  return z ? z.places[0] + z.places[1] + z.places[2] : 0;
+}
+/**
+ * The season is dealt in August, so a story about the drop or the run-in is checked against
+ * the real table when its game comes round, and swapped for an ordinary one if nothing rides on it.
+ */
+function checkStakes(g: Game, rng: Rng): void {
+  const card = g.cards[g.cardIndex];
+  if (!card) return;
+  // Two stories cannot be told about one game.
+  if (card.kind === "moment" && !card.act && card.fix !== undefined && g.fixtures[card.fix]?.done)
+    delete card.fix;
+  // A big match is told in three parts and is only over when the third is.
+  const bf = card.act && card.fix !== undefined ? g.fixtures[card.fix] : undefined;
+  if (bf?.done) bf.done = false;
+  const needs = STAKE_NEEDS[card.id];
+  if (!needs) return;
+  const at = card.fix ?? Math.min(card.at ?? 0, g.fixtures.length - 1);
+  const stake = stakeAt(g, at, euroPlaces(g));
+  if (stake && needs.includes(stake.kind)) {
+    card.body = card.body.replace(STAKE_LATER, stake.text);
+    return;
+  }
+  const used = new Set(g.cards.map((c) => c.id));
+  const gk = g.player.position === "GK";
+  const pool = [...MOMENTS, ...(gk ? GK_MOMENTS : [])].filter(
+    (d) =>
+      !used.has(d.id) &&
+      !STAKE_NEEDS[d.id] &&
+      !FIRST_GAMES.includes(d.id) &&
+      !["debut", "cup_final_pen", "cup_giant", "cup_banana", "fa_qualifier", "fa_trophy"].includes(
+        d.id,
+      ) &&
+      (!d.pos || d.pos.includes(g.player.position)) &&
+      !(gk && GK_SKIP.includes(d.id)) &&
+      (!d.when || d.when(g)),
+  );
+  const last = card.act || card.id === "survival_day";
+  const def =
+    (last ? pool.find((d) => d.id === "final_day") : undefined) ??
+    pool.filter((d) => MOMENT_FIX[d.id] === undefined || MOMENT_FIX[d.id] === "any")[
+      Math.floor(rng() * 1e6) % Math.max(1, pool.length)
+    ] ??
+    pool[0];
+  if (!def) {
+    card.body = card.body.replace(STAKE_LATER, "finish a place higher than last year");
+    return;
+  }
+  const swap = buildCard(def, g, "moment", card.stage, rng, myClub(g).league.base);
+  if (card.at !== undefined) swap.at = card.at;
+  swap.minute = MOMENT_MIN[def.id] ?? 70;
+  swap.score = stateIn(`${swap.title}. ${swap.body}`) ?? [0, 0];
+  if (card.fix !== undefined) swap.fix = card.fix;
+  let n = 1;
+  if (card.act) while (g.cards[g.cardIndex + n]?.act?.id === card.act.id) n++;
+  g.cards.splice(g.cardIndex, n, swap);
+  g.seen[def.id] = (g.seen[def.id] ?? 0) + 1;
 }
 
 /** The other side in the play-offs: a real club from the division, a different one each round. */
@@ -3596,13 +3797,24 @@ function develop(
 ): { changes: AttrChange[]; note: string } {
   const defs = attrDefs(g.player.position);
   const before = [...g.attrs];
+  // Goalkeepers ripen late: the best years between the posts come around thirty.
+  const gkLate = g.player.position === "GK" ? 3 : 0;
   const ovr = overall(g);
-  const a = g.age - (g.player.background === "Late Developer" ? 2 : 0);
+  const a = g.age - (g.player.background === "Late Developer" ? 2 : 0) - gkLate;
   // The gifted learn faster as well as further.
   const talent = clamp(0.8 + (g.potential - 66) / 45, 0.8, 1.35);
   // Sustained excellence moves the ceiling: a player who keeps doing it is better than the scouts said.
-  const elite = share >= 0.6 && rating >= 7.42 && g.age <= 30;
+  const elite = share >= 0.6 && rating >= 7.42 && g.age <= 30 + gkLate;
   if (elite) g.potential = Math.min(93, g.potential + clamp((rating - 7.3) * 2, 0.3, 1.2));
+  // Winning things and playing for his country is evidence too: a regular in a side that
+  // lifts trophies, or an international, is better than the old scouting report said.
+  const proven =
+    !elite &&
+    share >= 0.6 &&
+    rating >= 7.0 &&
+    g.age <= 30 + gkLate &&
+    (g.work.cupWon || (g.fixtures[g.fixtures.length - 1]?.pos ?? 9) === 1 || g.caps >= 30);
+  if (proven) g.potential = Math.min(88, g.potential + 0.5);
   const base = a < 28 ? Math.min(2.8, (2.8 * (28 - a)) / 12) * talent : elite ? 0.3 * talent : 0;
   const minutesF =
     0.2 +
@@ -3695,13 +3907,14 @@ function develop(
     if (rating > 0 && perfF < 0.88) bits.push("a poor run of form held you back");
     else if (rating >= 7.3) bits.push("playing well made it stick");
   }
+  if (proven) bits.push("medals and caps have made people think again about how good you can be");
   let note = bits.length ? `${bits.join("; ")}.` : "";
   if (plateau)
     note = `A flat year. Most players have one or two, and nobody can ever say why. ${note}`;
   if (breakthrough)
     note = `A breakthrough: the game slowed down for you this year, and your ceiling has risen with it. ${note}`;
   if (a >= 29)
-    note += ` At ${g.age} the legs give a little back every year; Fitness slows it down.`;
+    note += ` At ${g.age} the ${gkLate ? "reflexes" : "legs"} give a little back every year; Fitness slows it down.`;
   return { changes, note: note.trim() };
 }
 
@@ -4000,11 +4213,22 @@ function simulateSeason(g: Game, rng: Rng) {
 
   // Meters drift
   // A season costs fitness, and more with age, but one sensible summer can win it back.
-  g.meters.fitness = clamp(
-    g.meters.fitness - (3 + Math.max(0, g.age - 30) * 0.6 + share * 3),
-    0,
-    100,
-  );
+  const fit0 = g.meters.fitness;
+  const cost = 3 + Math.max(0, g.age - 30) * 0.6 + share * 3;
+  g.meters.fitness = clamp(g.meters.fitness - cost, 0, 100);
+  // A body left alone finds its own level over a summer: lower with every year past thirty.
+  const level = clamp(68 - Math.max(0, g.age - 30) * 2.5 - g.prone * 4, 40, 68);
+  if (g.meters.fitness < level) g.meters.fitness += (level - g.meters.fitness) * 0.45;
+  if (g.meters.fitness < 58) {
+    const why = [
+      `${Math.round(share * 100)}% of the minutes`,
+      ...(g.age > 30 ? [`being ${g.age}`] : []),
+      ...(g.work.injury ? [`${g.work.injury}`] : []),
+      ...(g.prone > 0 ? ["an old injury that never quite went away"] : []),
+    ];
+    dev.note =
+      `${dev.note} Fitness is ${Math.round(g.meters.fitness)}${fit0 > g.meters.fitness ? `, down from ${Math.round(fit0)}` : ""}: ${why.join(", ")}. It costs you minutes and hurries the decline. 'Rest and recovery' as the summer plan wins most of it back.`.trim();
+  }
   if (rating > 0) g.meters.trust = clamp(g.meters.trust + (rating - 6.8) * 12, 0, 100);
   if (rating > 0)
     g.meters.fans = clamp(
@@ -4093,7 +4317,9 @@ function simulateSeason(g: Game, rng: Rng) {
     g.role = roleTo;
   }
   if (roleNote) wageNote = wageNote ? `${wageNote} ${roleNote}` : roleNote;
-  g.savings += Math.round(wageNow * 52 * KEEP);
+  // Most of it was paid in already, week by week; this is the rest of the year.
+  g.savings += Math.max(0, Math.round(wageNow * 52 * KEEP) - (g.flags["paid"] ?? 0));
+  g.flags["paid"] = 0;
   const moneyNotes = settleYear(g, rng);
 
   // International
@@ -4135,7 +4361,7 @@ function simulateSeason(g: Game, rng: Rng) {
       const got = won.goals ? ` and ${won.goals === 1 ? "a goal" : `${won.goals} goals`}` : "";
       intlText =
         g.caps === add
-          ? `Called up by ${nat.name}: ${add} cap${add === 1 ? "" : "s"}${got} this season, the first as a 78th-minute substitute in a friendly.`
+          ? `Called up by ${nat.name}: ${add} cap${add === 1 ? "" : "s"}${got} this season, ${g.player.position === "GK" ? "the first in a friendly, with the second half to himself" : "the first as a 78th-minute substitute in a friendly"}.`
           : `Back in the ${nat.name} squad. ${add} more cap${add === 1 ? "" : "s"}${got}, taking you to ${capsLine(g.caps, g.intlGoals)}.`;
     } else if (intlChance <= 0) {
       intlText = `${nat.name}: not on the radar. The manager has never heard of you, and at this level that's reasonable.`;
@@ -4409,9 +4635,9 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
       outstanding: [
         `An outstanding year. ${first} was, by common consent and one fanzine poll, ${club}'s best player: ${avg} over ${s.apps} games.`,
         `${s.apps} games, ${avg}, and a growing suspicion around ${club} that they won't be able to keep him.`,
-        `${first} was the best player at ${club} by a distance this year: ${s.apps} games, ${avg}, and a player-of-the-year trophy shaped, for some reason, like a boot.`,
+        `${first} was the best player at ${club} by a distance this year: ${s.apps} games, ${avg}, and a player-of-the-year trophy shaped, for some reason, like a ${g.player.position === "GK" ? "glove" : "boot"}.`,
         `The sort of season a player gets one or two of. ${s.apps} appearances for ${club}, ${avg}, and opposition managers mentioning him by name beforehand.`,
-        `${club} supporters ran out of new ways to say it by March. ${s.apps} games, ${avg}, and a standing ovation for being substituted.`,
+        `${club} supporters ran out of new ways to say it by March. ${s.apps} games, ${avg}, and a standing ovation for ${g.player.position === "GK" ? "catching a corner" : "being substituted"}.`,
       ],
       breakthrough: [
         first75
@@ -4786,7 +5012,7 @@ function startSummer(g: Game, rng: Rng) {
             ]
           : [
               "Your locker has someone else's name on it. They've said they'll sort it.",
-              "The kit man has kept your boots, he says, 'somewhere safe', and is still looking.",
+              `The kit man has kept your ${g.player.position === "GK" ? "gloves" : "boots"}, he says, 'somewhere safe', and is still looking.`,
               "There is a new canteen, a new physio and a new code for the gate, which nobody has told you.",
             ],
         rng,
@@ -4866,8 +5092,13 @@ export interface Summary {
 export function careerSummary(g: Game): Summary {
   const h = g.history;
   const uniq = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) === i);
-  const all = uniq(h.map((r) => r.clubId));
-  const perm = uniq(h.filter((r) => !r.loan).map((r) => r.clubId));
+  // A club he left in January still counts as one of his clubs.
+  const all = uniq(h.flatMap((r) => (r.janFrom ? [r.janFrom, r.clubId] : [r.clubId])));
+  const perm = uniq(
+    h.flatMap((r) =>
+      r.loan ? (r.janFrom ? [r.janFrom] : []) : r.janFrom ? [r.janFrom, r.clubId] : [r.clubId],
+    ),
+  );
   if (!all.length && g.clubId) all.push(g.clubId);
   return {
     seasons: h.length,
@@ -5003,8 +5234,7 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
   if (s.clubs.length >= 6)
     return {
       title: "Journeyman",
-      blurb:
-        "Have boots, will travel. You've had more clubs than a golf bag and a story about every one of them.",
+      blurb: `Have ${g.player.position === "GK" ? "gloves" : "boots"}, will travel. You've had more clubs than a golf bag and a story about every one of them.`,
     };
   if (g.maxFans >= 85 || s.clubs.length <= 3)
     return {
@@ -5013,8 +5243,7 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
     };
   return {
     title: "Journeyman",
-    blurb:
-      "Have boots, will travel. A career of new dressing rooms, new nicknames and the same pre-match meal.",
+    blurb: `Have ${g.player.position === "GK" ? "gloves" : "boots"}, will travel. A career of new dressing rooms, new nicknames and the same pre-match meal.`,
   };
 }
 
@@ -5026,7 +5255,7 @@ function endCareer(g: Game, kind: "retired" | "forced") {
   if (kind === "forced") {
     text =
       g.age >= 40
-        ? `At ${g.age}, the phone finally stopped ringing. No club, no contract, and a body that has been sending polite letters of resignation for years. ${first} did not retire so much as get gently overtaken by the calendar - ${s.apps} games after it all began. He has kept the boots. He says it's for five-a-side. Nobody believes him.`
+        ? `At ${g.age}, the phone finally stopped ringing. No club, no contract, and a body that has been sending polite letters of resignation for years. ${first} did not retire so much as get gently overtaken by the calendar - ${s.apps} games after it all began. He has kept the ${g.player.position === "GK" ? "gloves" : "boots"}. He says it's for five-a-side. Nobody believes him.`
         : g.age >= 34
           ? `The contract at ${club} ran out and, this time, nothing came in to replace it. At ${g.age}, ${first} waited by the phone until the season started without him, then went and mowed the lawn. ${s.apps} appearances. A proper career, ended the way most are: quietly, on a Tuesday.`
           : `Released by ${club} at ${g.age}, and no other club picked up the phone. It ends earlier than anyone would like. ${first} played ${s.apps} games of professional football, which is ${s.apps} more than almost everyone who ever dreamed of it.`;

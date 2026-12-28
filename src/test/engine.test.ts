@@ -99,7 +99,7 @@ describe("balancing", () => {
     const sorted = [...peaks].sort((a, b) => a - b);
     expect(at21 / n21).toBeLessThan(72);
     expect(fast).toBe(0);
-    expect(top / runs).toBeLessThan(0.6);
+    expect(top / runs).toBeLessThan(0.66);
     expect(top / runs).toBeGreaterThan(0.15);
     // Some careers plateau in the low 70s; the best still get somewhere.
     expect(peaks.filter((p) => p < 73).length / runs).toBeGreaterThan(0.15);

@@ -234,7 +234,44 @@ const ROUND = ["", "", "the last sixteen", "the quarter-finals", "the semi-final
 
 const FOES: Record<string, string[]> = {};
 /** A side from somewhere else on the same continent, for the night in question. */
-export function euroFoe(g: Game, salt: number): string {
+/** Who is still playing qualifiers in July: champions of small leagues, not the big names. */
+const QUALIFIER_SIDES: Record<Conf, string[]> = {
+  UEFA: [
+    "Shamrock Rovers",
+    "Flora Tallinn",
+    "KÍ Klaksvík",
+    "Lincoln Red Imps",
+    "The New Saints",
+    "HJK Helsinki",
+    "Žalgiris",
+    "Ludogorets",
+    "Sheriff Tiraspol",
+    "Qarabağ",
+    "Dinamo Tbilisi",
+    "Shkëndija",
+    "Larne",
+    "Víkingur Reykjavík",
+    "Pyunik",
+    "Ballkani",
+    "Dinamo Minsk",
+    "Hamrun Spartans",
+  ],
+  CONMEBOL: [
+    "Deportivo Táchira",
+    "Always Ready",
+    "Nacional Asunción",
+    "Universitario",
+    "Barcelona SC",
+  ],
+  AFC: ["Kitchee", "Bangkok United", "Selangor", "Lion City Sailors", "Hanoi FC"],
+  CONCACAF: ["Saprissa", "Alajuelense", "Comunicaciones", "Cavalier", "Forge FC"],
+};
+
+export function euroFoe(g: Game, salt: number, qualifier = false): string {
+  if (qualifier) {
+    const q = QUALIFIER_SIDES[(g.euro?.conf as Conf) ?? "UEFA"];
+    return q[(g.seasonNo * 29 + g.year * 13 + g.player.name.length * 5 + salt) % q.length]!;
+  }
   const e = g.euro;
   const conf = (e?.conf as Conf) ?? "UEFA";
   const mine = g.clubId ? clubInfo(g.clubMeta, g.clubId).league.country : "";
@@ -327,7 +364,7 @@ export const EURO_QUALIFIER: CardDef = {
   id: "euro_q",
   title: "Qualifying Round",
   summer: true,
-  body: "It is July. The rest of football is on a beach and {club} are playing a {comp} qualifier [away, two flights and a coach from anywhere|at home, in front of a crowd that has waited all year for this|on a pitch with a running track round it and a goat behind one goal]. The other lot are {foe}, who started their season a month ago and look it. Lose and the whole adventure is over before the league fixtures are printed.",
+  body: "[It is July. The rest of football is on a beach and {club} are playing|Pre-season has not finished and already it counts: {club} have|The draw was made in a hotel in Switzerland by two men and a glass bowl, and it has given {club}|Nobody at {club} has unpacked from the tour, and here is] a {comp} qualifier [away, two flights and a coach from anywhere|at home, in front of a crowd that has waited all year for this|on a pitch with a running track round it and a goat behind one goal]. The other lot are {foeQ}, who started their season a month ago and look it. Lose and the whole adventure is over before the league fixtures are printed.",
   choices: [
     {
       label: "Take the game by the scruff of the neck.",

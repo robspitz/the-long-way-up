@@ -76,8 +76,7 @@ export function arcCtx(g: Game): Record<string, string> {
     suitorLand: sc?.league.countryName ?? "abroad",
     chant: g.chant?.text ?? "",
     feudYears: String(Math.max(2, g.year - flag(g, "rival_feud"))),
-    stake:
-      myClub(g).tier >= 3 ? "stay in the division" : "finish where the season has been heading",
+    stake: STAKE_LATER,
     mirror: young
       ? `the wing mirror of ${parent}'s Fiesta, from the passenger seat, with your kit bag on your knee`
       : "your wing mirror",
@@ -85,6 +84,9 @@ export function arcCtx(g: Game): Record<string, string> {
     drive: young ? `get a lift off ${parent} for two hours` : "drive two hours",
   };
 }
+
+/** Filled in when the game comes round, from the table as it then stands. */
+export const STAKE_LATER = "finish where the table says they deserve to";
 
 /* ------------------------------------------------------- choices come back */
 
@@ -1740,6 +1742,90 @@ export const SLUMP_CARDS: CardDef[] = [
         win: [
           "A back page, a fine, and a month in the stand. The supporters take your side, which is no help at all with the man who picks the team.",
           { trust: -12, fans: 4, media: 6, morale: -3, missed: 0.12 },
+        ],
+      },
+    ],
+  },
+];
+
+/* ------------------------------------------------------------ a quiet January */
+
+/** When nobody rings in January, the window is still a decision: what to do about the silence. */
+export const JANUARY_CARDS: CardDef[] = [
+  {
+    id: "jan_quiet_cold",
+    title: "[The Window Opens|January|Thirty-One Days]",
+    when: (g) => g.role === "Bench" || g.role === "Rotation",
+    body: "The January window is open and your phone is not ringing. {mgr} has picked the same eleven for [three|four|five] weeks and you have watched most of it in a coat. {agent} says he can 'make some calls', which is what agents say when nobody has called them.",
+    choices: [
+      {
+        label: "Knock on the manager's door. Ask where you stand.",
+        check: { cat: "ment", diff: 2, bonus: { Professional: 10, Leader: 8, Quiet: 4 } },
+        win: [
+          "He tells you: closer than you think, and what's missing. It's the first straight answer you've had since August. You start the next cup game and he watches all of it.",
+          { trust: 9, form: 5, morale: 5 },
+        ],
+        lose: [
+          "He says 'my door is always open' while looking at the door. You leave knowing exactly what you knew going in.",
+          { trust: -3, morale: -5 },
+        ],
+      },
+      {
+        label: "Let {agent} make his calls.",
+        check: { cat: "ment", diff: -1, bonus: { Maverick: 6, Showman: 6 } },
+        win: [
+          "Nothing comes of it this month, but two clubs now have your name on a list for the summer, and {mgr}, who hears everything, plays you twice in a fortnight to see what they've seen.",
+          { media: 6, trust: 3, form: 4 },
+        ],
+        lose: [
+          "The calls get back to {mgr} before they get anywhere else. He mentions 'commitment' in a team meeting without looking at you, which is how everybody knows who he means.",
+          { trust: -8, media: 4 },
+        ],
+      },
+      {
+        label: "Stay late. Every day until the window shuts.",
+        win: [
+          "Thirty-one days of extra sessions with the coach nobody else can stand. Nothing changes in January. Something has changed by March.",
+          { form: 6, fitness: -3, grow: "tech" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "jan_quiet_settled",
+    title: "[The Window Opens|January|Deadline Month]",
+    when: (g) => g.role === "Starter" || g.role === "Star",
+    body: "The January window is open. [A paper has linked you with a club you've never spoken to|Somebody has photographed your agent in a hotel lobby, where he was having a sandwich|A man on the radio says he 'understands' you're unsettled, which is news to you], and now it's the only thing anyone asks about. {mgr} has asked, lightly, whether there's anything he should know.",
+    choices: [
+      {
+        label: "Say it plainly: you're going nowhere in January.",
+        win: [
+          "You say it to the local paper in one sentence. The supporters have it on a banner by Saturday, slightly misquoted. {mgr} nods at you across the car park.",
+          { trust: 8, fans: 7, media: -2 },
+        ],
+      },
+      {
+        label: "Say nothing. Let them wonder.",
+        check: { cat: "ment", diff: 0, bonus: { Maverick: 8, Showman: 8, Quiet: 4 } },
+        win: [
+          "A month of 'no comment' and the club quietly opens talks about your contract, in case. {agent} sends you a single emoji.",
+          { media: 8, moneyW: 4, trust: -2 },
+        ],
+        lose: [
+          "A month of 'no comment'. The supporters fill the silence themselves, and not kindly. Somebody boos you for taking a throw-in.",
+          { fans: -8, trust: -5, media: 6 },
+        ],
+      },
+      {
+        label: "Tell {agent} to find out what's really out there.",
+        check: { cat: "ment", diff: -2, bonus: { Professional: 4, Maverick: 6 } },
+        win: [
+          "There is interest, real interest, for the summer. He writes a number on a napkin. You play the rest of the season like a man who has seen the napkin.",
+          { form: 6, media: 5, confidence: 6 },
+        ],
+        lose: [
+          "There's nothing out there, which {agent} reports as 'a lot of admiration'. {mgr} has heard about the asking, though.",
+          { trust: -7, confidence: -5 },
         ],
       },
     ],

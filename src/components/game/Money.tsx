@@ -33,6 +33,15 @@ export function MoneyBar({ g, open, onToggle }: { g: Game; open: boolean; onTogg
       <span className="min-w-0">
         <span className="label-caps flex items-center gap-1">
           <PiggyBank className="size-3.5" /> Savings
+          {b.left !== 0 && (
+            <span
+              className={cn("normal-case tracking-normal", b.left < 0 && "text-destructive")}
+              data-testid="money-weekly"
+            >
+              {b.left > 0 ? "+" : "−"}
+              {money(Math.abs(b.left))}/wk
+            </span>
+          )}
         </span>
         <span
           className="block truncate font-display text-lg font-bold leading-tight tabular-nums text-primary"

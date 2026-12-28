@@ -28,6 +28,140 @@ export const GK_SKIP = ["sub10", "new_shirt_b", "pen90", "one_on_one"];
 
 type Retelling = Partial<Pick<CardDef, "title" | "body" | "choices">>;
 
+/** Small outfield habits of speech, put into gloves wherever they turn up. */
+const GK_WORDS: [RegExp, string][] = [
+  [/\bBoot Deal\b/g, "Glove Deal"],
+  [/\bboot deal\b/g, "glove deal"],
+  [/wear their boots/g, "wear their gloves"],
+  [/Boots are boots/g, "Gloves are gloves"],
+  [/Your boots are four years old/g, "Your gloves are four years old"],
+  [/got him boots, a car/g, "got him gloves with his initials on, a car"],
+  [/nutmeg a seven-year-old/g, "save a seven-year-old's penalty"],
+  [
+    /The number 10 shirt and the penalties\./g,
+    "The number 1 shirt and a say in who plays in front of you.",
+  ],
+  [
+    /who had both, has stopped passing to you in training/g,
+    "who liked the old back four, has stopped passing back to you in training",
+  ],
+  [/Not for the goals/g, "Not for the saves"],
+  [/Send boots for the trophy cabinet/g, "Send gloves for the trophy cabinet"],
+  [/The boots go in the cabinet/g, "The gloves go in the cabinet"],
+  [/Turn up with boots and/g, "Turn up with gloves and"],
+  [/inside your boot, where/g, "inside your glove, where"],
+  [
+    /You are replaced on the hour and spend the rest of the match under a towel\./g,
+    "You spend ninety minutes punching things you should have caught, and the evening under a towel.",
+  ],
+  [
+    /A shot from forty yards with three better options\./g,
+    "A dribble out of your own area with three better options.",
+  ],
+  [/has left your boots exactly as they were/g, "has left your gloves exactly as they were"],
+];
+export function gkWords(text: string): string {
+  let t = text;
+  for (const [re, to] of GK_WORDS) t = t.replace(re, to);
+  return t;
+}
+
+/** Tournament football, from the only position that never gets brought on to change a game. */
+export const GK_TOURNAMENT: Record<string, Retelling> = {
+  t_bench: {
+    title: "[Number Two|A Word From The Coach|Bib Duty]",
+    body: "The coach of {nation} has taken you aside at breakfast. The other keeper starts the biggest game of the {tournament}. He says it is 'a feeling'. [He does not meet your eye.|He has brought a diagram, of a goal.|He says it three times.] Nobody brings a goalkeeper on to change a game. You will be watching this one in a bib.",
+    choices: [
+      {
+        label: "Take it well. Warm him up properly.",
+        check: { cat: "ment", diff: 4, bonus: { Professional: 12, Quiet: 6, Leader: 4 } },
+        win: [
+          "You hit crosses at him for forty minutes and tell him which way their penalty taker goes. He goes that way, in the eighty-first minute, and saves it. He points at you on the bench. The coach starts you in the next one and says nothing; neither do you.",
+          { won: 1, media: 8, morale: 8, grow: "ment" },
+        ],
+        lose: [
+          "You take it well, visibly, for the cameras. {nation} scrape through without you, and the other keeper is man of the match. You clap. It is the hardest thing you do all summer.",
+          { morale: -6, media: -3 },
+        ],
+      },
+      {
+        label: "Tell him, politely, that he's wrong.",
+        only: ["Maverick", "Showman", "Leader", "Sweeper Keeper", "Shot-Stopper"],
+        check: { cat: "ment", diff: -2 },
+        win: [
+          "He listens, to everyone's surprise including his own, and starts you. You make two saves you had no right to and are too tired to gloat.",
+          { won: 1, media: 10, fans: 6, morale: 6 },
+        ],
+        lose: [
+          "It is in the papers by lunchtime. You watch the whole match in a bib, next to the third-choice keeper, who has opinions on everything, most of them about you.",
+          { media: -8, morale: -8 },
+        ],
+      },
+    ],
+  },
+  t_extra: {
+    body: "Knockout game at the {tournament}, level after ninety minutes. [The outfield players' calves have filed for separation.|Half the team is lying down having their legs shaken.|The physio is handing out bananas like a man at a marathon.] Thirty minutes more, and they are all too tired to defend. Everything that happens now happens in front of you.",
+    choices: [
+      {
+        label: "Stay switched on. It only takes one.",
+        check: { cat: "ment", diff: 3, bonus: { "Shot-Stopper": 12, Professional: 6, Quiet: 6 } },
+        win: [
+          "In the 113th minute their substitute, the only man on the pitch who can still run, is through. You have had nothing to do for half an hour, and you are there anyway, with a boot and then a hand. {nation} break and score. You are carried off, technically, as a casualty.",
+          { won: 1, media: 10, fans: 8, fitness: -3 },
+        ],
+        lose: [
+          "Half an hour with nothing to do, and then one thing. You see it late. You watch the celebrations from a seated position on your six-yard line.",
+          { morale: -8, fitness: -5 },
+        ],
+      },
+      {
+        label: "Slow it down. Take a week over every goal kick.",
+        check: {
+          cat: "tech",
+          diff: 2,
+          bonus: { "Sweeper Keeper": 10, "Cross Claimer": 8, Quiet: 4 },
+        },
+        win: [
+          "You catch everything and then lie on it. You are booked for it, cheerfully. They chase, they tire, and in the last minute they leave a gap you could drive a team bus through. {nation} go through.",
+          { won: 1, media: 8, morale: 8, grow: "tech" },
+        ],
+        lose: [
+          "You slow it down so thoroughly that it stops. It goes to penalties, and {nation} lose the way they usually do, which this time includes you.",
+          { morale: -8, media: -3 },
+        ],
+      },
+    ],
+  },
+  t_semi: {
+    choices: [
+      {
+        label: "Organise. Shout until the back four can hear nothing else.",
+        check: { cat: "ment", bonus: { "Cross Claimer": 12, Leader: 10, Professional: 6 } },
+        win: [
+          "You talk for ninety minutes. In the 88th their best player, who hasn't had a clear sight of goal all night, tries one from an angle out of sheer boredom. You catch it and throw it forty yards, and that's the goal. That's the game.",
+          { won: 1, media: 12, fans: 10, morale: 10, grow: "ment" },
+        ],
+        lose: [
+          "You shout yourself hoarse. They find the one gap you weren't shouting about.",
+          { fitness: -4, morale: -6 },
+        ],
+      },
+      {
+        label: "Wait for the one save. Then make it.",
+        check: { cat: "tech", bonus: { "Shot-Stopper": 12, "Penalty Specialist": 6, Quiet: 5 } },
+        win: [
+          "One moment arrives, in the 71st minute: point-blank, going in. You were ready. The save is being painted on the side of a pub by Tuesday.",
+          { won: 1.2, media: 20, fans: 12, morale: 14 },
+        ],
+        lose: [
+          "The one moment arrives. You get a hand to it, and a hand is not enough. That hand has its own Wikipedia entry now.",
+          { media: -8, morale: -10 },
+        ],
+      },
+    ],
+  },
+};
+
 export const GK_OVERRIDES: Record<string, Retelling> = {
   debut: {
     body: "Your first start in goal for {club}. [The gloves are new and squeak.|The kit man has given you last year's shirt with somebody else's sweat patches.|The programme has you down as an outfield player.] The back four are all older than you and have not yet decided whether to listen.",
@@ -354,7 +488,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
           { media: 14, form: 10, trust: -4, star: 1 },
         ],
         lose: [
-          "You start taking the free kicks. All of them, including one on the halfway line. The scouts leave at half time.",
+          "You start taking the goal kicks short, the free kicks long and one penalty, which nobody asked you to. The scouts leave at half time.",
           { media: -6, trust: -10, form: -8 },
         ],
       },

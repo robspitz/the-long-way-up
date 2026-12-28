@@ -232,7 +232,17 @@ export function makeFixtures(g: Game, rng: Rng): void {
   const ci = myClub(g);
   const L = ci.league;
   const band = BANDS[ci.tier - 1] ?? [0.3, 0.8];
-  g.strength = band[0] + rng() * (band[1] - band[0]);
+  const x = rng();
+  // One or two giants in a small pond finish at the top of it nearly every year.
+  const elite =
+    ci.tier === 1
+      ? CLUBS.filter((c) => {
+          const o = clubInfo(g.clubMeta, c.id);
+          return o.league.id === L.id && o.tier === 1;
+        }).length
+      : 99;
+  const [lo, hi] = elite <= 3 ? [0, 0.12] : band;
+  g.strength = lo + x * (hi - lo);
   const real = CLUBS.filter(
     (c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id,
   ).map((c) => ({ opp: c.id }) as { opp: string; name?: string });
@@ -400,8 +410,47 @@ export function stateIn(text: string): [number, number] | null {
     const n = one[1]?.toLowerCase() === "a goal" ? 1 : (WORDS[(one[1] ?? "").toLowerCase()] ?? 1);
     return /down|behind/i.test(one[2] ?? "") ? [0, n] : [n, 0];
   }
-  const lvl = /(?<![\d-])(\d)-(\d)(?![\d-])/.exec(text);
-  if (lvl && lvl[1] === lvl[2]) return [Number(lvl[1]), Number(lvl[2])];
+  // Any other score the story states: "It's 0-1" is his side behind, "1-0, twenty left" ahead.
+  const any = SCORE_RE.exec(text);
+  if (any) {
+    const x = Number(any[1]);
+    const y = Number(any[2]);
+    if (x === y) return [x, y];
+    const near = text.slice(Math.max(0, any.index - 70), any.index + 70);
+    if (/\b(down|behind|trailing|losing|they lead|to them)\b/i.test(near))
+      return [Math.min(x, y), Math.max(x, y)];
+    if (/\b(up|ahead|leading|in front)\b/i.test(near)) return [Math.max(x, y), Math.min(x, y)];
+    return [x, y];
+  }
+  if (/\b(goalless|nil-nil|no score)\b/i.test(text)) return [0, 0];
+  return null;
+}
+
+/** What a league game is being played for, going by the table as it stands before it. */
+export interface Stake {
+  kind: "title" | "up" | "playoff" | "europe" | "down";
+  text: string;
+}
+export function stakeAt(g: Game, i: number, euroPlaces = 0): Stake | null {
+  const L = myClub(g).league;
+  const prev = g.fixtures[i - 1];
+  const pos = prev?.done ? prev.pos : 0;
+  if (!pos) return null;
+  const left = g.fixtures.length - i;
+  const reach = left <= 1 ? 1 : left <= 4 ? 2 : 3;
+  const trouble = L.size - L.downN - L.rpo + 1;
+  if (L.downN + L.rpo > 0 && L.down && pos >= trouble - reach)
+    return { kind: "down", text: "stay in the division" };
+  if (L.up) {
+    if (pos <= L.autoUp + reach)
+      return { kind: "up", text: pos <= 1 + (reach > 1 ? 1 : 0) ? "go up as champions" : "go up" };
+    if (L.po > 0 && pos <= L.autoUp + L.po + reach)
+      return { kind: "playoff", text: "make the play-offs" };
+    return null;
+  }
+  if (pos <= 1 + reach) return { kind: "title", text: "win the league" };
+  if (euroPlaces > 0 && pos <= euroPlaces + reach)
+    return { kind: "europe", text: "play in Europe next season" };
   return null;
 }
 

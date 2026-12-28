@@ -225,8 +225,26 @@ export const mgrBlurb = (style: MgrStyle) => MGR_STYLES.find((m) => m.id === sty
 /** Swaps agents and says who has gone and who has arrived. */
 export function newAgent(g: Game, rng: Rng): string {
   const old = g.people.agent.name;
+  // A man who has been sacked does not come back under the same first name.
+  const firsts = [
+    "Jonty",
+    "Piers",
+    "Marco",
+    "Seb",
+    "Zak",
+    "Rupert",
+    "Dean",
+    "Giles",
+    "Nico",
+    "Barney",
+  ];
+  const gone = (g.notes["agents"] ?? "").split("|").filter(Boolean);
+  gone.push(old.split(" ")[0] ?? old);
+  g.notes["agents"] = [...new Set(gone)].join("|");
+  const first = pick(rng, firsts);
+  const free = firsts.filter((f) => !gone.includes(f));
   g.people.agent = {
-    name: `${pick(rng, ["Jonty", "Piers", "Marco", "Seb", "Zak"])} ${pick(rng, SURNAMES)}`,
+    name: `${gone.includes(first) ? (free[0] ?? `${first} Jr`) : first} ${pick(rng, SURNAMES)}`,
     style: "Shark",
   };
   return `${old} has been thanked for the years, by text, and took it better than you deserved. Your new agent is ${g.people.agent.name}, a Shark. ${AGENT_BLURB.Shark}`;
@@ -374,12 +392,16 @@ export function seasonPeople(
   // The gaffer's job
   if (!g.parentClubId) {
     const bottomHalf = s.place > s.n * 0.6;
+    // A giant that finishes like an also-ran changes its manager.
+    const flop = myClub(g).tier === 1 && s.place > Math.max(4, Math.round(s.n * 0.3));
     const pSack =
       s.leagueMove === "down"
         ? 0.6
-        : s.leagueMove === "up" || s.trophies.length
-          ? 0.03
-          : (bottomHalf ? 0.28 : 0.07) + (g.year - m.since >= 4 ? 0.06 : 0);
+        : flop && !s.trophies.length
+          ? 0.85
+          : s.leagueMove === "up" || s.trophies.length
+            ? 0.03
+            : (bottomHalf ? 0.28 : 0.07) + (g.year - m.since >= 4 ? 0.06 : 0);
     if (rng() < pSack) {
       const old = m.name;
       const left = s.leagueMove === "up" || s.trophies.length > 0;
@@ -435,7 +457,9 @@ export function seasonPeople(
     r.seasons += 1;
     const cur = r.clubId ? clubInfo(g.clubMeta, r.clubId) : null;
     let moved = false;
-    if (!cur || Math.abs(cur.rating - r.ovr) > 5 || rng() < 0.12) moved = placeRival(g, rng);
+    const justMoved = g.flags["rvMoved"] !== undefined && g.year - g.flags["rvMoved"] <= 1;
+    if (!justMoved && (!cur || Math.abs(cur.rating - r.ovr) > 5 || rng() < 0.12))
+      moved = placeRival(g, rng);
     // Every so often the club that signs him is yours.
     if (
       moved &&

@@ -93,7 +93,7 @@ export function StickerCard({ st, name, nation }: { st: Sticker; name: string; n
             {st.no}
           </div>
           <div className="font-display text-[13cqw] font-bold tracking-wider text-primary">
-            NEED
+            {st.kind === "next" ? "SOON" : "NEED"}
           </div>
           <div className="px-1 text-[7.5cqw] leading-tight text-muted-foreground">
             {st.kind === "next" ? st.line : "The one nobody has"}

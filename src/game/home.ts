@@ -100,6 +100,14 @@ const FLOCKS = [
     day: "its hundredth anniversary, with a brass band and a march through the town",
   },
 ];
+/** The month a holy day really falls in, where it has one. */
+const HOLY_MONTH: Record<string, string> = { "Yom Kippur": "October", Vaisakhi: "April" };
+export function holyMonth(g: Game, body: string): string | null {
+  if (!body.includes("{holyDay}")) return null;
+  const day = flockOf(g).day;
+  for (const [k, m] of Object.entries(HOLY_MONTH)) if (day.startsWith(k)) return m;
+  return null;
+}
 const flockOf = (g: Game) =>
   (g.player.nation === "Israel" ? FLOCKS[2] : FLOCKS[h(g, 23) % FLOCKS.length]) ?? FLOCKS[0]!;
 

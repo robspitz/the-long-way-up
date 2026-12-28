@@ -56,22 +56,22 @@ describe("real managers", () => {
     expect(again.manager).not.toBe("Mikel Arteta");
   });
 
-  it("real managers have all moved on within five years, with the odd one resurfacing elsewhere", () => {
+  it("real managers have all moved on within eleven years, with some resurfacing elsewhere", () => {
     for (const id of Object.keys(REAL_MANAGERS)) {
       expect(realUntil(start, id)).toBeGreaterThan(2026);
-      expect(realUntil(start, id)).toBeLessThanOrEqual(2031);
-      const late = at(id, 2032);
+      expect(realUntil(start, id)).toBeLessThanOrEqual(2037);
+      const late = at(id, 2038);
       expect(late.manager).not.toBe(REAL_MANAGERS[id]?.[0]);
     }
     let back = 0;
     let total = 0;
     for (const id of Object.keys(REAL_MANAGERS))
-      for (let y = 2032; y < 2038; y++) {
+      for (let y = 2038; y < 2044; y++) {
         total++;
         if (isRealManager(at(id, y).manager)) back++;
       }
     expect(back).toBeGreaterThan(0);
-    expect(back / total).toBeLessThan(0.25);
+    expect(back / total).toBeLessThan(0.6);
   });
 });
 
