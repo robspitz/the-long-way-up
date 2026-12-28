@@ -386,7 +386,7 @@ export function seasonPeople(
           `${g.people.family.parent === "your mum" ? "Your mum" : "Your dad"} says it isn't a competition. It is.`,
           "Level, near enough, for another year. It is exhausting for both of you.",
           "The papers have run the comparison table again. You have both pretended not to read it.",
-          "He is one good month from going past you, and knows it.",
+          "You are one good month from going past him, and he knows it.",
         ],
         rng,
       )}`;
@@ -460,12 +460,13 @@ export function followerTarget(g: Game): number {
     (g.meters.media / 100) * 0.6 +
     Math.max(0, overall(g) - 80) * 0.12 +
     Math.min(0.4, g.caps / 250);
-  return Math.pow(10, log);
+  // Fifty million is the ceiling: beyond that he would be a brand, not a footballer.
+  return Math.pow(10, Math.min(7.7, log));
 }
 /** A following grows towards what his standing supports, and never more than doubles-and-a-half in a year. */
 function growFollowers(g: Game): number {
   const target = followerTarget(g);
-  if (g.followers > target * 2) return Math.round(g.followers * 0.9);
+  if (g.followers > target * 1.3) return Math.round(g.followers * 0.9);
   if (target <= g.followers) return Math.round(g.followers * 0.985);
   return Math.round(Math.min(g.followers * 2.5, g.followers + (target - g.followers) * 0.3));
 }

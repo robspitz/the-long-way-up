@@ -843,7 +843,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
             form: 12,
             confidence: 14,
             morale: 12,
-            followers: 0.8,
+            followers: 0.5,
             rating: 0.12,
           },
         ],
@@ -865,7 +865,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
             form: 14,
             confidence: 16,
             morale: 14,
-            followers: 1,
+            followers: 0.5,
             rating: 0.15,
             legacy: 1,
           },
@@ -885,7 +885,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
         check: { cat: "phys", diff: -6, bonus: { "Cross Claimer": 12, Maverick: 8, Showman: 6 } },
         win: [
           "You run a hundred yards in a shirt nobody is marking. The corner is poor. It hits your shoulder, then your ear, then the net. There is a pitch invasion. A steward kisses you. {club} are staying up, and the goalkeeper scored.",
-          { fans: 24, form: 12, confidence: 14, trust: 10, morale: 12, followers: 0.8, media: 14 },
+          { fans: 24, form: 12, confidence: 14, trust: 10, morale: 12, followers: 0.5, media: 14 },
         ],
         lose: [
           "You go up. The corner is cleared, and you turn to see the ball, their winger and your empty goal all heading in the same direction. He takes his time over it.",
@@ -947,7 +947,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
         },
         win: [
           "Their captain always goes to his right when it matters. It matters. You are there before the ball is, and by the time their fifth man blazes over, a country that had its hands over its eyes has taken them away.",
-          { fans: 16, media: 18, form: 12, won: 2, followers: 0.6, star: 1 },
+          { fans: 16, media: 18, form: 12, won: 2, followers: 0.5, star: 1 },
         ],
         lose: [
           "You go the right way four times out of five and touch none of them. The homework was correct. The penalties were better.",
@@ -962,7 +962,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
         },
         win: [
           "You re-tie a boot that was already tied. You ask the referee about the spot. Their second taker has had eleven seconds to think about it and uses them badly. {nation} go through, and you are briefly a verb.",
-          { fans: 14, media: 20, form: 12, won: 2, followers: 0.8, star: 1 },
+          { fans: 14, media: 20, form: 12, won: 2, followers: 0.5, star: 1 },
         ],
         lose: [
           "The referee books you for time-wasting during a penalty shoot-out, which nobody in the ground knew was possible. Then they score all five.",
@@ -975,7 +975,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
         check: { cat: "tech", p: (g) => shootoutSave(g, -0.08) },
         win: [
           "You save their third, then score {nation}'s fourth, low and smug. Your goalkeeping coach has to sit down.",
-          { fans: 20, media: 24, form: 14, won: 2, followers: 1, star: 1 },
+          { fans: 20, media: 24, form: 14, won: 2, followers: 0.5, star: 1 },
         ],
         lose: [
           "You save none and hit the post with yours. The clip is played before every shoot-out for the next ten years, as a warning.",
@@ -1082,7 +1082,7 @@ export const GK_MOMENTS: CardDef[] = [
         check: { cat: "phys", diff: -8, bonus: { "Cross Claimer": 14, Maverick: 6, Showman: 6 } },
         win: [
           "Nobody marks the keeper. Nobody ever does. You meet it with your forehead, more or less, and it goes in off the underside of the bar. You run the full hundred yards back with nine men hanging off you, because nobody has told you where goalkeepers celebrate.",
-          { fans: 24, media: 20, form: 12, confidence: 12, followers: 1, morale: 12 },
+          { fans: 24, media: 20, form: 12, confidence: 12, followers: 0.5, morale: 12 },
         ],
         lose: [
           "You get a touch. It goes out for a goal kick, which their keeper takes quickly, to a winger with sixty yards of grass and no goalkeeper in front of him. You are still running when it goes in.",
@@ -1348,4 +1348,9 @@ export const GK_MEMORY: Record<string, [string, string]> = {
   gk_cross: ["the catch in the last minute", "the cross he dropped"],
   gk_one_v_one: ["the one-on-one", "the one-on-one"],
   pen_first: ["his first penalty save", "his first penalty"],
+  final_day: ["the final-day clean sheet", "the final day"],
+  old_club: ["the clean sheet against {old}", "the day {old} had the last laugh"],
+  survival_day: ["the day he kept {club} up", "the day {club} went down"],
+  cup_final_pen: ["the cup final shoot-out", "the cup final shoot-out that got away"],
+  debut: ["the debut in goal", "the debut nobody mentions"],
 };

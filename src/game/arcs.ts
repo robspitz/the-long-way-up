@@ -354,7 +354,7 @@ export const ECHOES: CardDef[] = [
         label: "Say nothing. Score past him.",
         check: { cat: "ovr", diff: -3, bonus: { Poacher: 8, Maverick: 6, Showman: 6 } },
         win: [
-          "You {star}, and he's the one picking it out. He says something as you jog back. You'll tell people it was 'well played'.",
+          "You {goal}, and he's the one picking it out. He says something as you jog back. You'll tell people it was 'well played'.",
           { form: 10, confidence: 8, star: 1 },
         ],
         lose: [
@@ -612,7 +612,12 @@ export const ARC_EVENTS: CardDef[] = [
     id: "training_fifty",
     title: "Fifty-Fifty",
     pos: OUTFIELD,
-    when: (g) => g.age <= 23 && g.seasonNo >= 1 && !flag(g, "clattered") && !flag(g, "pulled_out"),
+    when: (g) =>
+      h(g, 10) % 3 !== 0 &&
+      g.age <= 23 &&
+      g.seasonNo >= 1 &&
+      !flag(g, "clattered") &&
+      !flag(g, "pulled_out"),
     body: "A five-a-side in training that was meant to be 'light'. The ball breaks loose in the area and it's between you and {clat}, eighteen, the third-choice keeper, who is coming out for it head first with his eyes shut because somebody has told him that's what brave is. {mgr} is watching.",
     choices: [
       {
@@ -684,8 +689,8 @@ export const ARC_EVENTS: CardDef[] = [
     title: "They've Written You A Song",
     when: (g) =>
       !g.chant &&
-      g.meters.fans >= 70 &&
-      g.clubSeasons >= 2 &&
+      g.meters.fans >= 80 &&
+      g.clubSeasons >= 3 &&
       !g.parentClubId &&
       g.memories.some((m) => m.good && m.kind === "moment" && m.clubId === g.clubId),
     body: "It starts in the corner where the drum is, away at [a ground with no roof|a ground where the away end is behind a pillar|somewhere it took five hours to get to], and by the second half the whole end has it. It's about you. It has your name in it, a rhyme that doesn't quite work, and a claim about your ability that isn't strictly true. {mate} says you've gone red.",
@@ -790,6 +795,8 @@ export const ARC_EVENTS: CardDef[] = [
     id: "agent_sack",
     title: "{agent} Isn't Picking Up",
     when: (g) =>
+      // Half of all agents are like this. The other half pick up.
+      h(g, 9) % 2 === 0 &&
       g.age >= 21 &&
       g.seasonNo >= 4 &&
       flag(g, "agentTalk") < g.year - 5 &&
@@ -961,7 +968,7 @@ export const ARC_FOLLOW: CardDef[] = [
         only: ["Maverick", "Showman", "Pace Merchant", "Engine"],
         check: { cat: "phys", diff: -3 },
         win: [
-          "Flat out, first minute, and it holds, and you don't stop running until they substitute you. You {star}. The physio is on his feet before anyone, then sits down again and pretends he wasn't.",
+          "Flat out, first minute, and it holds, and you don't stop running until they substitute you. You {goal}. The physio is on his feet before anyone, then sits down again and pretends he wasn't.",
           { fans: 16, confidence: 14, form: 12, morale: 12, star: 1 },
         ],
         lose: [
@@ -1075,7 +1082,7 @@ export const RIVAL_MOMENTS: CardDef[] = [
           bonus: { Showman: 10, Maverick: 8, Technician: 6, "Pace Merchant": 6 },
         },
         win: [
-          "You take the ball off him twice, go past him once, and {star} with him two yards away, close enough to hear you breathe out. It's on every highlights package with his face in the background.",
+          "You take the ball off him twice, go past him once, and {goal} with him two yards away, close enough to hear you breathe out. It's on every highlights package with his face in the background.",
           { form: 12, confidence: 14, media: 12, fans: 10, star: 1, flag: "h2h_won" },
         ],
         lose: [
@@ -1117,7 +1124,7 @@ export const RARE_MOMENTS: CardDef[] = [
         check: { cat: "phys", diff: -8, bonus: { "Brick Wall": 10, Quiet: 4 } },
         win: [
           "The free kick hits you. You weren't diving so much as flinching, but it hits you, and stays out. Then a corner, which you punch with both hands and your eyes shut. Nineteen minutes plus stoppages. Nothing goes in. You sleep in the gloves.",
-          { fans: 22, media: 16, form: 8, trust: 12, confidence: 10, followers: 0.6, morale: 12 },
+          { fans: 22, media: 16, form: 8, trust: 12, confidence: 10, followers: 0.5, morale: 12 },
         ],
         lose: [
           "You get a hand to the first one. That's what the report says: 'got a hand to it'. Also to the second. The away end applauds you off anyway, for the shirt as much as anything.",
@@ -1133,7 +1140,7 @@ export const RARE_MOMENTS: CardDef[] = [
         },
         win: [
           "You spend twenty minutes thirty yards off your line, heading things and shouting 'keeper's' at nobody. It is ludicrous and it works. In stoppage time you save a one-on-one with your face. There's a statue campaign by Monday, which is a joke, mostly.",
-          { fans: 24, media: 20, form: 10, confidence: 12, followers: 1, morale: 12, legacy: 1 },
+          { fans: 24, media: 20, form: 10, confidence: 12, followers: 0.5, morale: 12, legacy: 1 },
         ],
         lose: [
           "You come out to sweep and are lobbed from forty yards by a centre-half who has never scored in his life. He does a lap of honour. You can't even be cross.",
@@ -1250,7 +1257,7 @@ export const RARE_MOMENTS: CardDef[] = [
         check: { cat: "tech", diff: -8, bonus: { "Sweeper Keeper": 14, Maverick: 8, Showman: 8 } },
         win: [
           "It bounces once on the edge of their area and goes over him while he's still backpedalling, arms going like a man on ice. Ninety-odd yards. You don't celebrate; you just stand there with your hands on your head. A goalkeeper has scored. It will be the first question in every pub quiz in the town for forty years.",
-          { fans: 24, media: 24, form: 10, confidence: 12, followers: 1.2, morale: 14, legacy: 1 },
+          { fans: 24, media: 24, form: 10, confidence: 12, followers: 0.5, morale: 14, legacy: 1 },
         ],
         lose: [
           "It bounces once and their keeper, who has got back just in time, tips it over in a panic. So close that both benches applaud. He doesn't leave his line again all afternoon.",
@@ -1581,25 +1588,25 @@ export function pickGoal(g: Game): SeasonGoal {
   if (!r.retired && r.clubId && Math.abs(r.ovr - mine) <= 4)
     out.push({ kind: "rival", target: 0, text: `Finish the season rated above ${r.name}` });
   if (g.meters.fans < 46 && g.clubSeasons >= 1)
-    out.push({ kind: "fans", target: 58, text: "Win the fans back: Fan Love 58 by May" });
+    out.push({ kind: "fans", target: 60, text: "Win the fans back: Fan Love 60 by May" });
   if (starter) {
     const scale = Math.exp(Math.max(-8, Math.min(8, edge)) / 25) * (L.games / 46);
     if (pos === "ST") {
-      const n = Math.max(8, Math.round((15 * scale) / 1));
+      const n = Math.max(9, Math.round(21 * scale));
       out.push({ kind: "goals", target: n, text: `Score ${n} goals` });
     } else if (pos === "W" || pos === "AM") {
-      const n = Math.max(6, Math.round(9 * scale));
+      const n = Math.max(7, Math.round(12 * scale));
       out.push({ kind: "goals", target: n, text: `Score ${n} goals` });
-      const a = Math.max(6, Math.round(9 * scale));
+      const a = Math.max(7, Math.round(11 * scale));
       out.push({ kind: "assists", target: a, text: `Make ${a} assists` });
     } else if (pos === "CM") {
-      const a = Math.max(5, Math.round(7 * scale));
+      const a = Math.max(6, Math.round(9 * scale));
       out.push({ kind: "assists", target: a, text: `Make ${a} assists` });
     } else if (pos === "GK" || pos === "CB" || pos === "FB") {
-      const n = Math.max(6, Math.round((pos === "GK" ? 11 : 10) * (L.games / 46)));
+      const n = Math.max(6, Math.round((pos === "GK" ? 15 : 13) * (L.games / 46)));
       out.push({ kind: "cs", target: n, text: `Keep ${n} clean sheets` });
     }
-    out.push({ kind: "rating", target: 7, text: "Average 7.00 or better" });
+    out.push({ kind: "rating", target: 7.3, text: "Average 7.30 or better" });
   }
   if (!out.length)
     out.push({ kind: "apps", target: 10, text: "Get off the bench: 10 appearances" });
@@ -1646,7 +1653,7 @@ export function judgeGoal(goal: SeasonGoal, s: GoalStats): { met: boolean; resul
       return { met: (s.cs ?? 0) >= goal.target, result: `${s.cs ?? 0} clean sheets` };
     case "rating":
       return {
-        met: s.rating >= 7,
+        met: s.rating >= goal.target,
         result: s.rating ? `${s.rating.toFixed(2)} average` : "no games",
       };
     case "fans":

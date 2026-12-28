@@ -53,6 +53,9 @@ use the editor.
 - One-off set pieces (deadline day, the "Robbed" row) are capped per career with a flag, and repeat visits get their own text. Why: nothing is told word for word twice in a career.
 - Each league's promotion, play-off and relegation places are fields on the league in `src/game/clubs.ts` (`autoUp`, `po`, `downN`, `rpo`); the season result and the table graphic both read them. Why: the rules and the picture cannot drift apart.
 - A club that drops out of a modelled division moves to a lower league entry (fixture lists filled from `FILLERS` in `src/game/season.ts`) rather than being deleted. Why: old saves reference club ids.
-- Lines that can recur in a career (negotiation, report, tournament) are picked with `fresh` in `src/game/engine.ts`, which prefers the least-used variant. Why: nothing reads the same twice.
+- Lines that can recur in a career (negotiation, report, tournament) are picked with `fresh` in `src/game/core.ts`, which prefers the least-used variant. Why: nothing reads the same twice.
 - Additional abroad leagues, real clubs and badges live in `src/game/abroad.ts`; `clubs.ts`, `badges.ts` and `season.ts` spread that data into their collections. Why: the growing destination set stays in one readable data module.
 - English non-league clubs, badges and the lower-tier leagues live in `src/game/nonleague.ts`; a relegated club's destination comes from `dropLeague` there, not from `league.down` directly. Why: the pyramid splits by geography below the National League.
+- Goalkeeper retellings are keyed by story id (`GK_OVERRIDES` in `src/game/keeper.ts`, `ARC_GK`, `BIG_GK`) and applied in `buildCard`; traits come from `traitsFor(position)`. Why: keepers never get outfield text.
+- Delayed consequences, arcs, rare events and the season goal are data in `src/game/arcs.ts`; a choice sets a flag (place and manager in `g.notes`) or a same-season follow-up via `Fx.then`. Why: payoffs need no engine code.
+- Big matches are three act cards in `src/game/bigmatch.ts`; `playAct` moves the score and settles the fixture. Why: score, text and table agree.

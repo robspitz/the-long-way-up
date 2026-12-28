@@ -1387,6 +1387,15 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     first: g.player.name.split(" ")[0] ?? g.player.name,
     country: ci.league.countryName,
     star: starPhrase(g),
+    // The same, in a game that is not over yet.
+    goal:
+      g.player.position === "GK"
+        ? "make the save that matters"
+        : g.player.position === "CB" || g.player.position === "FB"
+          ? "head one in from a corner"
+          : g.player.position === "DM" || g.player.position === "CM"
+            ? "arrive late in the box and score"
+            : "score",
     pendeed:
       g.player.position === "GK"
         ? "a full-stretch save, strong wrist"
@@ -1537,8 +1546,8 @@ const FIRST_GAMES = ["new_shirt", "new_shirt_b", "new_shirt_c"];
 function gkTelling(id: string): Partial<Pick<CardDef, "title" | "body" | "choices">> | undefined {
   return GK_OVERRIDES[id] ?? ARC_GK[id] ?? BIG_GK[id];
 }
-const memoryText = (id: string): [string, string] | undefined =>
-  MEMORY_TEXT[id] ?? GK_MEMORY[id] ?? ARC_MEMORY[id];
+const memoryText = (g: Game, id: string): [string, string] | undefined =>
+  (g.player.position === "GK" ? GK_MEMORY[id] : undefined) ?? MEMORY_TEXT[id] ?? ARC_MEMORY[id];
 
 function buildCard(
   def: CardDef,
@@ -2265,7 +2274,6 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
   if (res === "W") {
     g.meters.fans = clamp(g.meters.fans + 6, 0, 100);
     g.meters.morale = clamp(g.meters.morale + 5, 0, 100);
-    g.form = clamp(g.form + 4, 0, 100);
     g.work.highlight = card.title.split(":")[0] ?? card.title;
     if (card.fix === undefined) {
       g.work.cupWon = true;
@@ -2401,10 +2409,13 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
     const before = g.followers;
     // Going viral helps most when you are still small for your standing.
     const room = g.followers > followerTarget(g) ? 0.25 : 1;
-    g.followers = Math.max(
+    const grown = Math.max(
       50,
       Math.round(g.followers * (1 + (fx.followers > 0 ? fx.followers * room : fx.followers))),
     );
+    // Even the best night of a career cannot take him far past what his standing supports.
+    g.followers =
+      fx.followers > 0 ? Math.min(grown, Math.max(before, followerTarget(g) * 1.3)) : grown;
     d.push({
       label: "Followers",
       amount: `${fx.followers > 0 ? "+" : "-"}${compact(Math.abs(g.followers - before))}`,
@@ -2624,7 +2635,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     const big = success
       ? !!out.fx.star || !!out.fx.trophy || (out.fx.form ?? 0) >= 10
       : (out.fx.form ?? 0) <= -10;
-    const mt = memoryText(card.id);
+    const mt = memoryText(g, card.id);
     if (big && mt) {
       const text = fill(mt[success ? 0 : 1], ctxFor(g, rng), rng);
       g.memories.push({
@@ -2644,7 +2655,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
         g.meters.fans = clamp(g.meters.fans + 3, 0, 100);
         g.maxFans = Math.max(g.maxFans, g.meters.fans);
       }
-      if (g.followers < followerTarget(g) * 1.5)
+      if (g.followers < followerTarget(g) * 1.1)
         g.followers = Math.round(g.followers * (success ? 1.1 : 1.05));
       post = post ?? momentPost(g, success, card.title, rng);
     }
@@ -3284,10 +3295,12 @@ function simulateSeason(g: Game, rng: Rng) {
     goalOut = { text: g.goal.text, ...j };
     if (j.met) {
       g.flags["goalsMet"] = (g.flags["goalsMet"] ?? 0) + 1;
-      g.meters.confidence = clamp(g.meters.confidence + 5, 0, 100);
-      g.meters.morale = clamp(g.meters.morale + 4, 0, 100);
-      g.meters.trust = clamp(g.meters.trust + 3, 0, 100);
-    } else g.meters.confidence = clamp(g.meters.confidence - 3, 0, 100);
+      g.meters.confidence = clamp(g.meters.confidence + 2, 0, 100);
+      g.meters.morale = clamp(g.meters.morale + 3, 0, 100);
+    } else {
+      g.meters.confidence = clamp(g.meters.confidence - 3, 0, 100);
+      g.meters.morale = clamp(g.meters.morale - 2, 0, 100);
+    }
     g.goal = null;
   }
 

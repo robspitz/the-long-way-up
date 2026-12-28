@@ -364,7 +364,7 @@ export const LIFE_EVENTS: CardDef[] = [
     id: "sponsor_offer",
     title: "Brand Partnerships",
     when: (g) => g.meters.media >= 38 && !g.sponsor && g.age >= 19,
-    body: "{agent} has two offers and reads them out with equal gravity. One is from an [energy drink the colour of antifreeze|online bookmaker with a cartoon owl|crypto exchange nobody can explain]. The other is from [a tyre-fitters|a family pie firm|a carpet warehouse] half a mile from the ground.",
+    body: "{agent} has two offers and reads them out with equal gravity. One is from [an energy drink the colour of antifreeze|an online bookmaker with a cartoon owl|a crypto exchange nobody can explain]. The other is from [a tyre-fitters|a family pie firm|a carpet warehouse] half a mile from the ground.",
     choices: [
       {
         label: "Take the big money.",
@@ -916,7 +916,7 @@ export const LIFE_EVENTS: CardDef[] = [
         label: "Pretend you haven't seen it.",
         only: ["Quiet"],
         win: [
-          "You have seen it. They know you've seen it. You scored facing it. No more needs saying.",
+          "You have seen it. They know you've seen it. You played the whole second half facing it, rather well. No more needs saying.",
           { fans: 7, form: 5 },
         ],
       },

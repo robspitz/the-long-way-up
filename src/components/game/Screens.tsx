@@ -937,20 +937,19 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
           <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
         </Panel>
         {r.goal && (
-          <Panel
-            className={cn(r.goal.met ? "border-pitch/50" : "border-destructive/30")}
-            data-testid="goal-result"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="label-caps flex items-center gap-1.5">
-                <Target className="size-3.5" /> This season's goal
-              </span>
-              <Chip tone={r.goal.met ? "pitch" : "bad"}>{r.goal.met ? "Done" : "Missed"}</Chip>
-            </div>
-            <p className="mt-1 text-[0.95rem]">
-              {r.goal.text}. <span className="text-muted-foreground">You: {r.goal.result}.</span>
-            </p>
-          </Panel>
+          <div data-testid="goal-result">
+            <Panel className={cn(r.goal.met ? "border-pitch/50" : "border-destructive/30")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="label-caps flex items-center gap-1.5">
+                  <Target className="size-3.5" /> This season's goal
+                </span>
+                <Chip tone={r.goal.met ? "pitch" : "bad"}>{r.goal.met ? "Done" : "Missed"}</Chip>
+              </div>
+              <p className="mt-1 text-[0.95rem]">
+                {r.goal.text}. <span className="text-muted-foreground">You: {r.goal.result}.</span>
+              </p>
+            </Panel>
+          </div>
         )}
         {r.gk ? (
           <div

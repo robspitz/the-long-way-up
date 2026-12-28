@@ -25,7 +25,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function buildStory(g: Game, s: StoryIn): CareerStory {
   const first = g.player.name.split(" ")[0] ?? g.player.name;
   const f = g.people.family;
-  const parent = f.parent;
+  const parent = f.parent.replace(/^your/, "his");
   const Parent = cap(parent);
   const rv = g.people.rival;
   const gk = g.player.position === "GK";
@@ -50,7 +50,7 @@ export function buildStory(g: Game, s: StoryIn): CareerStory {
   const number = gk ? `${s.cs} clean sheets` : `${s.goals} goals`;
   paras.push({
     head: "The road",
-    text: `${g.player.name} signed for ${firstClub} at sixteen, in ${s.startYear}, as a ${POS_NAME[g.player.position]} with a kit bag and ${parent} in the car park. He finished at ${g.age}, ${g.history.length} season${g.history.length === 1 ? "" : "s"} later${lastClub !== firstClub ? `, at ${lastClub}` : ", at the same club, which almost nobody does"}. In between: ${list(road)}${stints.length > 9 ? " and several more besides" : ""}. ${s.apps} games, ${number}, a peak rating of ${s.peak}${s.caps ? ` and ${s.caps} caps for ${g.player.nation}` : ""}. ${s.trophies.length ? `He won ${s.trophies.length === 1 ? "one thing" : `${s.trophies.length} things`}: ${list(s.trophies.slice(0, 5))}${s.trophies.length > 5 ? ", among others" : ""}.` : "He won nothing you could put on a shelf, which is true of most of the people who have ever played the game."}${isNW(g) ? " He never once played for a club outside the North West." : ""}`,
+    text: `${g.player.name} signed for ${firstClub} at sixteen, in ${s.startYear}, as a ${POS_NAME[g.player.position]} with a kit bag and ${parent} in the car park. He finished at ${g.age}, ${g.history.length} season${g.history.length === 1 ? "" : "s"} later${lastClub !== firstClub ? `, at ${lastClub}` : ", at the same club, which almost nobody does"}. The road went: ${stints.length > 9 ? `${road.join(", ")} and several more besides` : list(road)}. ${s.apps} games, ${number}, a peak rating of ${s.peak}${s.caps ? ` and ${s.caps} caps for ${g.player.nation}` : ""}. ${s.trophies.length ? `He won ${s.trophies.length === 1 ? "one thing" : `${s.trophies.length} things`}: ${list(s.trophies.slice(0, 5))}${s.trophies.length > 5 ? ", among others" : ""}.` : "He won nothing you could put on a shelf, which is true of most of the people who have ever played the game."}${isNW(g) ? " He never once played for a club outside the North West." : ""}`,
   });
 
   // The best of it
@@ -60,7 +60,7 @@ export function buildStory(g: Game, s: StoryIn): CareerStory {
   paras.push({
     head: "The best of it",
     text: best
-      ? `Ask anybody at ${getClub(best.clubId).name} and they'll tell you about ${best.text}, in ${best.year}. They'll tell it wrong - the distance grows a yard a year - and ${first} has stopped correcting them.${good.length > 1 ? ` There was also ${good[good.length - 1]?.text ?? ""}, which he brings up himself.` : ""}${g.chant ? ` At ${getClub(g.chant.clubId).name} they still sing ${g.chant.text}, at weddings as well as matches.` : ""}`
+      ? `Ask anybody at ${getClub(best.clubId).name} and they'll tell you about ${best.text}, in ${best.year}. They'll tell it wrong - it improves a little every year - and ${first} has stopped correcting them.${good.length > 1 ? ` There was also ${good[good.length - 1]?.text ?? ""}, which he brings up himself.` : ""}${g.chant ? ` At ${getClub(g.chant.clubId).name} they still sing ${g.chant.text}, at weddings as well as matches.` : ""}`
       : bestSeason && bestSeason.rating > 0
         ? `There was no single afternoon. There was ${bestSeason.season} at ${getClub(bestSeason.clubId).name}: ${bestSeason.apps} games at ${bestSeason.rating.toFixed(2)}, a year in which he was simply good every week and nobody wrote a song about it. He would take that season over most people's highlights.`
         : `There was no single afternoon, and not many games. But he was a professional footballer, paid for it, with a peg and a number, and that is the best of it.`,
@@ -106,7 +106,7 @@ export function buildStory(g: Game, s: StoryIn): CareerStory {
     said = `'We were level for twenty years and we'll both go to our graves saying we edged it. I'll say this: I knew where he was in every league table he was ever in. I expect he knew where I was.'`;
   paras.push({
     head: `What ${rv.name} says`,
-    text: `${rv.name}${rv.clubId ? `, last of ${getClub(rv.clubId).name},` : ""} finished behind him in ${rv.ahead} of the ${rv.seasons} season${rv.seasons === 1 ? "" : "s"} anybody was counting.${flag("h2h_won") ? " They met on the pitch, too, and that one didn't go his way." : ""} Asked about it now: ${said}`,
+    text: `${rv.name}${rv.clubId ? `, last of ${getClub(rv.clubId).name},` : ""} finished behind him in ${rv.ahead} of the ${rv.seasons} season${rv.seasons === 1 ? "" : "s"} anybody was counting.${flag("h2h_won") ? ` They met on the pitch, too, and ${first} had the better of it.` : ""} Asked about it now: ${said}`,
   });
 
   // Row F, seat 12
@@ -139,7 +139,7 @@ export function buildStory(g: Game, s: StoryIn): CareerStory {
   const kid = f.kids[0];
   paras.push({
     head: "What was left",
-    text: `${things.length ? `Along the way there was ${list(things)}. ` : ""}He finished with ${money(g.savings)} in the bank${g.savings < 20000 ? ", which is to say he finished" : g.savings >= 2000000 ? " and an accountant who sends a Christmas card" : ""}.${set ? ` Each summer he set himself one thing to do, and did it ${met} time${met === 1 ? "" : "s"} out of ${set}.` : ""}${after ? ` Afterwards: ${after.title.toLowerCase()}.` : ""} ${f.partner ? `${f.partner} says he is easier to live with now there's no fixture list on the fridge${kid ? `, and ${kid} has started asking what he was like as a player` : ""}.` : kid ? `${kid} has started asking what he was like as a player.` : `He still wakes up on Saturdays at the time the coach used to leave.`} The answer, as far as anyone can tell, is: ${g.ending?.title.toLowerCase() ?? "a footballer"}. ${s.title === "Journeyman" ? "There are worse things to have been." : "He'll take that."}`,
+    text: `${things.length ? `Along the way there was ${list(things)}. ` : ""}He finished with ${money(g.savings)} in the bank${g.savings < 20000 ? ", which is to say he finished" : g.savings >= 2000000 ? " and an accountant who sends a Christmas card" : ""}.${set ? ` Each summer he set himself one thing to do, and did it ${met} time${met === 1 ? "" : "s"} out of ${set}.` : ""}${after ? ` Afterwards: ${after.title.charAt(0).toLowerCase()}${after.title.slice(1)}.` : ""} ${f.partner ? `${f.partner} says he is easier to live with now there's no fixture list on the fridge${kid ? `, and ${kid} has started asking what he was like as a player` : ""}.` : kid ? `${kid} has started asking what he was like as a player.` : `He still wakes up on Saturdays at the time the coach used to leave.`} The short answer, as far as anyone can tell, is: ${g.ending?.title ?? "a footballer"}. ${s.title === "Journeyman" ? "There are worse things to have been." : "He'll take that."}`,
   });
 
   return { title: `${g.player.name}: the long way up`, paras };

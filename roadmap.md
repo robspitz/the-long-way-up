@@ -14,7 +14,10 @@ Abroad variety is complete: 17 additional playable leagues with 202 real clubs a
 
 Non-league pyramid is complete: 115 real clubs with badges added across the National League (now 24), National League North and South (24 each), the Northern Premier League (22) and its new West and East divisions (22 each); relegation splits by geography, National League South drops into an Isthmian League with real opponents; FA Cup qualifier and FA Trophy match moments, three part-time day-job stories, a guaranteed part-time first offer for a Non-League Kid, new local rivalries. 71 tests pass.
 
+Fix batch 3 is complete: goalkeepers have their own traits, training, debut, scenes and report numbers (saves, conceded, errors), with penalty saves at about one in four; grammar and repeated-joke fixes; form moves with results; safer restart dialog; social posts as @handle then name. New: choices that come back years later, a season goal, three-part big matches, rival head-to-heads / transfer races / team-mates, rare events, injury comeback arc, contract standoff and pre-contract, loan-army exit, tournament squad and golden-generation stories, visible manager standing, fan chant, first flat and entourage, agent switches, a "go into business" afterlife and a one-page career story with image. 96 tests pass; checked on a phone-sized screen with a full Quick goalkeeper career.
+
 Ideas for later (not started)
+
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).
 - More events and match moments, so Full-pace careers past 20 seasons repeat even less.
 - A playable manager career after retirement; comparing results for the same seed code.

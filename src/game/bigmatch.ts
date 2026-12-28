@@ -43,11 +43,11 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "phys", bonus: { "Brick Wall": 10, Engine: 8, Leader: 6 } },
             win: [
               "You get there first by the width of a stud and come out with the ball and a noise from the stand usually kept for goals. {club} pour forward off the back of it and score inside a minute.",
-              { fans: 6, form: 4, trust: 3 },
+              { fans: 6, form: 2, trust: 3 },
             ],
             lose: [
               "He gets there first. You get there second, and late, and are booked. From the free kick they score. The away end, which has been saving it up all week, lets it out.",
-              { fans: -3, form: -4 },
+              { fans: -3, form: -2 },
             ],
           },
           {
@@ -58,11 +58,11 @@ export const BIG_MATCHES: BigMatch[] = [
             },
             win: [
               "While everyone else is still arguing, you take a touch and slide {mate} through. One-nil. Somebody near the dugout says 'cool as you like', which in a derby is practically a medical opinion.",
-              { assists: 1, form: 5, trust: 4 },
+              { assists: 1, form: 2, trust: 4 },
             ],
             lose: [
               "You take a touch. In a derby nobody gets a touch. Their number eight goes off with the ball and, shortly afterwards, they have the lead.",
-              { form: -5, trust: -2 },
+              { form: -2, trust: -2 },
             ],
           },
         ],
@@ -76,12 +76,12 @@ export const BIG_MATCHES: BigMatch[] = [
             label: "Drag the game your way. Demand it.",
             check: { cat: "ovr", bonus: { Leader: 10, Showman: 6, Engine: 6 } },
             win: [
-              "For ten minutes you're everywhere, pointing and shouting and winning things, and {club} score from the pressure. You {star}, more or less with your shin. Nobody will ask which part.",
-              { star: 1, fans: 8, form: 6 },
+              "For ten minutes you're everywhere, pointing and shouting and winning things, and {club} score from the pressure. You {goal}, more or less with your shin. Nobody will ask which part.",
+              { star: 1, fans: 8, form: 3 },
             ],
             lose: [
               "You try to do everybody's job and leave your own undone. They score through the space where you should have been.",
-              { form: -5, trust: -4 },
+              { form: -2, trust: -4 },
             ],
           },
           {
@@ -89,11 +89,11 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8 } },
             win: [
               "Their captain swings at you off the ball and you simply aren't there. He goes off. You help him up first, which he'll hate for years. Against ten, {club} score.",
-              { trust: 6, form: 5, fans: 4 },
+              { trust: 6, form: 2, fans: 4 },
             ],
             lose: [
               "You keep your head for fifty-nine minutes. In the sixtieth somebody says something about your mother and you give away the free kick they score from.",
-              { form: -5, trust: -4 },
+              { form: -2, trust: -4 },
             ],
           },
         ],
@@ -156,11 +156,11 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "phys", bonus: { Engine: 10, "Pace Merchant": 8, Leader: 4 } },
             win: [
               "{club} are at them from the whistle and you're at the front of it. A corner, a scramble, a goal after nine minutes. The roar goes round the ground and, by radio, round another one as well.",
-              { fans: 6, form: 5, trust: 3 },
+              { fans: 6, form: 2, trust: 3 },
             ],
             lose: [
               "You start so fast you leave the back door open. One long ball and they lead. Nine thousand radios are lowered at once.",
-              { form: -4, trust: -3 },
+              { form: -2, trust: -3 },
             ],
           },
           {
@@ -168,11 +168,11 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8, Playmaker: 6 } },
             win: [
               "You take the sting out of it, pass by pass, until the opposition remember they've nothing to play for. On the half hour {club} score the simplest goal of the season.",
-              { form: 5, trust: 5 },
+              { form: 2, trust: 5 },
             ],
             lose: [
               "You are calm. The other ten aren't. A back-pass nobody wanted ends up in your net.",
-              { form: -4 },
+              { form: -2 },
             ],
           },
         ],
@@ -186,12 +186,12 @@ export const BIG_MATCHES: BigMatch[] = [
             label: "Ignore it. The only game you can win is this one.",
             check: { cat: "ment", bonus: { Professional: 12, Quiet: 8, Leader: 6 } },
             win: [
-              "While everyone else is looking at the bench, you play on. You're the only one moving when the ball is played through. You {star}.",
-              { star: 1, form: 6, fans: 6, trust: 4 },
+              "While everyone else is looking at the bench, you play on. You're the only one moving when the ball is played through. You {goal}.",
+              { star: 1, form: 3, fans: 6, trust: 4 },
             ],
             lose: [
               "You tell yourself to ignore it, and look at the bench to check you're ignoring the right thing. Their winger doesn't look at anything except your goal.",
-              { form: -5 },
+              { form: -2 },
             ],
           },
           {
@@ -199,11 +199,11 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "ment", diff: -3, bonus: { Leader: 12, Showman: 6, Maverick: 4 } },
             win: [
               "You get it from the kit man in three words, sprint back and shout it down the spine of the team. Eleven players now know exactly what's needed, and inside five minutes they've got it.",
-              { trust: 6, form: 5, fans: 4 },
+              { trust: 6, form: 2, fans: 4 },
             ],
             lose: [
               "The kit man has a different score from the physio. You're still arguing about it by the dugout when they take a quick throw-in.",
-              { trust: -5, form: -4 },
+              { trust: -5, form: -2 },
             ],
           },
         ],
@@ -266,11 +266,11 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8 } },
             win: [
               "A simple pass, then another. By the quarter hour your heart rate is back in double figures and {club} are playing. They score on twenty-two minutes, from a move you started.",
-              { form: 5, trust: 4, confidence: 4 },
+              { form: 2, trust: 4, confidence: 4 },
             ],
             lose: [
               "The first touch bounces off your shin and into the path of a man who cost more than your stadium. He doesn't need a second.",
-              { form: -5, confidence: -5 },
+              { form: -2, confidence: -5 },
             ],
           },
           {
@@ -282,11 +282,11 @@ export const BIG_MATCHES: BigMatch[] = [
             },
             win: [
               "You go straight through the middle of them from the kick-off and win a free kick thirty yards out. {mate} puts it in the top corner. The favourites look at each other.",
-              { fans: 6, form: 6, media: 4 },
+              { fans: 6, form: 3, media: 4 },
             ],
             lose: [
               "You run at them and into them. The counter-attack takes nine seconds, and you watch all nine of them from the floor.",
-              { form: -5, fitness: -2 },
+              { form: -2, fitness: -2 },
             ],
           },
         ],
@@ -302,11 +302,11 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "ment", diff: 2 },
             win: [
               "You don't remember what you said. Something about the street behind the goal. {club} come out and score inside five minutes of the restart.",
-              { trust: 6, fans: 4, form: 5 },
+              { trust: 6, fans: 4, form: 2 },
             ],
             lose: [
               "You give a speech. They score within ninety seconds of the restart. The speech isn't mentioned again.",
-              { trust: -2, form: -3 },
+              { trust: -2, form: -1 },
             ],
           },
           {
@@ -316,12 +316,12 @@ export const BIG_MATCHES: BigMatch[] = [
               bonus: { Professional: 10, Quiet: 8, Technician: 6, Playmaker: 6 },
             },
             win: [
-              "You've noticed their left side goes to sleep at set pieces. Second half, first corner: you're where nobody is. You {star}, in a cup final.",
-              { star: 1, form: 8, fans: 8, media: 6 },
+              "You've noticed their left side goes to sleep at set pieces. Second half, first corner: you're where nobody is. You {goal}, in a cup final.",
+              { star: 1, form: 4, fans: 8, media: 6 },
             ],
             lose: [
               "You change one thing. It was the one thing that had been working. They score down your side.",
-              { form: -6, trust: -3 },
+              { form: -3, trust: -3 },
             ],
           },
           {
@@ -329,9 +329,9 @@ export const BIG_MATCHES: BigMatch[] = [
             check: { cat: "ment", diff: 4 },
             win: [
               "Same again. It turns out the same was good enough: a second goal for {club}, made on the training ground and scored exactly as drawn.",
-              { form: 4, trust: 5 },
+              { form: 2, trust: 5 },
             ],
-            lose: ["Same again. So, unfortunately, do they.", { form: -4 }],
+            lose: ["Same again. So, unfortunately, do they.", { form: -2 }],
           },
         ],
       },
@@ -349,7 +349,7 @@ export const BIG_MATCHES: BigMatch[] = [
             },
             win: [
               "Low, early, across him. The net moves before the noise arrives. You don't remember the next ten seconds; you remember {mate} landing on you, and the sky.",
-              { star: 1, fans: 16, media: 14, form: 10, confidence: 12, followers: 0.6 },
+              { star: 1, fans: 16, media: 14, form: 10, confidence: 12, followers: 0.5 },
             ],
             lose: [
               "It isn't a bad shot. That's what people will say, kindly, for years. Their keeper holds it, throws it long, and the favourites do what favourites do.",
@@ -388,11 +388,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "phys", bonus: { "Cross Claimer": 12, "Shot-Stopper": 4, Leader: 6 } },
         win: [
           "You come through two of theirs and one of yours and catch it with a noise like a slammed door. You throw it out before you've landed, and {club} score from the break inside a minute.",
-          { fans: 6, form: 4, trust: 3 },
+          { fans: 6, form: 2, trust: 3 },
         ],
         lose: [
           "You come, you get a glove to it, and their centre-forward gets his forehead to the rest. The away end, which has been saving it up all week, lets it out.",
-          { fans: -3, form: -4 },
+          { fans: -3, form: -2 },
         ],
       },
       {
@@ -400,11 +400,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", bonus: { Professional: 10, Quiet: 10, "Shot-Stopper": 10 } },
         win: [
           "The header is point-blank and downwards. You get a wrist to it, then the rest of yourself. {club} go straight up the other end and score, and you are the reason, and nobody will say so until the pub.",
-          { form: 5, trust: 4 },
+          { form: 2, trust: 4 },
         ],
         lose: [
           "The header is point-blank. There is nothing to trust from four yards. One-nil to them.",
-          { form: -4 },
+          { form: -2 },
         ],
       },
     ],
@@ -416,11 +416,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", bonus: { "Cross Claimer": 10, Leader: 10, Professional: 6 } },
         win: [
           "For ten minutes you don't stop shouting, and for ten minutes nothing gets near you. Released from worrying about their own goal, {club} go and get one at the other end.",
-          { trust: 6, form: 5, fans: 4 },
+          { trust: 6, form: 2, fans: 4 },
         ],
         lose: [
           "You shout so much that nobody hears the one that mattered. 'Leave it,' you said. He didn't. They score.",
-          { form: -5, trust: -4 },
+          { form: -2, trust: -4 },
         ],
       },
       {
@@ -432,11 +432,11 @@ export const BIG_GK: Record<string, Telling> = {
         },
         win: [
           "You catch a corner and it's out of your hand before you've landed, sixty yards, into {mate}'s stride. He scores. The clip, with a little circle drawn round you, will do the rounds for years.",
-          { assists: 1, fans: 8, form: 6 },
+          { assists: 1, fans: 8, form: 3 },
         ],
         lose: [
           "The throw is a yard short. Their midfielder says thank you and shoots while you're still walking back to your line.",
-          { form: -6, trust: -4 },
+          { form: -3, trust: -4 },
         ],
       },
     ],
@@ -477,11 +477,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "phys", bonus: { "Cross Claimer": 12, Leader: 6, "Shot-Stopper": 4 } },
         win: [
           "You take the first cross above everybody and the whole back four grows two inches. {club} settle, and score after nine minutes. The roar goes round the ground and, by radio, round another one as well.",
-          { fans: 6, form: 5, trust: 3 },
+          { fans: 6, form: 2, trust: 3 },
         ],
         lose: [
           "You come for the first cross and it's a foot too far. One header and they lead. Nine thousand radios are lowered at once.",
-          { form: -4, trust: -3 },
+          { form: -2, trust: -3 },
         ],
       },
       {
@@ -489,11 +489,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8, "Sweeper Keeper": 6 } },
         win: [
           "Every back-pass comes to you and every one goes somewhere sensible, until the opposition remember they've nothing to play for. On the half hour {club} score the simplest goal of the season.",
-          { form: 5, trust: 5 },
+          { form: 2, trust: 5 },
         ],
         lose: [
           "You are calm. The back-pass that bobbles over your foot is not. It goes in at about walking pace, and you chase it all the way.",
-          { form: -6, confidence: -4 },
+          { form: -3, confidence: -4 },
         ],
       },
     ],
@@ -505,11 +505,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", bonus: { Professional: 12, Quiet: 8, "Shot-Stopper": 6 } },
         win: [
           "While everyone else is looking at the bench, their striker is through. You are the only one who's noticed. You save it with your feet, and from the clearance {club} score.",
-          { star: 1, form: 6, fans: 6, trust: 4 },
+          { star: 1, form: 3, fans: 6, trust: 4 },
         ],
         lose: [
           "You tell yourself to ignore it, and look at the bench to check you're ignoring the right thing. Their winger doesn't look at anything except your near post.",
-          { form: -5 },
+          { form: -2 },
         ],
       },
       {
@@ -517,11 +517,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", diff: -3, bonus: { Leader: 12, "Cross Claimer": 10, Showman: 6 } },
         win: [
           "A man in the front row tells you in three words. You shout it up the pitch from your own area. Eleven players now know exactly what's needed, and inside five minutes they've got it.",
-          { trust: 6, form: 5, fans: 4 },
+          { trust: 6, form: 2, fans: 4 },
         ],
         lose: [
           "A man in the front row tells you one score and his wife tells you another. You're still facing the wrong way when they take a quick free kick.",
-          { trust: -5, form: -5 },
+          { trust: -5, form: -2 },
         ],
       },
     ],
@@ -534,7 +534,7 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "phys", diff: -5, bonus: { "Cross Claimer": 12, Maverick: 8, Showman: 6 } },
         win: [
           "You run a hundred yards in a shirt nobody is marking. The corner hits your shoulder, then your ear, then the net. There's a pitch invasion with two minutes still to play. A steward kisses you. The goalkeeper scored.",
-          { fans: 20, form: 10, confidence: 12, trust: 8, followers: 0.8, media: 14 },
+          { fans: 20, form: 10, confidence: 12, trust: 8, followers: 0.5, media: 14 },
         ],
         lose: [
           "You go up. The corner is cleared, and you turn to see the ball, their winger and your empty goal all heading in the same direction.",
@@ -562,11 +562,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8, "Cross Claimer": 6 } },
         win: [
           "A back-pass, a catch, a goal kick that goes where you meant it. By the quarter hour your heart rate is back in double figures. {club} score on twenty-two minutes, from a move that started in your hands.",
-          { form: 5, trust: 4, confidence: 4 },
+          { form: 2, trust: 4, confidence: 4 },
         ],
         lose: [
           "Your first touch of a cup final is to pick the ball out of the net. A man who cost more than your stadium put it there, from the first shot you've faced.",
-          { form: -5, confidence: -5 },
+          { form: -2, confidence: -5 },
         ],
       },
       {
@@ -574,11 +574,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "phys", diff: -2, bonus: { "Shot-Stopper": 12, Showman: 6, Maverick: 6 } },
         win: [
           "Fourth minute, top corner, all the way, and then your left hand. The favourites look at each other. {club} break from the corner and score.",
-          { fans: 6, form: 6, media: 4 },
+          { fans: 6, form: 3, media: 4 },
         ],
         lose: [
           "Fourth minute, top corner. You get there. It goes in off your glove and the bar, and you lie there a moment, looking at the roof.",
-          { form: -4 },
+          { form: -2 },
         ],
       },
     ],
@@ -591,11 +591,11 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", diff: 2 },
         win: [
           "You don't remember what you said. Something about the street behind the goal. {club} come out and score inside five minutes of the restart.",
-          { trust: 6, fans: 4, form: 5 },
+          { trust: 6, fans: 4, form: 2 },
         ],
         lose: [
           "You give a speech. They score within ninety seconds of the restart. The speech isn't mentioned again.",
-          { trust: -2, form: -3 },
+          { trust: -2, form: -1 },
         ],
       },
       {
@@ -606,11 +606,11 @@ export const BIG_GK: Record<string, Telling> = {
         },
         win: [
           "Their striker always checks back onto his right. You tell the centre-halves, twice, with diagrams on a towel. He doesn't have another shot. Freed from him, {club} score at the other end.",
-          { star: 1, form: 8, fans: 6, trust: 6 },
+          { star: 1, form: 4, fans: 6, trust: 6 },
         ],
         lose: [
           "You tell the back four he always checks back onto his right. He goes left. He has, it turns out, also been watching videos.",
-          { form: -6, trust: -3 },
+          { form: -3, trust: -3 },
         ],
       },
       {
@@ -618,9 +618,9 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", diff: 4 },
         win: [
           "Same again. It turns out the same was good enough: a second goal for {club}, made on the training ground and scored exactly as drawn.",
-          { form: 4, trust: 5 },
+          { form: 2, trust: 5 },
         ],
-        lose: ["Same again. So, unfortunately, do they.", { form: -4 }],
+        lose: ["Same again. So, unfortunately, do they.", { form: -2 }],
       },
     ],
   },
@@ -632,7 +632,7 @@ export const BIG_GK: Record<string, Telling> = {
         check: { cat: "ment", p: (g) => penSave(g, 0.05) },
         win: [
           "The bottle says left and left is where he puts it. You hold it. Actually hold it. Then you throw it, quickly, because nobody on their side has moved, and {club} go the length of the pitch and score. You don't remember the next ten seconds.",
-          { star: 1, fans: 18, media: 16, form: 10, confidence: 12, followers: 0.8 },
+          { star: 1, fans: 18, media: 16, form: 10, confidence: 12, followers: 0.5 },
         ],
         lose: [
           "You go the right way. That's what people will say, kindly, for years. It's in the side netting before you land.",
@@ -647,7 +647,7 @@ export const BIG_GK: Record<string, Telling> = {
         },
         win: [
           "You stand a yard off your line with your arms out and say nothing. He looks at you, looks at the ball, and puts it over the bar and most of the stand. {club} score from the goal kick, more or less. They will put your stare on a mug.",
-          { star: 1, fans: 20, media: 18, form: 10, confidence: 12, followers: 1 },
+          { star: 1, fans: 20, media: 18, form: 10, confidence: 12, followers: 0.5 },
         ],
         lose: [
           "He doesn't blink. He rolls it into the corner while you stand there like a man waiting for a lift.",

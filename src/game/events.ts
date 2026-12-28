@@ -688,7 +688,7 @@ export const EVENTS: CardDef[] = [
     id: "mentor_kid",
     title: "The Kid",
     when: (g) => g.age >= 30,
-    body: "A [seventeen|sixteen|eighteen]-year-old from the academy has started copying your warm-up. Today he asks, very formally, whether he may ask you a question.",
+    body: "[A seventeen|A sixteen|An eighteen]-year-old from the academy has started copying your warm-up. Today he asks, very formally, whether he may ask you a question.",
     choices: [
       {
         label: "Take him under your wing.",
