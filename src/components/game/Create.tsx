@@ -64,7 +64,7 @@ export function Create({
 }) {
   const [step, setStep] = useState(0);
   const [p, setP] = useState<PlayerSetup>({
-    name: "Rob Spitz",
+    name: "",
     nation: "England",
     position: "CM",
     foot: "Right",
