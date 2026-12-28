@@ -468,6 +468,7 @@ function mkOffer(
   )
     key = "nw";
   const reason = fill(pick(rng, REASONS[key]), { pos: POS_NAME[g.player.position] }, rng);
+  if (ci.league.country === "ISR" && kind !== "renewal") g.flags["isrOffer"] = g.seasonNo;
   offerSeq += 1;
   return {
     id: `o${g.seasonNo}-${offerSeq}-${clubId}`,
@@ -544,6 +545,29 @@ function firstOffers(g: Game, rng: Rng): Offer[] {
   return out.slice(0, 5);
 }
 
+/** Israeli interest is a sometimes thing, not a second transfer window every summer. */
+function israeliOfferAllowed(g: Game, ci: ClubInfo, kind: OfferKind): boolean {
+  if (ci.league.country !== "ISR") return true;
+  const israeli = g.player.nation === "Israel";
+  const last = g.flags["isrOffer"] ?? -100;
+  if (g.seasonNo - last < (israeli ? 3 : 4)) return false;
+
+  const cur = myClub(g);
+  const strongerLeague = cur.league.base >= 74;
+  const regular = ROLE_RANK[g.role] >= 2;
+  const outOfFavour = !regular || (g.lastRating > 0 && g.lastRating < 6.4);
+  const topClub = ci.club.id === "maccabi-tel-aviv" || ci.club.id === "maccabi-haifa";
+
+  // An Israeli youngster can come home on loan to play, not to decorate a bench.
+  if (kind === "loan") return israeli && g.age <= 23 && !regular;
+  if (!strongerLeague) return true;
+  // A non-Israeli established in a stronger league is not a stepping-stone target.
+  if (!israeli) return false;
+  // Homecoming is for a late-career return or a player who has lost his place.
+  if (regular && g.age < 30 && !outOfFavour) return false;
+  return topClub || !regular;
+}
+
 function generateOffers(g: Game, rng: Rng): Offer[] {
   const ovr = overall(g);
   const expired = g.contractYears <= 0;
@@ -589,7 +613,9 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
       // An Israeli will go home to a club a level or two below where he is.
       const goingHome = ci.league.country === "ISR" && g.player.nation === "Israel";
       const upper = g.age >= 30 || expired ? 18 : nw || goingHome ? 12 : 7;
-      return diff >= lower && diff <= upper;
+      return (
+        diff >= lower && diff <= upper && israeliOfferAllowed(g, ci, expired ? "free" : "transfer")
+      );
     });
   const weight = (ci: ClubInfo) => {
     const diff = ovr - ci.rating;
@@ -597,8 +623,15 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
     if (isHome(g, ci.league.country)) w *= 1.8;
     if (ci.league.country === cur.league.country) w *= 1.4;
     if (ci.league.money) w *= 2.5;
-    // Israeli clubs shop abroad, and chase their own harder than anyone.
-    if (ci.league.country === "ISR") w *= g.player.nation === "Israel" ? 2.2 : 1.5;
+    // Israeli clubs shop abroad, but only occasionally; homecomings get a lift.
+    if (ci.league.country === "ISR") {
+      const israeli = g.player.nation === "Israel";
+      const homecoming =
+        israeli &&
+        (g.age >= 30 || ROLE_RANK[g.role] <= 1 || (g.lastRating > 0 && g.lastRating < 6.4));
+      const topClub = ci.club.id === "maccabi-tel-aviv" || ci.club.id === "maccabi-haifa";
+      w *= israeli ? (homecoming ? 1.2 : 0.55) : topClub ? 1 : 0.25;
+    }
     if (ci.rating > cur.rating && g.lastRating > 0)
       w *= clamp(1 + (g.lastRating - 6.8) * 1.5, 0.3, 2.5);
     return w;
@@ -607,7 +640,10 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
   for (let i = 0; i < n; i++) {
     const ci = weightedPick(rng, rest, weight);
     if (!ci) break;
-    rest = rest.filter((x) => x.club.id !== ci.club.id);
+    rest = rest.filter(
+      (x) =>
+        x.club.id !== ci.club.id && (ci.league.country !== "ISR" || x.league.country !== "ISR"),
+    );
     if (rng() < p) out.push(mkOffer(g, ci.club.id, expired ? "free" : "transfer", rng));
   }
 
@@ -617,14 +653,18 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
         ci.rating < cur.rating - 2 &&
         ci.rating >= ovr - 5 &&
         ci.rating <= ovr + 3 &&
-        !ci.league.money,
+        !ci.league.money &&
+        israeliOfferAllowed(g, ci, "loan"),
     );
     const count = rng() < 0.5 ? 2 : 1;
     let lp = loanPool;
     for (let i = 0; i < count; i++) {
       const ci = weightedPick(rng, lp, (c) => (isHome(g, c.league.country) ? 2 : 1));
       if (!ci) break;
-      lp = lp.filter((x) => x.club.id !== ci.club.id);
+      lp = lp.filter(
+        (x) =>
+          x.club.id !== ci.club.id && (ci.league.country !== "ISR" || x.league.country !== "ISR"),
+      );
       out.push(mkOffer(g, ci.club.id, "loan", rng));
     }
   }
@@ -635,7 +675,9 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
         clubInfo(g.clubMeta, c.id),
       ),
     ]
-      .filter((ci) => !ci.league.money && ovr - ci.rating >= -8)
+      .filter(
+        (ci) => !ci.league.money && ovr - ci.rating >= -8 && israeliOfferAllowed(g, ci, "free"),
+      )
       .sort((a, b) => a.rating - b.rating);
     const pickFrom = lowest.slice(0, 6);
     const ci = pickFrom.length ? pick(rng, pickFrom) : null;

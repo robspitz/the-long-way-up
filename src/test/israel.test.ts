@@ -75,6 +75,52 @@ describe("Israeli Premier League", () => {
     expect(il.maccabi).toBeGreaterThan(0);
   }, 120000);
 
+  it("keeps Israeli interest occasional and protects stronger-league regulars", () => {
+    const balance = (nation: string) => {
+      let windows = 0;
+      let isrWindows = 0;
+      let minGap = Infinity;
+      let strongRegularOffers = 0;
+      for (let i = 0; i < 20; i++) {
+        let last = -100;
+        playCareerAs(nation, i * 31 + 5, (g: Game) => {
+          if (g.phase !== "window") return;
+          windows++;
+          const current = clubInfo(g.clubMeta, g.clubId);
+          const strongRegular =
+            current.league.base >= 74 && (g.role === "Starter" || g.role === "Star");
+          const offers = g.offers.filter(
+            (o) => o.kind !== "renewal" && CLUBS.find((c) => c.id === o.clubId)?.league === "isr",
+          );
+          if (!offers.length) return;
+          isrWindows++;
+          for (const o of offers) {
+            minGap = Math.min(minGap, g.seasonNo - last);
+            last = g.seasonNo;
+            if (strongRegular) {
+              strongRegularOffers++;
+              expect(
+                ["maccabi-tel-aviv", "maccabi-haifa"],
+                `${nation} stronger-league regular received ${o.clubId}`,
+              ).toContain(o.clubId);
+              if (nation !== "Israel")
+                throw new Error("non-Israeli regular received an Israeli bid");
+            }
+          }
+        });
+      }
+      return { windows, isrWindows, minGap, strongRegularOffers };
+    };
+    const eng = balance("England");
+    const il = balance("Israel");
+    expect(eng.isrWindows / eng.windows).toBeLessThan(0.06);
+    expect(il.isrWindows / il.windows).toBeLessThan(0.16);
+    expect(eng.minGap).toBeGreaterThanOrEqual(4);
+    expect(il.minGap).toBeGreaterThanOrEqual(3);
+    expect(eng.strongRegularOffers).toBe(0);
+    expect(il.isrWindows).toBeGreaterThan(eng.isrWindows);
+  }, 120000);
+
   it("makes Israel abroad for an Englishman and home for an Israeli", () => {
     const start = (nation: string) => {
       const rng = seeded(3);
