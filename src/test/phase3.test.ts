@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEAGUES } from "@/game/clubs";
 import { clubInfo, getLeague, myClub, seeded } from "@/game/core";
 import {
   acceptOffer,
@@ -289,10 +290,9 @@ describe("the Ballon d'Or", () => {
         expect(last?.ovr).toBeGreaterThanOrEqual(84);
         expect(last?.rating).toBeGreaterThanOrEqual(7.3);
         const league = clubInfo(s.clubMeta, last?.clubId ?? "").league;
-        // A club that went down that May is listed in its new division by the time of the gala.
-        expect(
-          getLeague(league.id).base >= 76 || /relegat/i.test(last?.finish ?? ""),
-        ).toBe(true);
+        // Judged on the division he played the season in; his club may since have gone down.
+        const played = LEAGUES.find((l) => l.name === last?.leagueName);
+        expect(played?.base ?? getLeague(league.id).base).toBeGreaterThanOrEqual(76);
       });
       if (seen) careers++;
     }

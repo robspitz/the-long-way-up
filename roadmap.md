@@ -34,12 +34,8 @@ International caps are now visible everywhere: header badge and profile line onc
 
 Fix batch 4 is complete: a goal the story calls a winner wins the match (stray words like "loses its mind" no longer flip a result); "Surprise me" keeps chosen answers; whole-afternoon stories start at kick-off so text and clock agree. Abroad: every league has its real size and number of games (Croatia 10 clubs, 36 games), relegation and a division below it; bottom is never "surviving"; settling-in lines per country, Gulf lines only in the Gulf; no at-home family scenes abroad (a video-call and a visit instead); 56 clubs recoloured to match their badges. Results move form, confidence and manager trust; six defeats in eight brings a sacking or being dropped; a keeper's first penalty is a first only once; the season goal has a live counter; the shop lists what is affordable first with the purchase note on the item; rival lines never repeat back to back and rival surnames never repeat; play-offs are played (semi-final decision, three-part final); odds are squeezed at the top and bold options are riskier than safe ones; derbies only against genuine neighbours.
 
-Fix batch 5 (Muse keeper playtest, 28 Dec evening) — in progress
+Fix batch 5 (Muse keeper playtest, 28 Dec evening) — done, not yet published.
 
-- [ ] Big matches: pill, text and rewards from one score; stakes text only when the table agrees.
-- [ ] Keeper wording everywhere (tournaments, shirt numbers, glove deals, substitutions, retirement).
-- [ ] Cup and qualifier opponents from the right country and level; giants finish like giants or the manager pays.
-- [ ] Real managers verified and kept longer.
-- [ ] One personal decision every season verified; January without dead offers.
-- [ ] Keeper progression, fitness explained, savings accrue weekly.
-- [ ] Smaller slips: betting age gate, Yom Kippur date, agent returning, rival double move, late injury cutting apps, loan season credit, sticker count, layout and contrast, repetition.
+Open from batch 5:
+- [ ] The savings bar stays pinned while scrolling, so the season strip passes under it; waiting on Rob to say whether it should stop being pinned.
+- [ ] Real managers for Maccabi Tel Aviv, Basel and Young Boys are not on file; waiting on names Rob trusts.
