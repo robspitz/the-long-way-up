@@ -195,17 +195,22 @@ describe("smaller fixes", () => {
   it("results move form through the season instead of leaving it frozen", () => {
     let moved = 0;
     let gaps = 0;
+    let frozen = 0;
     let last: { form: number; done: number; season: number } | null = null;
     playCareer(11, "smart", 99, undefined, "open", undefined, (s) => {
       if (s.phase !== "cards" || s.cardMode !== "season" || s.outcome) return;
       const done = s.fixtures.filter((m) => m.done).length;
-      if (last && last.season === s.seasonNo && done - last.done >= 6) {
+      // Any run of games moves it; a run of eight or more nearly always moves it visibly.
+      if (last && last.season === s.seasonNo && done - last.done >= 6 && s.form === last.form)
+        frozen++;
+      if (last && last.season === s.seasonNo && done - last.done >= 8) {
         gaps++;
         if (Math.abs(s.form - last.form) >= 0.5) moved++;
       }
       last = { form: s.form, done, season: s.seasonNo };
     });
     expect(gaps).toBeGreaterThan(10);
+    expect(frozen).toBe(0);
     expect(moved / gaps).toBeGreaterThan(0.85);
   }, 60_000);
 

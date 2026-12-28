@@ -22,6 +22,8 @@ Europe, savings and the shop are complete: league places and national cup wins i
 
 Personal stories and January are complete: every season deals one personal decision (partner, kids, family, identity, money, loyalty, mates; 43 stories, eight of them old choices coming back); the partner has a job, a view on every offer and a "home life" level that moves, form and fame wear down; children have ages and grow through school, the academy question and being a teenager; a January window brings bids for players in form, loans till May for players frozen out, a second deadline day, and a sale over the player's head when the release clause is met. 136 tests pass; checked on a phone-sized screen.
 
+National service stories are complete: a rare call-up letter for Israeli players (athlete status, full service, exemption, deferral while abroad, reserve duty later), South Korean players (army football club, the Asian Games medal route, the age limit) and eight other conscription countries; a national-team match in a bad week at home (silence, armband, speaking or sitting out); serving costs games and is followed up the next summer, and both serving and not serving come back years later. No war or enemy is named. 143 tests pass; one story checked on a phone-sized screen.
+
 Ideas for later (not started)
 
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).

@@ -1,4 +1,5 @@
 import { clubInfo, isHome, myClub } from "./core";
+import { SERVICE_ECHOES } from "./service";
 import type { CardDef, Game, Offer } from "./types";
 
 /**
@@ -1379,7 +1380,7 @@ export const CONUNDRUMS: Conundrum[] = [
 
 /** This season's personal decision: something always comes up. */
 export function pickConundrum(g: Game, rng: () => number): Conundrum | null {
-  const ok = CONUNDRUMS.filter((d) => !d.when || d.when(g));
+  const ok = [...CONUNDRUMS, ...SERVICE_ECHOES].filter((d) => !d.when || d.when(g));
   const urgent = ok.find((d) => d.urgent && (g.seen[d.id] ?? 0) < 2);
   if (urgent) return urgent;
   const seen = (d: Conundrum) => g.seen[d.id] ?? 0;

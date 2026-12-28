@@ -157,6 +157,7 @@ import {
 } from "./events";
 import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
 import { homeCtx, jobFor, partnerJob, partnerView, pickConundrum } from "./home";
+import { pickService, SERVICE_FOLLOW, serviceCtx } from "./service";
 import type {
   AttrChange,
   Card,
@@ -1544,7 +1545,7 @@ function resumeJan(g: Game, rng: Rng, moved: boolean): void {
   // Loose ends from the half-season at the old club go back in the pile.
   const rest = hold.cards.slice(hold.index + 1);
   const loose = rest
-    .filter((c) => [...FOLLOW_UPS, ...ARC_FOLLOW].some((d) => d.id === c.id))
+    .filter((c) => [...FOLLOW_UPS, ...ARC_FOLLOW, ...SERVICE_FOLLOW].some((d) => d.id === c.id))
     .map((c) => c.id);
   g.queue.unshift(...loose);
   g.curveballs = g.curveballs.filter((c) => c.label || c.year !== g.year);
@@ -1802,6 +1803,7 @@ function peopleCtx(g: Game, rng: Rng): Record<string, string> {
     sponsor: g.sponsor?.name ?? "The sponsor",
     age: String(g.age),
     ...homeCtx(g),
+    ...serviceCtx(g),
   };
 }
 
@@ -2294,7 +2296,9 @@ function buildSeason(
   // Real life: last year's loose ends, and - rarely - a curveball.
   const life: CardDef[] = [];
   const due = g.queue.shift();
-  const follow = due ? [...FOLLOW_UPS, ...ARC_FOLLOW].find((d) => d.id === due) : undefined;
+  const follow = due
+    ? [...FOLLOW_UPS, ...ARC_FOLLOW, ...SERVICE_FOLLOW].find((d) => d.id === due)
+    : undefined;
   // A first game back that didn't fit into last season is a match, not a letter.
   const dueMoment = follow?.id === "comeback" ? follow : undefined;
   if (follow && !dueMoment) life.push(follow);
@@ -2311,6 +2315,10 @@ function buildSeason(
       life.push(d);
     }
   }
+
+  // The letter that comes with some passports, and the weeks when home is in the news.
+  const svc = fresh0 && !follow && !life.length ? pickService(g, rng) : null;
+  if (svc) life.push(svc);
 
   // Old choices come back, years on, when he has stopped expecting them.
   if (!life.length) {

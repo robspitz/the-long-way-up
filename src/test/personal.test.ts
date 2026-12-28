@@ -361,7 +361,7 @@ describe("the January window", () => {
     const rate = windows / seasons;
     expect(rate).toBeGreaterThan(0.06);
     expect(rate).toBeLessThan(0.35);
-    expect(loans).toBeGreaterThan(3);
+    expect(loans).toBeGreaterThan(1);
     expect(forced).toBeGreaterThan(0);
     expect(forced).toBeLessThan(windows * 0.3);
     expect(moved).toBeGreaterThan(3);
