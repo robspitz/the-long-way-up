@@ -1,4 +1,5 @@
 import { ABROAD_CLUBS, ABROAD_LEAGUES } from "./abroad";
+import { NONLEAGUE_CLUBS, NONLEAGUE_LEAGUES } from "./nonleague";
 
 export interface League {
   id: string;
@@ -108,11 +109,13 @@ export const LEAGUES: League[] = [
   }),
   L("nls", "National League South", "ENG", "England", 46, 400, 46, 24, "FA Trophy", {
     up: "nl",
+    down: "isl",
     ...Z(1, 6, 4),
   }),
   L("npl", "Northern Premier League", "ENG", "England", 42, 220, 42, 22, "FA Trophy", {
     up: "nln",
-    ...Z(1, 6, 4),
+    down: "npw",
+    ...Z(1, 4, 4),
   }),
   L("spl", "Scottish Premiership", "SCO", "Scotland", 63, 5000, 38, 12, "Scottish Cup", {
     spread: 4,
@@ -208,6 +211,7 @@ export const LEAGUES: League[] = [
     spread: 2,
     ...Z(0, 0, 1, 1),
   }),
+  ...NONLEAGUE_LEAGUES,
   ...ABROAD_LEAGUES,
 ];
 
@@ -1003,6 +1007,7 @@ export const CLUBS: Club[] = [
     ["Al-Rayyan", 2, "#D71920", "#000000", "The one with actual supporters."],
     ["Al-Gharafa", 3, "#FFD700", "#0033A0", "A pleasant place to wind down, at speed."],
   ]),
+  ...NONLEAGUE_CLUBS,
   ...ABROAD_CLUBS,
 ];
 
@@ -1038,6 +1043,15 @@ const pairs: [string, string][] = [
   ["Shrewsbury Town", "Walsall"],
   ["Carlisle United", "Barrow"],
   ["Bury", "FC United of Manchester"],
+  ["Chorley", "Southport"],
+  ["Curzon Ashton", "Ashton United"],
+  ["Warrington Town", "Warrington Rylands"],
+  ["Witton Albion", "1874 Northwich"],
+  ["Mossley", "Stalybridge Celtic"],
+  ["Blyth Spartans", "Ashington"],
+  ["Dover Athletic", "Folkestone Invicta"],
+  ["Chelmsford City", "Braintree Town"],
+  ["Darlington", "Spennymoor Town"],
   ["Celtic", "Rangers"],
   ["Heart of Midlothian", "Hibernian"],
   ["Dundee", "Dundee United"],
@@ -1081,6 +1095,10 @@ const oneWay: [string, string][] = [
   ["Exeter City", "Plymouth Argyle"],
   ["Grimsby Town", "Scunthorpe United"],
   ["Scunthorpe United", "Grimsby Town"],
+  ["Chester", "Wrexham"],
+  ["Hyde United", "Stalybridge Celtic"],
+  ["Radcliffe", "Bury"],
+  ["Marine", "Southport"],
   ["Altrincham", "Macclesfield"],
   ["Macclesfield", "Altrincham"],
   ["York City", "Hartlepool United"],

@@ -56,7 +56,7 @@ export const MOMENTS: CardDef[] = [
     id: "cup_giant",
     title: "The Cup Tie",
     when: (g) => myClub(g).league.base < 66,
-    body: "[Third round|Fourth round|A second-round tie nobody expected to matter], at home to a side three divisions up. Their coach is worth more than your ground. The cameras are here, quietly hoping.",
+    body: "[Third round|Fourth round|A second-round tie nobody expected to matter], at home to {giant}. Their coach is worth more than your ground. The cameras are here, quietly hoping.",
     choices: [
       {
         label: "Treat it like a cup final. Leave nothing.",
@@ -92,10 +92,89 @@ export const MOMENTS: CardDef[] = [
     ],
   },
   {
+    id: "fa_qualifier",
+    title: "The Fourth Qualifying Round",
+    when: (g) => myClub(g).league.base <= 52 && myClub(g).league.country === "ENG",
+    body: "FA Cup, fourth qualifying round. Win and {club} are in the hat for the first round proper, with the league clubs, the cameras and a cheque that would [pay for the floodlights|fix the clubhouse roof|cover the wage bill until March]. [The chairman has ironed a tie.|The tea hut has ordered double.|A man from the local paper has brought an actual photographer.]",
+    choices: [
+      {
+        label: "Run yourself into the ground. It's the Cup.",
+        check: { cat: "phys", bonus: { Engine: 10, Leader: 6, Professional: 6 } },
+        win: [
+          "You cover every blade, including some belonging to next door's garden. {club} win 2-1 and on Monday night you watch the draw on a phone propped against a ketchup bottle. {giant}, away.",
+          { fans: 14, media: 10, form: 10, cup: 1, trust: 6, rating: 0.1 },
+        ],
+        lose: [
+          "You run until you can't, and it finishes 0-1 to a deflection off somebody's shin. The chairman takes his tie off very slowly.",
+          { form: -4, fitness: -5, fans: 3 },
+        ],
+      },
+      {
+        label: "Go looking for the goal that gets you on the telly.",
+        check: { cat: "tech", diff: -3, bonus: { Poacher: 10, Maverick: 8, Showman: 6 } },
+        win: [
+          "You {star}, and for one evening you are a clip on the national highlights, described as 'the part-time {pos}'. Your boss lets you start late on Monday.",
+          { media: 16, fans: 12, form: 12, star: 1, cup: 1 },
+        ],
+        lose: [
+          "You shoot from everywhere. One of them is found in the car park of the bowls club. {club} go out, and the cheque goes with them.",
+          { trust: -6, form: -6, fans: -3 },
+        ],
+      },
+      {
+        label: "Keep it tight, take it to a replay, split the gate.",
+        only: ["Professional", "Quiet", "Brick Wall"],
+        win: [
+          "Nil-nil, a second gate and a Tuesday-night replay under lights that work on three sides. The treasurer shakes your hand twice.",
+          { trust: 8, moneyW: 3, form: 4, cup: 1 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "fa_trophy",
+    title: "The Trophy Run",
+    when: (g) => myClub(g).league.cup === "FA Trophy",
+    body: "The FA Trophy, [third round|fourth round|quarter-final], away at {minnow}. It is a Tuesday, the coach leaves at [one|half twelve|noon], and [four of the lads couldn't get the afternoon off|the left-back is coming straight from a shift|the kit man is also the physio tonight]. Wembley is, technically, three wins away.",
+    choices: [
+      {
+        label: "Take it seriously. It's the only Wembley on offer.",
+        check: { cat: "ment", bonus: { Leader: 10, Professional: 8 } },
+        win: [
+          "You drag eleven tired men through it, 1-0, and somebody starts a song about Wembley on the coach home. It lasts as far as the services.",
+          { fans: 10, form: 8, trust: 8, cup: 1, rating: 0.08 },
+        ],
+        lose: [
+          "You take it seriously. Nobody else on either side does. Out on penalties in front of 214 people and a dog.",
+          { form: -5, morale: -4 },
+        ],
+      },
+      {
+        label: "Try the thing you have been practising.",
+        check: { cat: "tech", diff: -2, bonus: { Technician: 10, Maverick: 8 } },
+        win: [
+          "It comes off. You {star}, in front of almost nobody, and the one person filming it had his thumb over the lens. You know, though.",
+          { form: 12, star: 1, cup: 1, confidence: 6, grow: "tech" },
+        ],
+        lose: [
+          "It does not come off. It comes off the corner flag. {mgr} asks whether you practise that, and seems sorry to hear that you do.",
+          { trust: -6, form: -5 },
+        ],
+      },
+      {
+        label: "Save your legs for Saturday.",
+        win: [
+          "You jog through it and {club} go out without much fuss. You are fresh for the league, and the treasurer will not look at you.",
+          { fitness: 6, fans: -4, trust: -3 },
+        ],
+      },
+    ],
+  },
+  {
     id: "cup_banana",
     title: "The Banana Skin",
     when: (g) => myClub(g).league.base >= 66,
-    body: "Cup tie, away at [a lower-league side with a sloping pitch|a club whose away dressing room is a portable cabin|a ground where the dugout is a bus shelter]. The cameras are here hoping you lose.",
+    body: "Cup tie, away at {minnow}, [where the pitch has a slope you could ski down|whose away dressing room is a portable cabin|where the dugout is a bus shelter]. The cameras are here hoping you lose.",
     choices: [
       {
         label: "Be professional. Get through, get on the bus.",

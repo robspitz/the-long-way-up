@@ -55,3 +55,4 @@ use the editor.
 - A club that drops out of a modelled division moves to a lower league entry (fixture lists filled from `FILLERS` in `src/game/season.ts`) rather than being deleted. Why: old saves reference club ids.
 - Lines that can recur in a career (negotiation, report, tournament) are picked with `fresh` in `src/game/engine.ts`, which prefers the least-used variant. Why: nothing reads the same twice.
 - Additional abroad leagues, real clubs and badges live in `src/game/abroad.ts`; `clubs.ts`, `badges.ts` and `season.ts` spread that data into their collections. Why: the growing destination set stays in one readable data module.
+- English non-league clubs, badges and the lower-tier leagues live in `src/game/nonleague.ts`; a relegated club's destination comes from `dropLeague` there, not from `league.down` directly. Why: the pyramid splits by geography below the National League.

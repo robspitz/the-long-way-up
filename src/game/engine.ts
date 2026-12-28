@@ -98,9 +98,11 @@ import {
   deadlineCard,
   feeText,
 } from "./phase3";
+import { NONLEAGUE_IDS, dropLeague } from "./nonleague";
 import {
   ABROAD_EVENTS,
   EVENTS,
+  PART_TIME_EVENTS,
   ISRAEL_EVENTS,
   MONEY_EVENTS,
   NW_EVENTS,
@@ -288,6 +290,12 @@ const REASONS = {
     "A proper club with a path to the first team, provided you don't mind a queue.",
     "Their academy manager saw you play once, in the rain, and has been going on about it.",
     "You'd train with the first team and play, now and then, when someone is suspended.",
+  ],
+  nonLeague: [
+    "Tuesday and Thursday nights, Saturday afternoons, and forty quid in an envelope if they win.",
+    "Proper men's football. The centre-half is a roofer and has already asked who you think you are.",
+    "The manager also drives the minibus. He says you'll start, and he picks the team, so that is that.",
+    "No academy, no nutritionist, no nonsense. A shirt, a peg and a pie after.",
   ],
   youthLow: [
     "The first team needs bodies. You'd be in the squad by September.",
@@ -524,6 +532,11 @@ function firstOffers(g: Game, rng: Rng): Offer[] {
     bgA === "Big Academy" || (bgA === "Street Footballer" && rng() < 0.5) || rng() < 0.2;
   // The North West start: one local club that would play you, and usually a second.
   add((ci) => ci.rating >= ovr - 9 && ci.rating <= ovr + 2, "youthLow", false, true);
+  // A Non-League Kid always has a part-time club at the door, usually one down the road.
+  if (bgA === "Non-League Kid") {
+    const grind = (ci: ClubInfo) => NONLEAGUE_IDS.includes(ci.league.id) && ci.league.base <= 46;
+    if (!add(grind, "nonLeague", true, true)) add(grind, "nonLeague", true);
+  }
   if (nw || rng() < 0.75) {
     if (academy && rng() < 0.6)
       add((ci) => ci.league.base >= 76 && ci.tier <= 2, "academy", false, true);
@@ -1206,6 +1219,19 @@ export function trophyLabel(t: { year: number; name: string }): string {
     : `${t.name} ${seasonLabel(t.year - 1)}`;
 }
 
+/** A real cup opponent from the other end of the pyramid, chosen without touching the dice. */
+function cupSide(g: Game, small: boolean): string {
+  const mine = myClub(g).league.base;
+  const pool = CLUBS.filter((c) => {
+    if (c.id === g.clubId) return false;
+    const L = clubInfo(g.clubMeta, c.id).league;
+    if (L.country !== "ENG") return false;
+    return small ? L.base <= Math.min(46, mine - 8) : L.base >= Math.max(63, mine + 12);
+  });
+  const c = pool[(g.seasonNo * 37 + g.year * 11 + g.player.name.length) % Math.max(1, pool.length)];
+  return c?.name ?? (small ? "a non-league side" : "a side from several divisions up");
+}
+
 function ctxFor(g: Game, rng: Rng): Record<string, string> {
   const ci = myClub(g);
   const local = LOCAL[ci.league.country] ?? LOCAL_OTHER;
@@ -1216,6 +1242,8 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     rival: (derbyRival(g) ?? rivalOf(g, g.clubId)).name,
     mgr: g.manager,
     mate: pick(rng, SURNAMES),
+    minnow: cupSide(g, true),
+    giant: cupSide(g, false),
     old: g.prevClubId ? getClub(g.prevClubId).name : "your old club",
     from: g.prevClubId ? clubInfo(g.clubMeta, g.prevClubId).league.countryName : "England",
     parent: g.parentClubId ? getClub(g.parentClubId).name : ci.club.name,
@@ -1313,6 +1341,8 @@ const MOMENT_FIX: Record<string, FixKind | "cup" | "none"> = {
   derby: "rival",
   cup_giant: "cup",
   cup_banana: "cup",
+  fa_qualifier: "cup",
+  fa_trophy: "cup",
   cup_final_pen: "cup",
   debut: "first",
   new_shirt: "first",
@@ -1344,6 +1374,8 @@ const BIG_GAMES = [
   "derby",
   "cup_giant",
   "cup_banana",
+  "fa_qualifier",
+  "fa_trophy",
   "cup_final_pen",
   "sixpointer",
   "run_in",
@@ -1635,6 +1667,9 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   }
   if (L.money && evs.length < nE && rng() < 0.6)
     evs.push(...drawDefs(MONEY_EVENTS, g, g.recentEvents, 1, rng, taken));
+  // Part-time football has a day job attached, and it gets a say.
+  if (L.base <= 47 && L.country === "ENG" && evs.length < nE && rng() < 0.55)
+    evs.push(...drawDefs(PART_TIME_EVENTS, g, g.recentEvents, 1, rng, taken));
   if (isNW(g) && evs.length < nE && rng() < 0.65)
     evs.push(...drawDefs(NW_EVENTS, g, g.recentEvents, 1, rng, taken));
   if (evs.length < nE) {
@@ -2433,13 +2468,14 @@ function simulateSeason(g: Game, rng: Rng) {
         );
     }
   }
+  const downTo = dropLeague(ci.club, L);
   const inDrop = L.downN > 0 && place > n - L.downN;
   const inRpo = !inDrop && L.rpo > 0 && place > n - L.downN - L.rpo;
   if (inDrop || (inRpo && rng() < 0.35)) {
-    if (L.down) {
+    if (downTo) {
       leagueMove = "down";
       finishNotes.push(
-        `Relegated to ${inLeague(getLeague(L.down).name)}${inRpo ? ", through a relegation play-off lost over two grim legs" : ""}. The chairman's statement uses the word 'rebuild' four times.`,
+        `Relegated to ${inLeague(getLeague(downTo).name)}${inRpo ? ", through a relegation play-off lost over two grim legs" : ""}. The chairman's statement uses the word 'rebuild' four times.`,
       );
     } else
       finishNotes.push(
@@ -2557,8 +2593,8 @@ function simulateSeason(g: Game, rng: Rng) {
   }
   for (const t of trophies) g.trophies.push({ year: g.year + 1, name: t });
   if (leagueMove === "up" && L.up) g.clubMeta[g.clubId] = { league: L.up, tier: 4 };
-  if (leagueMove === "down" && L.down)
-    g.clubMeta[g.clubId] = { league: L.down, tier: Math.max(1, ci.tier - 2) };
+  if (leagueMove === "down" && downTo)
+    g.clubMeta[g.clubId] = { league: downTo, tier: Math.max(1, ci.tier - 2) };
 
   // Development
   const dev = develop(g, share, ci, rating, rng);
@@ -3244,6 +3280,9 @@ const LOW = [
   "National League North",
   "National League South",
   "Northern Premier League",
+  "Northern Premier League West",
+  "Northern Premier League East",
+  "Isthmian League Premier Division",
 ];
 const MAJOR =
   /^(Premier League|La Liga|Bundesliga|Serie A|Ligue 1) title$|^Champions League$|^World Cup$|^Euros$|^Copa America$|^Africa Cup of Nations$/;

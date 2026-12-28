@@ -1712,6 +1712,111 @@ export const SPAIN_EVENTS: CardDef[] = [
 ];
 
 /** Israel: the language, Friday, Tel Aviv, the heat, and going home. */
+/** Tiers six and below: football is the second job. */
+export const PART_TIME_EVENTS: CardDef[] = [
+  {
+    id: "pt_shift",
+    title: "The Shift",
+    body: "Tuesday night, away, kick-off 7.45, coach at two. Your supervisor at the [warehouse|builders' merchant|call centre|depot] needs you until six and has said so [in writing|twice|while eating your crisps]. {mgr} needs to know by tonight.",
+    choices: [
+      {
+        label: "Swap shifts. Owe somebody a weekend.",
+        check: { cat: "ment", bonus: { Professional: 8, Leader: 6 } },
+        win: [
+          "{mate} covers you in exchange for two Sundays and your parking space. You make the coach with a sausage roll and four minutes to spare.",
+          { trust: 8, form: 5, morale: 3, fitness: -3 },
+        ],
+        lose: [
+          "Nobody will swap. You work until six, drive two hours and arrive at half-time, in your work boots. You get eleven minutes.",
+          { trust: -3, fitness: -6, form: -3 },
+        ],
+      },
+      {
+        label: "Ring in sick. It's football.",
+        win: [
+          "You have a remarkable recovery by 7.45. On Wednesday your supervisor leaves the non-league paper open on your desk at the match report.",
+          { trust: 6, form: 6, moneyW: -2, media: 2 },
+        ],
+      },
+      {
+        label: "Work the shift. The rent is the rent.",
+        win: [
+          "You follow the game on a group chat between pallets. {club} lose 2-0. {mgr} says he understands, in the voice of a man who doesn't.",
+          { moneyW: 4, trust: -6, morale: -3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "pt_envelope",
+    title: "The Envelope",
+    body: "Wages at {club} come in a brown envelope from the treasurer on a Thursday. This Thursday there is no envelope. There is the chairman, who says the [floodlight bill|new boiler|postponed Boxing Day gate] has 'knocked things sideways' and asks whether the lads could wait a fortnight.",
+    choices: [
+      {
+        label: "Wait. The club's skint, not crooked.",
+        win: [
+          "You wait. The envelope turns up three weeks later with a tenner extra and a note that says 'cheers'. The tea lady has heard, and you get the big mug from now on.",
+          { fans: 8, trust: 6, moneyW: -2, legacy: 1 },
+        ],
+      },
+      {
+        label: "Speak for the dressing room. Politely. Firmly.",
+        only: ["Leader", "Professional"],
+        check: { cat: "ment", bonus: { Leader: 10 } },
+        win: [
+          "You ask for half now and half after the next home game. The chairman, who expected shouting, agrees so quickly he surprises himself.",
+          { trust: 4, morale: 8, confidence: 5 },
+        ],
+        lose: [
+          "It comes out more firmly than politely. You get your money. You also get left out on Saturday, 'tactically'.",
+          { trust: -8, moneyW: 1 },
+        ],
+      },
+      {
+        label: "No pay, no play. You've got a day job for charity work.",
+        win: [
+          "The money appears by Friday, found down the back of a raffle. Nobody in the boardroom makes eye contact with you until spring.",
+          { moneyW: 1, trust: -5, fans: -5 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "pt_training",
+    title: "Tuesdays and Thursdays",
+    body: "Training is two nights a week on [a third of a 3G pitch, next to an under-nines session|a school field lit by one working floodlight|the car park, because the pitch is 'resting']. It finishes at nine. You were up at [five|half five|six] for work and you are up at the same time tomorrow.",
+    choices: [
+      {
+        label: "Do extra on your own. Mornings, before work.",
+        check: { cat: "phys", bonus: { Professional: 10, Engine: 8 } },
+        win: [
+          "Hill sprints in the dark at half past five, watched by one dog walker who assumes you are being chased. By Christmas you are the fittest player in the division.",
+          { fitness: 8, form: 6, grow: "phys", morale: -2 },
+        ],
+        lose: [
+          "The hill sprints last nine days. Then you sleep through an alarm, a shift and most of a Thursday session.",
+          { fitness: -5, moneyW: -1, trust: -3 },
+        ],
+      },
+      {
+        label: "Turn up, work hard, go home. That's the deal.",
+        win: [
+          "You never miss a session. {mgr} notices, because at this level somebody always misses a session.",
+          { trust: 7, fitness: 3 },
+        ],
+      },
+      {
+        label: "Help the under-nines with their shooting while you wait.",
+        only: ["Leader", "Quiet", "Showman", "Playmaker"],
+        win: [
+          "They beat you at crossbar challenge and tell everyone. Three of their dads now come on Saturdays. That is, proportionally, a surge in attendance.",
+          { fans: 8, morale: 8 },
+        ],
+      },
+    ],
+  },
+];
+
 export const ISRAEL_EVENTS: CardDef[] = [
   {
     id: "isr_hebrew",

@@ -12,7 +12,9 @@ Fix batch 2 (22 playtest fixes) is complete: real 2026/27 divisions and promotio
 
 Abroad variety is complete: 17 additional playable leagues with 202 real clubs and badges, including Belgium, Turkey, Greece, Austria, Switzerland, Scandinavia, Croatia, Czechia, Poland, Cyprus, Japan, Korea, Australia, Brazil and Argentina. Offers use per-league/country weighting and soft repeat penalties so Israel is one pathway among many; Croatian fixtures use two real smaller-club fillers. 63 tests pass.
 
+Non-league pyramid is complete: 115 real clubs with badges added across the National League (now 24), National League North and South (24 each), the Northern Premier League (22) and its new West and East divisions (22 each); relegation splits by geography, National League South drops into an Isthmian League with real opponents; FA Cup qualifier and FA Trophy match moments, three part-time day-job stories, a guaranteed part-time first offer for a Non-League Kid, new local rivalries. 71 tests pass.
+
 Ideas for later (not started)
+- Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).
 - More events and match moments, so Full-pace careers past 20 seasons repeat even less.
-- Real opponents with badges for National League North and Northern Premier League (they currently use named sides without badges).
 - A playable manager career after retirement; comparing results for the same seed code.

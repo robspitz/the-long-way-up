@@ -188,6 +188,8 @@ describe("match moments", () => {
       "derby",
       "cup_giant",
       "cup_banana",
+      "fa_qualifier",
+      "fa_trophy",
       "cup_final_pen",
       "sixpointer",
       "run_in",

@@ -1043,6 +1043,8 @@ export const BIG_MOMENTS: CardDef[] = [
 export const MEMORY_TEXT: Record<string, [string, string]> = {
   derby: ["the derby against {rival}", "the derby against {rival}, which is best not discussed"],
   cup_giant: ["the cup giant-killing", "the cup tie that got away"],
+  fa_qualifier: ["the day they reached the first round proper", "the qualifier that got away"],
+  fa_trophy: ["the Trophy run", "the Trophy tie on a Tuesday night"],
   cup_banana: ["the cup upset avoided", "the cup defeat at a ground with a slope"],
   pen90: ["the 90th-minute penalty", "the 90th-minute penalty miss"],
   pen90_gk: ["the 90th-minute penalty save", "the penalty that went under him"],
