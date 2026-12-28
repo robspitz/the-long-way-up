@@ -189,6 +189,10 @@ export function money(v: number): string {
   if (a >= 1000) return `${s}£${(a / 1000).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, "")}k`;
   return `${s}£${Math.round(a)}`;
 }
+/** Money to the pound, for the places where the last few thousand matter. */
+export function pounds(v: number): string {
+  return `${v < 0 ? "-" : ""}£${Math.abs(Math.round(v)).toLocaleString("en-GB")}`;
+}
 export function compact(n: number): string {
   if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "")}m`;
   if (n >= 1000) return `${(n / 1000).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "")}k`;

@@ -18,6 +18,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { FreshPage, SeasonSticker } from "./Scrapbook";
 import {
@@ -55,6 +56,9 @@ import type { AttrChange, Game, Offer, Pace } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { downloadBlob, renderLegacyImage } from "./legacyImage";
 import { Confetti, LifePanel, PeoplePanel, Post, SeasonStrip } from "./Phase2";
+import { useShop, WorthPanel } from "./Money";
+import { euroNow } from "@/game/europe";
+import { budgetOf } from "@/game/shop";
 import {
   AgeBadge,
   Btn,
@@ -351,6 +355,9 @@ export function Hub({
   const gk = g.player.position === "GK";
   const expired = g.contractYears <= 0;
   const [confirm, setConfirm] = useState(false);
+  const openShop = useShop();
+  const eu = euroNow(g);
+  const b = budgetOf(g);
   return (
     <div>
       <Heading
@@ -453,7 +460,30 @@ export function Hub({
             }
             sub={g.releaseClause ? `Release clause ${money(g.releaseClause)}` : undefined}
           />
-          <Stat label="Savings" value={money(g.savings)} />
+          <Stat
+            label="Savings"
+            value={money(g.savings)}
+            sub={`${b.left < 0 ? "Losing" : "Saving"} ${money(Math.abs(b.left))}/wk`}
+          />
+        </div>
+        {eu && (
+          <Panel i={4}>
+            <div data-testid="euro-ticket">
+              <div className="label-caps">This season</div>
+              <div className="font-display text-xl font-bold uppercase tracking-wide text-primary">
+                {eu.name}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {getClub(g.clubId).name} are in it{eu.via ? ` (${eu.via})` : ""}
+                {eu.qual ? ", starting with the qualifying rounds in July." : "."}
+              </p>
+            </div>
+          </Panel>
+        )}
+        <div data-testid="open-shop">
+          <Btn variant="ghost" onClick={openShop}>
+            <ShoppingBag className="size-5" /> Spend some money
+          </Btn>
         </div>
 
         <LifePanel g={g} />
@@ -1395,6 +1425,7 @@ export function Legacy({
             <Share2 className="size-5" /> Share
           </Btn>
         </div>
+        <WorthPanel g={g} />
         <Panel>
           <div className="label-caps mb-2 flex items-center gap-1.5">
             <ImageIcon className="size-3.5" /> Career card image

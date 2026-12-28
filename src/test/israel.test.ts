@@ -151,9 +151,13 @@ describe("Israeli Premier League", () => {
         if (g.history.length === prev) return;
         prev = g.history.length;
         const notes = JSON.stringify(g.report ?? {});
-        if (/European qualifiers next summer|Champions League qualifying rounds/.test(notes))
-          qualified++;
-        if (/In Europe,|European summer ended/.test(notes)) played++;
+        if (/qualifying rounds, which begin in July/.test(notes)) qualified++;
+        if (
+          /In the (Champions|Europa|Conference) League,|ended in the qualifying rounds|won the (Champions|Europa|Conference) League|League final/.test(
+            notes,
+          )
+        )
+          played++;
       });
     }
     expect(qualified).toBeGreaterThan(0);

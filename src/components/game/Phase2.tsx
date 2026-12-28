@@ -12,6 +12,7 @@ import { CHALLENGES, parseCode } from "@/game/challenges";
 import { compact, getClub, money } from "@/game/core";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
+import { ownedList } from "@/game/shop";
 import { AGENT_BLURB, cleanHandle, handleOf, MGR_STYLES } from "@/game/people";
 import { MONTHS, oppName, seasonSoFar } from "@/game/season";
 import type { Game, Match, Report } from "@/game/types";
@@ -422,10 +423,8 @@ export function Post({ g, text: raw }: { g: Game; text: string }) {
 export function LifePanel({ g }: { g: Game }) {
   const followers = useCountUp(g.followers);
   const things = [
-    g.flags["flat"] && !g.flags["house"] ? "First flat" : null,
-    g.flags["house"] ? "House" : null,
+    ...ownedList(g),
     g.flags["entourage"] ? "Entourage" : null,
-    g.flags["cars"] ? "Daft car" : null,
     g.flags["foundation"] ? "Foundation" : null,
     g.flags["home_paid"] ? "Mum's mortgage: paid" : null,
     g.invested > 0 ? `${money(g.invested)} invested` : null,

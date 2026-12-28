@@ -129,6 +129,23 @@ import { bestPages, makePage, paste, type PressIn } from "./press";
 import { album } from "./stickers";
 import { buildStory } from "./story";
 import {
+  ensureEuro,
+  EURO_FINAL,
+  EURO_GAMES,
+  EURO_KNOCKOUTS,
+  EURO_NIGHTS,
+  EURO_QUALIFIER,
+  euroFoe,
+  euroNow,
+  isContinental,
+  qualifies,
+  rollReach,
+  settleEuro,
+  ticketFor,
+  ticketNote,
+} from "./europe";
+import { KEEP, own, quote, settleYear, shopLine, spree, worthOf } from "./shop";
+import {
   ABROAD_EVENTS,
   EVENTS,
   PART_TIME_EVENTS,
@@ -306,6 +323,9 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
     story: null,
     pages: [],
     notes: {},
+    euro: null,
+    owned: {},
+    receipt: null,
   };
   g.manager = g.people.manager.name;
   g.offers = opts.startClub
@@ -1218,8 +1238,42 @@ export function negotiate(g0: Game, offerId: string, what: "wage" | "clause", rn
   return g;
 }
 
+/** Buys something from the shop, between seasons. */
+export function buyItem(g0: Game, id: string, rng: Rng): Game {
+  const g = clone(g0);
+  const q = quote(g, id);
+  if (!q || !q.ok) return g;
+  const it = q.item;
+  const from = g.savings;
+  g.savings -= q.cost;
+  own(g, it);
+  applyFx(g, it.fx, rng);
+  g.maxFans = Math.max(g.maxFans, g.meters.fans);
+  if (it.fx.memory)
+    g.memories.push({
+      year: g.year,
+      text: it.fx.memory,
+      kind: "life",
+      clubId: g.clubId,
+      good: true,
+    });
+  const press = spree(g, it, q.cost);
+  if (press) g.news.push(press);
+  g.receipt = {
+    id: it.id,
+    name: it.name,
+    cost: q.cost,
+    from,
+    to: g.savings,
+    said: shopLine(g, pick(rng, it.said)),
+    ...(press ? { press } : {}),
+  };
+  return g;
+}
+
 export function openWindow(g0: Game): Game {
   const g = clone(g0);
+  g.receipt = null;
   // A summer with nobody on the phone and a contract in hand goes straight to pre-season.
   const live = g.offers.some((o) => !o.gone);
   g.phase = g.seasonNo === 0 || (!live && g.contractYears > 0) ? "training" : "window";
@@ -1391,6 +1445,9 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     minnow: cupSide(g, true),
     giant: cupSide(g, false),
     finalOpp: cupSide(g, false),
+    comp: g.euro?.name || "cup",
+    foe: euroFoe(g, 1),
+    foe2: euroFoe(g, 2),
     old: g.prevClubId ? getClub(g.prevClubId).name : "your old club",
     from: g.prevClubId ? clubInfo(g.clubMeta, g.prevClubId).league.countryName : "England",
     parent: g.parentClubId ? getClub(g.parentClubId).name : ci.club.name,
@@ -1843,11 +1900,14 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   // Countries with stories of their own.
   const localPool = L.country === "ESP" ? SPAIN_EVENTS : L.country === "ISR" ? ISRAEL_EVENTS : [];
   // A European summer is dealt first: it is the one card that cannot wait.
+  ensureEuro(g);
+  const eu = euroNow(g);
+  if (eu) eu.reach = rollReach(eu, ci.rating, rng);
   const euro = ISRAEL_EVENTS.find((d) => d.id === "isr_europe");
   if (euro && inEurope(g)) {
     evs.push(euro);
     taken.add(euro.id);
-  }
+  } else if (eu?.qual) evs.push(EURO_QUALIFIER);
   // Stories whose time has come: an arc starts when the career reaches the right place.
   const arcOk = ARC_EVENTS.filter(
     (d) => (g.seen[d.id] ?? 0) === 0 || d.id === "standoff" || d.id === "loan_army",
@@ -2072,6 +2132,27 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
         slots.push({ def: d, kind: "moment", at: fix, fix });
       }
     });
+  // The continental season: a night in the autumn, and the biggest night the run reaches.
+  if (eu && eu.reach >= 1) {
+    const turn = g.seasonNo + g.year;
+    const night = EURO_NIGHTS[turn % EURO_NIGHTS.length]!;
+    const later =
+      eu.reach >= 5
+        ? EURO_FINAL
+        : eu.reach >= 2
+          ? EURO_KNOCKOUTS[turn % EURO_KNOCKOUTS.length]!
+          : null;
+    const round = ["", "", "last sixteen", "quarter-final", "semi-final", "final"][eu.reach] ?? "";
+    if (!quick || !later)
+      slots.push({ def: night, kind: "event", at: Math.round(0.2 * total), label: eu.name });
+    if (later)
+      slots.push({
+        def: later,
+        kind: "event",
+        at: eu.reach >= 5 ? total - 1 : Math.round((eu.reach >= 4 ? 0.88 : 0.72) * total),
+        label: `${eu.name} ${round}`,
+      });
+  }
   if (big) {
     const b = big;
     if (b.where === "cup")
@@ -2113,10 +2194,12 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
         ? `Club crisis · ${month}`
         : sl.kind === "event"
           ? sl.def.summer
-            ? sl.def.id === "isr_europe"
-              ? "July · European qualifier"
+            ? sl.def.id === "isr_europe" || sl.def.id === "euro_q"
+              ? `July · ${eu?.name ?? "European"} qualifier`
               : "Pre-season"
-            : month
+            : sl.label
+              ? `${month} · ${sl.label}`
+              : month
           : sl.kind === "life"
             ? `Real life · ${month}`
             : f
@@ -2411,6 +2494,8 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
     d.push({ label: "Settled in", amount: sign(fx.settle), good: fx.settle > 0 });
   }
   if (fx.cup) g.work.cup += fx.cup;
+  if (fx.euro) g.work.euro = (g.work.euro ?? 0) + fx.euro;
+  if (fx.euroWon) g.work.euroWon = true;
   if (fx.missed) {
     g.work.missed = Math.min(0.9, g.work.missed + fx.missed);
     const out = Math.max(1, Math.round(fx.missed * (g.fixtures.length || 42)));
@@ -2840,6 +2925,10 @@ function develop(
     const c = comp[i];
     return c ? clamp(v + c.grow + c.train + c.mom + c.dec, 25, 99) : v;
   });
+  // Nobody is the finished article at twenty, however well the year went.
+  const early = overallOf(g.attrs) - 79.4;
+  if (g.age <= 20 && early > 0)
+    g.attrs = g.attrs.map((v, i) => Math.max(Math.min(v, before[i] ?? v), v - early));
   const why = pick(rng, share >= 0.6 ? GROW_WHY.high : share >= 0.3 ? GROW_WHY.mid : GROW_WHY.low);
   const changes: AttrChange[] = [];
   defs.forEach(([name], i) => {
@@ -2908,7 +2997,12 @@ function simulateSeason(g: Game, rng: Rng) {
   let share =
     ROLE_SHARE[g.role] * (0.82 + (g.meters.trust / 100) * 0.3) * (0.9 + g.meters.fitness / 1000);
   share = Math.min(0.97, share) * (1 - Math.min(0.9, w.missed));
-  const games = L.games + rint(rng, 3, 7) + Math.min(4, w.cup * 2);
+  const eu = euroNow(g);
+  const games =
+    L.games +
+    rint(rng, 3, 7) +
+    Math.min(4, w.cup * 2) +
+    (eu ? (EURO_GAMES[clamp(eu.reach, 0, 5)] ?? 0) + (eu.qual ? 4 : 0) : 0);
   const apps = Math.max(share > 0.05 ? 1 : 0, Math.round(games * share));
   const lvlEdge = ovr0 - L.base;
   const rating0 =
@@ -3014,58 +3108,19 @@ function simulateSeason(g: Game, rng: Rng) {
       `${ci.club.name} won the ${L.cup}.${medal ? "" : " You didn't play enough to get a medal, but you were in the photo."}`,
     );
   }
-  if (
-    L.base >= 76 &&
-    !L.money &&
-    rng() < (ci.tier === 1 ? 0.035 + w.cup * 0.015 : ci.tier === 2 ? 0.008 : 0)
-  ) {
-    if (medal) trophies.push("Champions League");
-    finishNotes.push(`${ci.club.name} won the Champions League. This is not a typo.`);
-  }
-  if (L.country === "ISR") {
-    const club = ci.club.name;
-    // Last summer's qualifiers, if this club earned them.
-    if (inEurope(g)) {
-      const champs = g.flags["euro"] === 1;
-      const through = rng() < (champs ? 0.3 : 0.42) + (ci.tier === 1 ? 0.1 : 0);
-      if (through) {
-        finishNotes.push(
-          champs
-            ? `In Europe, ${club} came through three qualifying rounds and into the Champions League proper: eight games against clubs whose substitutes cost more than the stadium. They won one of them, and the city has not stopped talking about it.`
-            : `In Europe, ${club} got through the qualifiers and into the autumn: Thursday nights, long flights and one famous win over a side from a much richer league.`,
-        );
-        g.meters.media = clamp(g.meters.media + 6, 0, 100);
-        g.meters.fans = clamp(g.meters.fans + 5, 0, 100);
-        if (medal) {
-          g.legacyPts += 1;
-          g.memories.push({
-            year: g.year + 1,
-            text: `the European nights with ${club}`,
-            kind: "moment",
-            clubId: g.clubId,
-            good: true,
-          });
-        }
-      } else
-        finishNotes.push(
-          champs
-            ? `In Europe, ${club} went out of the Champions League qualifiers in August, dropped into the Europa League and went out of that as well, in a town with one hotel.`
-            : `${club}'s European summer ended in the third qualifying round, on penalties, at midnight, two flights from home.`,
-        );
-    }
-    delete g.flags["euro"];
-    delete g.flags["euroYear"];
-    // And next summer's.
-    if (place === 1 || place <= 3 || cupWin) {
-      g.flags["euro"] = place === 1 ? 1 : 2;
-      g.flags["euroYear"] = g.year;
-      finishNotes.push(
-        place === 1
-          ? `Champions of Israel go into the Champions League qualifying rounds, which begin in July, before anybody has finished their holiday.`
-          : `${place <= 3 ? `${ordinal(place)} place` : `The ${L.cup}`} is enough for the European qualifiers next summer: Europa League or Conference League, depending on a coefficient nobody at the club can explain.`,
-      );
+  // This season's continental run, and the place earned for next season.
+  let holder = null;
+  if (eu) {
+    const run = settleEuro(g, eu, medal, rng);
+    finishNotes.push(run.note);
+    if (run.won) {
+      if (medal) trophies.push(eu.name);
+      holder = eu;
     }
   }
+  const ticket = qualifies(L, place, cupWin, holder);
+  if (ticket) finishNotes.push(ticketNote(ticket, ci.club.name));
+  g.euro = ticketFor(g, ticket, g.year + 1, L);
   if (g.deduction > 0) {
     const stood = g.flags["stood"] === g.year;
     const club = ci.club.name;
@@ -3211,7 +3266,8 @@ function simulateSeason(g: Game, rng: Rng) {
     g.role = roleTo;
   }
   if (roleNote) wageNote = wageNote ? `${wageNote} ${roleNote}` : roleNote;
-  g.savings += Math.round(wageNow * 52 * 0.45);
+  g.savings += Math.round(wageNow * 52 * KEEP);
+  const moneyNotes = settleYear(g, rng);
 
   // International
   const nat = nationOf(g);
@@ -3297,6 +3353,7 @@ function simulateSeason(g: Game, rng: Rng) {
     );
   }
 
+  around.notes.push(...moneyNotes);
   const raceNews = g.notes["raceNews"];
   if (raceNews) {
     around.notes.unshift(raceNews);
@@ -3406,11 +3463,11 @@ function simulateSeason(g: Game, rng: Rng) {
     if (pot && !w.cupWon && pressIds.length < 2)
       pressIds.push(
         press(g, {
-          kind: pot === "Champions League" ? "europe" : "cup",
+          kind: isContinental(pot) ? "europe" : "cup",
           good: true,
           what: `lifting the ${pot}`,
           ...may,
-          national: pot === "Champions League",
+          national: isContinental(pot),
         }),
       );
   }
@@ -4169,7 +4226,7 @@ export function chooseAfter(g0: Game, id: string): Game {
       ? `${first} turns the foundation into a proper going concern: three pitches, a minibus and a waiting list. He is in the office by eight, in a fleece with a logo on it, arguing with the council about floodlights.`
       : g.flags["entourage"]
         ? `${first} goes into business with the people who used to carry his phone. There is a clothing line, a vodka and a restaurant where everything arrives on a slate. One of the three is still trading, and it's the one he had least to do with.`
-        : g.savings >= 400000
+        : worthOf(g).total >= 400000
           ? `${first} buys a share in a gym, then a car wash, then the pub opposite the ground, where his photograph is behind the bar and he is not allowed to pull pints after the incident with the barrel.`
           : `${first} opens a sports shop two streets from the ground, with his name over the door in the club's colours. He sells more laces than boots. On match days the queue goes round the corner, mostly to talk.`;
     text +=
@@ -4178,7 +4235,7 @@ export function chooseAfter(g0: Game, id: string): Game {
         : ` ${pp.mentor.name} comes in on Fridays to tell him what he's doing wrong.`;
   } else {
     text =
-      g.savings >= 1500000
+      worthOf(g).total >= 1500000
         ? `${first} buys a villa on a hill behind Marbella, turns his phone off and is not seen at a football ground for three years.`
         : `${first} moves into a one-bed flat above a bar called Legends on the Costa del Sol, where his photo is on the wall between a darts player and a snooker referee.`;
     text += kid
@@ -4372,6 +4429,27 @@ function migrate(g: Game): Game {
   def("story", null);
   def("pages", []);
   def("notes", {});
+  def("owned", {});
+  def("receipt", null);
+  if (d["euro"] === undefined) {
+    // Israeli clubs used to keep their European place in two flags.
+    const old = g.flags["euro"];
+    g.euro =
+      old && g.flags["euroYear"] === g.year - 1 && g.clubId
+        ? {
+            clubId: g.clubId,
+            year: g.year,
+            tier: old === 1 ? 1 : 2,
+            name: old === 1 ? "Champions League" : "Europa League",
+            via: "last season's finish",
+            qual: true,
+            reach: -1,
+            conf: "UEFA",
+          }
+        : null;
+    delete g.flags["euro"];
+    delete g.flags["euroYear"];
+  }
   // Posts written before handles were tidied up still carry the old one.
   g.posts = g.posts.map((p) => cleanHandle(g, p));
   // Goalkeepers saved before keepers had traits of their own get the nearest one.

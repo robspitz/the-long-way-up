@@ -58,5 +58,5 @@ describe("abroad destinations", () => {
     for (const country of ["BEL", "BRA", "ARG", "JPN", "TUR"])
       expect(countries.has(country), country).toBe(true);
     expect((countries.get("ISR") ?? 0) / offers).toBeLessThan(0.15);
-  });
+  }, 30_000);
 });

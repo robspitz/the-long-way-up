@@ -18,6 +18,8 @@ Fix batch 3 is complete: goalkeepers have their own traits, training, debut, sce
 
 Scrapbook is complete: newspaper back pages with pun headlines for promotions, titles, relegations, finals, derbies, deciders, Ballon d'Or and tournament wins (shown as they happen, kept in the scrapbook, best three on the story page, each downloadable); a sticker album with one sticker a season, shinies for trophy seasons and internationals, duplicates and a last-sticker swap, downloadable; real 2026/27 managers at 139 top clubs with invented successors and the odd return elsewhere. 106 tests pass; checked on a phone-sized screen.
 
+Europe, savings and the shop are complete: league places and national cup wins in every top flight lead to a continental season the next year (nights as cards, the run in the report, the final playable); savings, wage and costs sit in a bar on every screen; a between-seasons shop sells houses, cars, watches, holidays, family gifts, charity, businesses and property, with running costs, rent and forced sales. 122 tests pass; checked on a phone-sized screen.
+
 Ideas for later (not started)
 
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).

@@ -13,6 +13,7 @@ import {
 import { challengeById, seedCode, startCareer } from "@/game/challenges";
 import {
   acceptOffer,
+  buyItem,
   afterReport,
   afterTournament,
   choose,
@@ -50,6 +51,7 @@ import {
   TrainingScreen,
 } from "./Screens";
 import { getClub } from "@/game/core";
+import { MoneyBar, MoneyScreen, ShopContext } from "./Money";
 import { clubTheme } from "./theme";
 import { Btn, Crest } from "./ui";
 import { Logo } from "./Logo";
@@ -202,6 +204,11 @@ export function Game() {
   const [ticked, setTicked] = useState(-1);
   const [sound, setSoundOn] = useState(false);
   const [book, setBook] = useState<BookTab | null>(null);
+  const [shop, setShop] = useState(false);
+  const openShop = useCallback(() => {
+    setBook(null);
+    setShop(true);
+  }, []);
 
   useEffect(() => {
     const saved = loadGame(window.localStorage.getItem(SAVE_KEY));
@@ -273,7 +280,9 @@ export function Game() {
     view === "play" && g
       ? book
         ? "book"
-        : `${g.phase}-${g.seasonNo}-${g.cardIndex}-${g.cardMode}-${ticking ? "t" : ""}`
+        : shop
+          ? "shop"
+          : `${g.phase}-${g.seasonNo}-${g.cardIndex}-${g.cardMode}-${ticking ? "t" : ""}`
       : view;
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -311,6 +320,7 @@ export function Game() {
     [],
   );
   const restart = () => {
+    setShop(false);
     setBook(null);
     setG(null);
     setPending({ challenge: null, seed: null });
@@ -408,6 +418,19 @@ export function Game() {
       />
     );
 
+  const moneyOn =
+    view === "play" &&
+    g !== null &&
+    g.clubId !== "" &&
+    !["firstOffers", "legacy", "epilogue", "story", "after"].includes(g.phase);
+  if (moneyOn && g && shop && !book)
+    body = (
+      <MoneyScreen
+        g={g}
+        onBack={() => setShop(false)}
+        onBuy={(id) => act((s, rng) => buyItem(s, id, rng))}
+      />
+    );
   if (view === "play" && g && book)
     body = (
       <ScrapbookScreen
@@ -455,7 +478,10 @@ export function Game() {
           {view === "play" && g && g.phase !== "firstOffers" && (
             <button
               type="button"
-              onClick={() => setBook(book ? null : "stickers")}
+              onClick={() => {
+                setShop(false);
+                setBook(book ? null : "stickers");
+              }}
               aria-pressed={book !== null}
               aria-label="Scrapbook"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground aria-pressed:text-primary"
@@ -480,12 +506,15 @@ export function Game() {
             )}
         </div>
       </header>
+      {moneyOn && g && !book && <MoneyBar g={g} open={shop} onToggle={() => setShop(!shop)} />}
       <main
         key={screenKey}
         data-screen={`${screenKey}${g?.outcome && view === "play" ? "-o" : ""}`}
         className="flex-1 pb-8"
       >
-        <BookContext.Provider value={setBook}>{body}</BookContext.Provider>
+        <ShopContext.Provider value={openShop}>
+          <BookContext.Provider value={setBook}>{body}</BookContext.Provider>
+        </ShopContext.Provider>
       </main>
       <footer className="pb-6 pt-2 text-center text-xs text-muted-foreground">
         <a

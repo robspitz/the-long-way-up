@@ -1,4 +1,5 @@
 import { isAbroadNow, isNW, myClub, settledNow } from "./core";
+import { euroNow } from "./europe";
 import type { CardDef, Game } from "./types";
 
 const lowLeague = (g: Game) => myClub(g).league.base <= 58;
@@ -8,10 +9,7 @@ const inIsrael = (g: Game) => myClub(g).league.country === "ISR" && isAbroadNow(
 const homeInIsrael = (g: Game) => myClub(g).league.country === "ISR" && !isAbroadNow(g);
 /** His Israeli club earned European qualifiers last season, and he is still there. */
 export const inEurope = (g: Game) =>
-  myClub(g).league.country === "ISR" &&
-  !!g.flags["euro"] &&
-  g.flags["euroYear"] === g.year - 1 &&
-  g.clubSeasons >= 1;
+  myClub(g).league.country === "ISR" && euroNow(g)?.qual === true;
 const inMoney = (g: Game) => myClub(g).league.money;
 
 /** General career events. */

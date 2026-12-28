@@ -95,6 +95,10 @@ export interface Fx {
   wagePct?: number;
   /** Sets a release clause at this multiple of market value. */
   clause?: number;
+  /** A night that helps the club's continental run along. */
+  euro?: number;
+  /** He won the continental final. */
+  euroWon?: boolean;
   /** The club wins the cup, whatever the dice say. */
   trophy?: boolean;
   /** League points taken off the club this season. */
@@ -331,6 +335,8 @@ export interface SeasonWork {
   lowlight: string | null;
   injury: string | null;
   cupWon?: boolean;
+  euro?: number;
+  euroWon?: boolean;
   /** Mistakes that ended up in the net. */
   errors?: number;
 }
@@ -474,6 +480,34 @@ export interface People {
   };
 }
 
+/** The club's continental season: what it is in, how it got there, how far it goes. */
+export interface Euro {
+  clubId: string;
+  /** The year the season starts. */
+  year: number;
+  /** 1 is the top competition; 0 means the club did not qualify. */
+  tier: 0 | 1 | 2 | 3;
+  name: string;
+  via: string;
+  /** Starts in the qualifying rounds. */
+  qual: boolean;
+  /** Round reached: see rollReach. -1 until the season is dealt. */
+  reach: number;
+  conf: string;
+}
+
+/** The last thing bought, with the balance either side of it. */
+export interface Receipt {
+  id: string;
+  name: string;
+  cost: number;
+  from: number;
+  to: number;
+  said: string;
+  /** What the papers made of it, if they noticed. */
+  press?: string;
+}
+
 export interface Game {
   v: 1;
   phase: Phase;
@@ -558,4 +592,8 @@ export interface Game {
   pages: BackPage[];
   /** Names and places that go with a flag: where it happened, who was there. */
   notes: Record<string, string>;
+  euro: Euro | null;
+  /** What he owns: ladder rungs by group, counts by item id. */
+  owned: Record<string, number>;
+  receipt: Receipt | null;
 }
