@@ -17,6 +17,26 @@ import { MANAGERS, SURNAMES } from "./data";
 import { comeback, realAt } from "./managers";
 import type { AgentStyle, Game, MgrStyle, People, Report, Rng } from "./types";
 
+/** Surnames for the man he is always compared with: a wide pool, nobody famous, never the same twice. */
+export const RIVAL_SURNAMES = [
+  "Hargreaves", "Okafor", "Pemberton", "Mullins", "Ashworth", "Baptiste", "Kowalski", "Tindall",
+  "Whitlock", "Adeyemi", "Castellanos", "Proudfoot", "Lindqvist", "Brannigan", "Osei", "Fairclough",
+  "Moretti", "Stubbs", "Ravensdale", "Duarte", "McAllister", "Entwistle", "Sorensen", "Garrity",
+  "Holloway", "Achterberg", "Bellweather", "Cardozo", "Dalgleish", "Eze-Lambert", "Featherby",
+  "Grimshaw", "Halvorsen", "Iwuchukwu", "Jankowski", "Kettlewell", "Lacroix", "Marchetti",
+  "Nwosu", "Oyelaran", "Pilkington", "Quarshie", "Rosales", "Szabo", "Thackeray", "Underhill",
+  "Vasquez-Hart", "Winterbottom", "Yeboah-Clarke", "Zielinski",
+];
+/** A rival's name: a surname none of his earlier rivals had, and not his own. */
+export function rivalName(g: { notes?: Record<string, string>; player?: { name: string } }, rng: Rng): string {
+  const used = (g.notes?.["rivals"] ?? "").split("|").filter(Boolean);
+  const own = g.player?.name.split(" ").pop() ?? "";
+  const pool = RIVAL_SURNAMES.filter((n) => !used.includes(n) && n !== own);
+  const surname = pick(rng, pool.length ? pool : RIVAL_SURNAMES);
+  if (g.notes) g.notes["rivals"] = [...used, surname].join("|");
+  return `${pick(rng, FIRST_NAMES)} ${surname}`;
+}
+
 export const FIRST_NAMES = [
   "Danny",
   "Kyle",
@@ -93,7 +113,7 @@ const MENTOR_ROLES = [
 ];
 
 export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string): People {
-  const rivalName = `${pick(rng, FIRST_NAMES)} ${pick(rng, SURNAMES)}`;
+  const rivalName = `${pick(rng, FIRST_NAMES)} ${pick(rng, RIVAL_SURNAMES)}`;
   return {
     manager: { name: mgrName, style: pick(rng, MGR_STYLES).id, since: year },
     rival: {
@@ -173,10 +193,13 @@ export function nextRival(g: Game, rng: Rng): string {
   const age = 20 + Math.floor(rng() * 3);
   const surname = g.player.name.split(" ").pop() ?? g.player.name;
   g.people.rival = {
-    name: `${pick(rng, FIRST_NAMES)} ${pick(
-      rng,
-      SURNAMES.filter((n) => !old.name.endsWith(n)),
-    )}`,
+    name: (() => {
+      // The man before him counts as used, whenever the save was made.
+      const was = old.name.split(" ").pop() ?? "";
+      const used = (g.notes["rivals"] ?? "").split("|").filter(Boolean);
+      if (was && !used.includes(was)) g.notes["rivals"] = [...used, was].join("|");
+      return rivalName(g, rng);
+    })(),
     clubId: "",
     ovr: clamp(mine - rnd(rng, 3, 8), 55, 86),
     potential: 74 + 14 * Math.pow(rng(), 1.3),
@@ -411,6 +434,8 @@ export function seasonPeople(
           "just ahead. He knows the numbers as well as you do, and checks them as often.",
           "in front by a whisker, and he has hired a new fitness coach.",
           "ahead, narrowly. Neither of you would ever admit to looking.",
+          "in front, just. His mum has stopped mentioning it to yours in the supermarket.",
+          "ahead on points, as it were. He has changed agents twice since the table came out.",
         ],
         rng,
       )}`;
@@ -423,6 +448,11 @@ export function seasonPeople(
           "He was asked about you last month and needed the surname repeating.",
           "His boot deal is worth more than your contract. Somebody has made a graphic.",
           "He sent a signed shirt to your old youth club. It is in a frame. You have seen the frame.",
+          "He has a column in a Sunday paper now. You were mentioned once, in brackets.",
+          "A computer game has him on the box. You are in it too, with the wrong hair.",
+          "He liked one of your posts by accident at two in the morning, and then unliked it.",
+          "Your old youth coach has started calling him 'the one that got away', in front of you.",
+          "He was on a chat show and told the story about the minibus. In his version you were driving.",
         ],
         rng,
       )}`;
@@ -435,6 +465,8 @@ export function seasonPeople(
           "Level, near enough, for another year. It is exhausting for both of you.",
           "The papers have run the comparison table again. You have both pretended not to read it.",
           "You are one good month from going past him, and he knows it.",
+          "A magazine put you side by side on the cover. You both look as if you were asked to smile at a tax return.",
+          "You nodded at each other in a tunnel in March. It was the longest conversation in four years.",
         ],
         rng,
       )}`;

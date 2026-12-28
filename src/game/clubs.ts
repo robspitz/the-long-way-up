@@ -1,4 +1,4 @@
-import { ABROAD_CLUBS, ABROAD_LEAGUES } from "./abroad";
+import { ABROAD_CLUBS, ABROAD_LEAGUES, LOWER_TIERS } from "./abroad";
 import { NONLEAGUE_CLUBS, NONLEAGUE_LEAGUES } from "./nonleague";
 
 export interface League {
@@ -214,6 +214,31 @@ export const LEAGUES: League[] = [
   ...NONLEAGUE_LEAGUES,
   ...ABROAD_LEAGUES,
 ];
+
+// Every division that relegates has somewhere to relegate to.
+for (const [id, parent, name, base, wage, size, games, autoUp, po] of LOWER_TIERS) {
+  const top = LEAGUES.find((x) => x.id === parent);
+  if (!top) continue;
+  top.down = id;
+  LEAGUES.push({
+    ...top,
+    id,
+    name,
+    base,
+    wage,
+    size,
+    games,
+    money: false,
+    fame: 0,
+    spread: 3,
+    up: parent,
+    down: null,
+    autoUp,
+    po,
+    downN: 0,
+    rpo: 0,
+  });
+}
 
 type Row = [string, number, string, string, string];
 
@@ -1110,3 +1135,63 @@ for (const [a, b] of pairs) {
   RIVALS[slug(b)] = slug(a);
 }
 for (const [a, b] of oneWay) RIVALS[slug(a)] = slug(b);
+
+/**
+ * Genuine neighbours, nearest first: a derby is only a derby against one of these.
+ * Being in the same county is not enough.
+ */
+const near: Record<string, string[]> = {
+  Burnley: ["Blackburn Rovers", "Preston North End", "Accrington Stanley"],
+  "Blackburn Rovers": ["Burnley", "Preston North End", "Accrington Stanley"],
+  "Preston North End": ["Blackpool", "Blackburn Rovers", "Burnley"],
+  "Bolton Wanderers": ["Wigan Athletic", "Bury"],
+  "Wigan Athletic": ["Bolton Wanderers"],
+  "Stockport County": ["Macclesfield", "Oldham Athletic", "Altrincham"],
+  Blackpool: ["Preston North End", "Fleetwood Town"],
+  "Salford City": ["Oldham Athletic", "Bury", "Rochdale"],
+  "Oldham Athletic": ["Rochdale", "Stockport County", "Salford City"],
+  "Tranmere Rovers": ["Chester", "Southport"],
+  "Crewe Alexandra": ["Port Vale", "Nantwich Town", "Macclesfield"],
+  "Fleetwood Town": ["Blackpool", "Morecambe", "AFC Fylde"],
+  "Accrington Stanley": ["Burnley", "Blackburn Rovers", "Rochdale"],
+  Rochdale: ["Oldham Athletic", "Bury"],
+  "Carlisle United": ["Barrow", "Workington"],
+  Barrow: ["Carlisle United", "Morecambe", "Workington"],
+  Altrincham: ["Macclesfield", "Stockport County", "Wythenshawe"],
+  "AFC Fylde": ["Fleetwood Town", "Blackpool", "Chorley", "Southport"],
+  Macclesfield: ["Altrincham", "Stockport County", "Congleton Town", "Crewe Alexandra"],
+  Morecambe: ["Lancaster City", "Barrow", "Fleetwood Town", "Accrington Stanley"],
+  Bury: ["FC United of Manchester", "Radcliffe", "Rochdale", "Bolton Wanderers"],
+  "FC United of Manchester": ["Bury", "Curzon Ashton", "Ashton United"],
+  Chester: ["Wrexham", "Tranmere Rovers", "Vauxhall Motors"],
+  Chorley: ["Southport", "Bamber Bridge", "AFC Fylde"],
+  Marine: ["Southport", "Bootle", "Prescot Cables"],
+  Radcliffe: ["Bury"],
+  Southport: ["Chorley", "Marine"],
+  "Ashton United": ["Curzon Ashton", "Hyde United", "Stalybridge Celtic", "Mossley"],
+  Avro: ["Ashton United", "Curzon Ashton"],
+  "Bamber Bridge": ["Chorley", "Lancaster City"],
+  "Curzon Ashton": ["Ashton United", "Hyde United", "Stalybridge Celtic"],
+  "Hyde United": ["Stalybridge Celtic", "Ashton United", "Curzon Ashton"],
+  "Lancaster City": ["Morecambe", "Bamber Bridge"],
+  "Warrington Rylands": ["Warrington Town", "Runcorn Linnets"],
+  "Warrington Town": ["Warrington Rylands", "Runcorn Linnets"],
+  Workington: ["Carlisle United", "Barrow"],
+  "1874 Northwich": ["Witton Albion"],
+  Bootle: ["Marine", "Lower Breck", "Prescot Cables"],
+  Clitheroe: ["Padiham"],
+  "Congleton Town": ["Macclesfield", "Nantwich Town"],
+  "Lower Breck": ["Bootle", "Marine", "Prescot Cables"],
+  Mossley: ["Stalybridge Celtic", "Ashton United", "Hyde United"],
+  "Nantwich Town": ["Crewe Alexandra", "Congleton Town"],
+  Padiham: ["Clitheroe"],
+  "Prescot Cables": ["Marine", "Bootle", "Lower Breck"],
+  "Runcorn Linnets": ["Warrington Town", "Warrington Rylands", "Vauxhall Motors"],
+  "Stalybridge Celtic": ["Mossley", "Hyde United", "Ashton United", "Curzon Ashton"],
+  "Vauxhall Motors": ["Chester", "Runcorn Linnets"],
+  "Witton Albion": ["1874 Northwich"],
+  Wythenshawe: ["Altrincham"],
+};
+export const NEIGHBOURS: Record<string, string[]> = Object.fromEntries(
+  Object.entries(near).map(([k, v]) => [slug(k), v.map(slug)]),
+);

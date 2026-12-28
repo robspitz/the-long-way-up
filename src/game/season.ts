@@ -27,7 +27,7 @@ const BANDS: [number, number][] = [
 const ROLE_LIFT: Record<Role, number> = { Star: 1, Starter: 0.8, Rotation: 0.4, Bench: 0.1 };
 
 /** Sides that fill out a division's fixture list; you can play them, not sign for them. */
-const FILLERS: Record<string, string[]> = {
+export const FILLERS: Record<string, string[]> = {
   sch: [
     "Partick Thistle",
     "Dunfermline Athletic",
@@ -312,9 +312,11 @@ export function playTo(g: Game, upTo: number, rng: Rng): void {
     m.pos = posAfter(g, i);
     // Results rub off: a good month lifts him, a bad one drags, a little more with each game.
     const pts = gf > ga ? 3 : gf === ga ? 1 : 0;
-    const d = (pts - (3 * win + 0.24)) * 0.55;
+    const d = (pts - (3 * win + 0.24)) * 0.9;
     g.form = clamp(g.form + d, 0, 100);
     g.meters.confidence = clamp(g.meters.confidence + d * 0.45, 0, 100);
+    // The manager's faith in him rises and falls with the results, most of all for the men who play.
+    g.meters.trust = clamp(g.meters.trust + d * 0.6 * ROLE_LIFT[g.role], 0, 100);
   }
 }
 
@@ -328,6 +330,13 @@ export function settle(g: Game, i: number, gf: number, ga: number, mine: number)
   m.done = true;
   m.star = true;
   m.pos = posAfter(g, i);
+}
+
+/** A collapse: how many of the last eight league games were lost, once eight have been played. */
+export function recentLosses(g: Game, span = 8): number {
+  const done = g.fixtures.filter((m) => m.done);
+  if (done.length < span) return 0;
+  return done.slice(-span).filter((m) => m.gf < m.ga).length;
 }
 
 export type FixKind = "any" | "rival" | "old" | "away" | "home" | "first" | "last" | "them";
@@ -396,9 +405,11 @@ export function stateIn(text: string): [number, number] | null {
   return null;
 }
 
-const LOSE_RE = /\b(lose|loses|lost|defeat|defeated|beaten)\b/gi;
+// "The stadium loses its mind" is not a defeat, and "a circle drawn round you" is not a draw.
+const LOSE_RE =
+  /\b(lose|loses|lost|defeat|defeated|beaten)\b(?! (?:its|his|their|your|the) (?:mind|head|voice|minds|heads|voices|plot|footing|count)| count| for words)/gi;
 const WIN_RE = /\b(win|wins|won|winner|victory)\b/gi;
-const DRAW_RE = /\b(draw|draws|drew|drawn|a point|nil-nil|goalless)\b/gi;
+const DRAW_RE = /\b(draw|draws|drew|a point|nil-nil|goalless)\b/gi;
 /** How the write-up says the game ended, if it says. The result word nearest the score wins. */
 export function resultIn(text: string): "W" | "D" | "L" | null {
   const sc = SCORE_RE.exec(text) ?? WORD_RE.exec(text);
@@ -435,11 +446,14 @@ export function resolveMoment(
 ): void {
   if (card.fix === undefined) return;
   const m = g.fixtures[card.fix];
-  if (!m || m.done) return;
+  if (!m) return;
   const [a, b] = card.score ?? [0, 0];
   const sc = scoreIn(text);
   let res: "W" | "D" | "L" | null = sc && sc[0] === sc[1] ? "D" : resultIn(text);
   if (res === "D" && sc && sc[0] !== sc[1]) res = null;
+  // Without a score to go on, a stray word never turns something that came off into a defeat,
+  // or something that didn't into a win.
+  if (!sc && ((success === true && res === "L") || (success === false && res === "W"))) res = null;
   if (res === null) {
     if (success !== null) res = success ? "W" : "L";
     else {

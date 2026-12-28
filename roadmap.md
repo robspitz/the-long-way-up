@@ -31,3 +31,10 @@ Ideas for later (not started)
 - A playable manager career after retirement; comparing results for the same seed code.
 
 International caps are now visible everywhere: header badge and profile line once capped, caps and goals per season in the report and career history, presentations at milestone caps, tournament caps counted, totals on the legacy card and story, and a call-up progress hint for the uncapped. Not done: international goals for careers saved before this change start from zero.
+
+Fix batch 4 (Claude playtest, 28 Dec evening) — in progress
+
+- [ ] Fix now: winning penalty must win the match (score state through three-part scenes); "Surprise me with the rest" keeps chosen fields; derby text matches the clock and the choice.
+- [ ] Abroad: relegation applies abroad and the report says so; real league sizes and formats (Croatia 10 clubs, 36 games); adaptation lines per country, Gulf lines only in the Gulf; no mum-at-home scenes while living abroad; club colours match badges (Varazdin).
+- [ ] Then: manager trust moves with results (dropped / manager sacked); firsts tracked, never framed as first twice; season goal live counter; shop shows affordable first and feedback inline; rival lines rotate.
+- [ ] Improve: playable play-offs; riskier odds for cheeky options; form and stats respond to results; Macclesfield is a town, derby pairings reviewed; wider rival name pool.

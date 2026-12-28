@@ -253,6 +253,60 @@ export const CONUNDRUMS: Conundrum[] = [
       },
     ],
   },
+  /* ---- young and a long way from home: the family by phone and by aeroplane ---- */
+  {
+    id: "c_college_call",
+    theme: "family",
+    title: "The Prospectus, Held Up To A Camera",
+    when: (g) => g.age <= 18 && abroad(g),
+    body: "Sunday evening, the video call from home. {Parent} is holding a prospectus up to the camera, too close, so that all you can see is the word DISTANCE. It is a course you can do from {land}, by post and by laptop, two evenings a week. Football might not work out, is the unspoken point, and has been spoken on the last three calls.",
+    choices: [
+      {
+        label: "Sign up. Two evenings a week, by laptop.",
+        win: [
+          "You do the coursework on away trips, on a coach, in a language the rest of the coach can't read. {Parent} frames the first certificate and holds that up to the camera as well, also too close.",
+          { morale: 5, fitness: -2, legacy: 1, flag: "college" },
+        ],
+      },
+      {
+        label: "Say football needs everything, for now.",
+        win: [
+          "{Parent} says 'right' and puts the prospectus down just out of shot, where you can still see a corner of it for the rest of the call. You do the extra sessions. They help.",
+          { form: 4, morale: -3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_parent_visit",
+    theme: "family",
+    title: "A Fortnight's Visit",
+    when: (g) => g.age <= 22 && abroad(g) && !fam(g).partner,
+    body: "{Parent} is coming out to {land} for a fortnight. The flights are booked; you were informed, not consulted. Your flat has one bed, one fork and a fridge containing an energy drink and a lemon. There are two away games in that fortnight, and a manager who thinks families are a distraction.",
+    choices: [
+      {
+        label: "Give up the bed. Take the sofa. Show them everything.",
+        win: [
+          "{Parent} rearranges the kitchen on day one, makes friends with the woman in the bakery by day three without a word in common, and watches you train through a fence. You sleep badly and play well.",
+          { morale: 9, fitness: -3, settle: 8, flag: "parent_there" },
+        ],
+      },
+      {
+        label: "Book the hotel round the corner ({cost}).",
+        win: [
+          "A hotel with a breakfast {parent} describes to the whole family as 'continental, but they do try'. You get your sleep. They get a balcony. Everybody tells everybody it was the right idea.",
+          { moneyW: -1, morale: 6, settle: 4 },
+        ],
+      },
+      {
+        label: "Say it's a bad fortnight. Suggest the summer.",
+        win: [
+          "{Parent} says 'of course, love' in the voice that means it isn't. The flights were not refundable. Nobody mentions that, several times.",
+          { form: 3, morale: -5, flag: "parent_missed" },
+        ],
+      },
+    ],
+  },
   {
     id: "c_mates_friday",
     theme: "mates",
@@ -1379,8 +1433,24 @@ export const CONUNDRUMS: Conundrum[] = [
 ];
 
 /** This season's personal decision: something always comes up. */
+const HOME_SCENE =
+  /on your bed|old bedroom|your bedroom|racing car on it|the big shop|drying up|Sunday at your mum's|landlady|function room at the cricket club|tea is at five|seen the payslip/;
+const homeCache = new WeakMap<CardDef, boolean>();
+/** A story that only works with the family in the next room: not one for a player living abroad. */
+export function needsHome(def: CardDef): boolean {
+  let v = homeCache.get(def);
+  if (v === undefined) {
+    v = HOME_SCENE.test(def.body);
+    homeCache.set(def, v);
+  }
+  return v;
+}
+
 export function pickConundrum(g: Game, rng: () => number): Conundrum | null {
-  const ok = [...CONUNDRUMS, ...SERVICE_ECHOES].filter((d) => !d.when || d.when(g));
+  const away = abroad(g);
+  const ok = [...CONUNDRUMS, ...SERVICE_ECHOES].filter(
+    (d) => (!d.when || d.when(g)) && !(away && needsHome(d)),
+  );
   const urgent = ok.find((d) => d.urgent && (g.seen[d.id] ?? 0) < 2);
   if (urgent) return urgent;
   const seen = (d: Conundrum) => g.seen[d.id] ?? 0;

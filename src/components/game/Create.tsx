@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { surpriseFill } from "@/game/create";
 import { ArrowLeft, ArrowRight, Shuffle } from "lucide-react";
 import {
   Select,
@@ -68,7 +69,6 @@ function Option({
 }
 
 const STEPS = ["Who are you?", "What are you like?", "How will it go?"];
-const any = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)] as T;
 
 export function Create({
   onDone,
@@ -93,7 +93,10 @@ export function Create({
     mode: "open",
     pace: "full",
   });
-  const set = <K extends keyof PlayerSetup>(k: K, v: PlayerSetup[K]) =>
+  // What the player has picked himself: "Surprise me" leaves those alone.
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set());
+  const set = <K extends keyof PlayerSetup>(k: K, v: PlayerSetup[K]) => {
+    setChosen((c) => new Set(c).add(k));
     setP((o) => {
       const n = { ...o, [k]: v };
       // Goalkeepers have their own traits: changing position never leaves the wrong kind chosen.
@@ -101,18 +104,11 @@ export function Create({
       if (!ok.some((t) => t.id === n.trait)) n.trait = ok[0]?.id ?? n.trait;
       return n;
     });
+  };
   const named = p.name.trim().length > 0;
-  // Fills in everything but the name and goes straight to the last question.
+  // Fills in everything he hasn't answered and goes straight to the last question.
   const surprise = () => {
-    const position = any(POSITIONS).id;
-    setP((o) => ({
-      ...o,
-      position,
-      trait: any(traitsFor(position)).id,
-      personality: any(PERSONALITIES).id,
-      background: any(BACKGROUNDS).id,
-      foot: any(["Left", "Right", "Right", "Both"] as const),
-    }));
+    setP((o) => surpriseFill(o, chosen));
     setStep(2);
   };
   const pos = POSITIONS.find((x) => x.id === p.position);

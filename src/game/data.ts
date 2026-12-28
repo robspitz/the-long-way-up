@@ -367,7 +367,7 @@ export const SURNAMES = [
   "Hargreaves",
   "Okafor",
   "Pemberton",
-  "Dzeko",
+  "Dzanic",
   "Mullins",
   "Ashworth",
   "Baptiste",

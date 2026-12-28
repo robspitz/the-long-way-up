@@ -1,5 +1,5 @@
-import { createContext, useContext } from "react";
-import { ArrowLeft, ChevronRight, PiggyBank, ShoppingBag } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronDown, ChevronRight, PiggyBank, ShoppingBag } from "lucide-react";
 import { money, pounds } from "@/game/core";
 import {
   budgetOf,
@@ -11,7 +11,7 @@ import {
   worthOf,
   type ShopItem,
 } from "@/game/shop";
-import type { Game } from "@/game/types";
+import type { Game, Receipt } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Chip, Panel, StickyBar } from "./ui";
 
@@ -150,17 +150,58 @@ export function BudgetPanel({ g }: { g: Game }) {
   );
 }
 
-function ItemCard({ g, it, onBuy }: { g: Game; it: ShopItem; onBuy: (id: string) => void }) {
+/** What was just bought, shown on the thing itself so nobody has to scroll to find out. */
+function ReceiptNote({ r }: { r: Receipt }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [r.id, r.to]);
+  return (
+    <div
+      ref={ref}
+      data-testid="receipt"
+      role="status"
+      className="mb-2.5 rounded-lg bg-pitch/15 px-3 py-2"
+    >
+      <div className="label-caps text-pitch">Bought · {r.name}</div>
+      <p className="mt-0.5 text-[0.95rem] leading-relaxed">{r.said}</p>
+      {r.press && <p className="mt-1.5 text-sm text-destructive">{r.press}</p>}
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
+        <span className="text-muted-foreground">Savings</span>
+        <span>{pounds(r.from)}</span>
+        <span className="text-muted-foreground">−{pounds(r.cost)}</span>
+        <span className="text-muted-foreground">=</span>
+        <span className="font-display text-xl font-bold text-primary">{pounds(r.to)}</span>
+      </div>
+    </div>
+  );
+}
+
+function ItemCard({
+  g,
+  it,
+  onBuy,
+  receipt,
+}: {
+  g: Game;
+  it: ShopItem;
+  onBuy: (id: string) => void;
+  receipt?: Receipt | null;
+}) {
   const q = quote(g, it.id);
   if (!q) return null;
   const fx = effectsOf(it);
   const mine = q.why === "Yours";
   return (
     <div
-      className={cn("rounded-xl border bg-card p-3", mine ? "border-pitch/50" : "border-border")}
+      className={cn(
+        "rounded-xl border bg-card p-3",
+        mine || receipt ? "border-pitch/50" : "border-border",
+      )}
       data-testid="shop-item"
       data-id={it.id}
     >
+      {receipt && <ReceiptNote r={receipt} />}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-semibold leading-snug">{it.name}</div>
@@ -219,6 +260,14 @@ export function MoneyScreen({
 }) {
   const open = g.phase === "hub";
   const r = g.receipt;
+  const [showRest, setShowRest] = useState(false);
+  // What he can pay for today comes first, cheapest first; the thing he has just bought stays put.
+  const can = SHOP.filter((it) => quote(g, it.id)?.ok || r?.id === it.id).sort(
+    (x, y) => (quote(g, x.id)?.cost ?? 0) - (quote(g, y.id)?.cost ?? 0),
+  );
+  const canIds = new Set(can.map((it) => it.id));
+  const rest = SHOP.filter((it) => !canIds.has(it.id));
+  const groupName = (it: ShopItem) => SHOP_GROUPS.find((x) => x.id === it.group)?.name ?? "";
   return (
     <div data-testid="money-screen">
       <div className="mb-3 mt-1">
@@ -230,23 +279,6 @@ export function MoneyScreen({
         </h1>
       </div>
       <div className="space-y-3">
-        {r && (
-          <Panel pitch className="border-pitch/40">
-            <div data-testid="receipt">
-              <div className="label-caps">Bought</div>
-              <div className="font-semibold">{r.name}</div>
-              <p className="mt-1 text-[0.95rem] leading-relaxed">{r.said}</p>
-              {r.press && <p className="mt-1.5 text-sm text-destructive">{r.press}</p>}
-              <div className="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-                <span className="text-muted-foreground">Savings</span>
-                <span>{pounds(r.from)}</span>
-                <span className="text-muted-foreground">−{pounds(r.cost)}</span>
-                <span className="text-muted-foreground">=</span>
-                <span className="font-display text-xl font-bold text-primary">{pounds(r.to)}</span>
-              </div>
-            </div>
-          </Panel>
-        )}
         <BudgetPanel g={g} />
         {!open && (
           <p
@@ -256,19 +288,61 @@ export function MoneyScreen({
             The shops open in the summer, between seasons. Until then you can look.
           </p>
         )}
-        {SHOP_GROUPS.map((gr) => (
-          <section key={gr.id} data-testid={`shop-${gr.id}`}>
-            <div className="mb-1.5 mt-4 flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-lg font-bold uppercase tracking-wider">{gr.name}</h2>
-            </div>
-            <p className="mb-2 text-xs text-muted-foreground">{gr.note}</p>
+        <section data-testid="shop-affordable">
+          <h2 className="mb-1.5 mt-4 font-display text-lg font-bold uppercase tracking-wider">
+            {open ? "You can afford" : "Within reach"}
+          </h2>
+          {can.length === 0 ? (
+            <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+              {open
+                ? "Nothing in the shops today, at these prices. The window displays are free."
+                : "Come back in the summer."}
+            </p>
+          ) : (
             <div className="space-y-2">
-              {SHOP.filter((it) => it.group === gr.id).map((it) => (
-                <ItemCard key={it.id} g={g} it={it} onBuy={onBuy} />
+              {can.map((it) => (
+                <div key={it.id}>
+                  <div className="label-caps mb-0.5 px-1">{groupName(it)}</div>
+                  <ItemCard g={g} it={it} onBuy={onBuy} receipt={r?.id === it.id ? r : null} />
+                </div>
               ))}
             </div>
+          )}
+        </section>
+        {rest.length > 0 && (
+          <section data-testid="shop-rest">
+            <button
+              type="button"
+              aria-expanded={showRest}
+              onClick={() => setShowRest((v) => !v)}
+              data-testid="shop-rest-toggle"
+              className="mt-2 grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-input bg-secondary px-3 text-left font-display text-base font-bold uppercase tracking-wider"
+            >
+              <span className="truncate">
+                {showRest ? "Hide" : "Show"} the rest ({rest.length}) — owned, or out of reach
+              </span>
+              <ChevronDown
+                className={cn("size-5 transition-transform", showRest && "rotate-180")}
+              />
+            </button>
+            {showRest &&
+              SHOP_GROUPS.filter((gr) => rest.some((it) => it.group === gr.id)).map((gr) => (
+                <div key={gr.id} data-testid={`shop-${gr.id}`}>
+                  <h3 className="mb-0.5 mt-4 font-display text-lg font-bold uppercase tracking-wider">
+                    {gr.name}
+                  </h3>
+                  <p className="mb-2 text-xs text-muted-foreground">{gr.note}</p>
+                  <div className="space-y-2">
+                    {rest
+                      .filter((it) => it.group === gr.id)
+                      .map((it) => (
+                        <ItemCard key={it.id} g={g} it={it} onBuy={onBuy} />
+                      ))}
+                  </div>
+                </div>
+              ))}
           </section>
-        ))}
+        )}
       </div>
       <StickyBar>
         <Btn variant="ghost" onClick={onBack}>

@@ -1664,3 +1664,84 @@ export function judgeGoal(goal: SeasonGoal, s: GoalStats): { met: boolean; resul
       return { met: s.starter, result: s.starter ? "still a starter" : "lost your place" };
   }
 }
+
+/** When results collapse, something gives: the manager goes, or the player is left out. */
+export const SLUMP_CARDS: CardDef[] = [
+  {
+    id: "slump_sack",
+    title: "[Mutual Consent|A Statement On The Website|The Car Park Is Empty]",
+    body: "{slumpL} defeats in the last eight. {oldMgr} was asked upstairs at nine and had cleared the desk by ten; the club's statement thanks him for his efforts in forty-one words. The new man is {mgr}, who has watched the videos and has not enjoyed them. Everybody starts again from nothing, including you.",
+    choices: [
+      {
+        label: "Knock on his door first. Tell him what you can do.",
+        check: { cat: "ment", bonus: { Leader: 10, Professional: 6, Showman: 4 } },
+        win: [
+          "He likes people who knock. You are in his first team, and he uses the phrase 'my kind of player' to a journalist, which is worth a fortnight of training.",
+          { trust: 12, form: 4, morale: 4 },
+        ],
+        lose: [
+          "He lets you finish, thanks you, and writes nothing down. You are in his first team anyway, but he watches you in the warm-up as if checking a rumour.",
+          { trust: -4 },
+        ],
+      },
+      {
+        label: "Say nothing. Be first out to training.",
+        check: { cat: "phys", diff: 4, bonus: { Professional: 10, Engine: 8, Quiet: 8 } },
+        win: [
+          "New managers notice who is out there before the cones are. By Friday he knows your name, and by Saturday so does his teamsheet.",
+          { trust: 8, form: 5, fitness: 3 },
+        ],
+        lose: [
+          "You are first out all week. He arrives late every day and never sees it. The teamsheet goes up without you on it, for one week.",
+          { trust: -2, missed: 0.03 },
+        ],
+      },
+      {
+        label: "Ring the old gaffer. Say thank you.",
+        win: [
+          "He answers from a garden centre. He says you were never the problem, names three people who were, and tells you to look after yourself. It doesn't help on Saturday, but it's right.",
+          { morale: 6, legacy: 1 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "slump_dropped",
+    title: "[Dropped|Not In The Eleven|The Teamsheet]",
+    body: "{slumpL} defeats in the last eight, and somebody has to pay for it before the manager does. {mgr} reads the team out on Friday and your name isn't in it. He doesn't look at you while he does it. {mate} puts a hand on your shoulder, which is how you know everybody else noticed as well.",
+    choices: [
+      {
+        label: "Train like it's a trial. Make him pick you.",
+        check: { cat: "phys", bonus: { Professional: 10, Engine: 8, Leader: 4 } },
+        win: [
+          "You win every running drill and most of the arguments. One game on the bench, twenty minutes at the end of it, and you're back in the week after.",
+          { trust: 10, form: 6, missed: 0.03 },
+        ],
+        lose: [
+          "You train like a man with a point to make and pull something making it. A fortnight out becomes a month out of the side.",
+          { trust: -2, fitness: -6, missed: 0.1 },
+        ],
+      },
+      {
+        label: "Ask him why. In his office, door shut.",
+        check: { cat: "ment", diff: 2, bonus: { Leader: 8, Professional: 8, Quiet: 4 } },
+        win: [
+          "He tells you, with clips. It is not pleasant and none of it is wrong. You fix two of the three things by the next home game and get your shirt back.",
+          { trust: 8, form: 4, missed: 0.04, grow: "ment" },
+        ],
+        lose: [
+          "It starts as a question and ends as a row. He says the door works both ways. You find out how long three weeks on a bench can be.",
+          { trust: -8, morale: -4, missed: 0.09 },
+        ],
+      },
+      {
+        label: "Sulk. Visibly, and in the direction of the press box.",
+        only: ["Maverick", "Showman"],
+        win: [
+          "A back page, a fine, and a month in the stand. The supporters take your side, which is no help at all with the man who picks the team.",
+          { trust: -12, fans: 4, media: 6, morale: -3, missed: 0.12 },
+        ],
+      },
+    ],
+  },
+];

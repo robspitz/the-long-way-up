@@ -12,7 +12,7 @@ export const MOMENTS: CardDef[] = [
     title: "Derby Day",
     // Only against the actual old enemy: a long trip to the other end of the country is not a derby.
     when: (g) => derbyRival(g) !== null,
-    body: "{rival} at home. The city has been unbearable all week. [Your barber refused to finish the cut until you promised a win.|A man at the petrol station shouted something anatomical.|Your neighbour has put a scarf on his dog.]",
+    body: "{rival} at home. Everybody you know has been unbearable all week. [Your barber refused to finish the cut until you promised a win.|A man at the petrol station shouted something anatomical.|Your neighbour has put a scarf on his dog.]",
     choices: [
       {
         label: "Play it cool. It's just another game.",
@@ -244,7 +244,7 @@ export const MOMENTS: CardDef[] = [
       {
         label: "Hand it to someone else.",
         win: [
-          "You give the ball to {mate}, who scores, and is very gracious about it in a way you will remember for a long time.",
+          "You give the ball to {mate}, who scores the winner, and is very gracious about it in a way you will remember for a long time.",
           { trust: -4, fans: -4, morale: -5 },
         ],
       },
@@ -611,7 +611,7 @@ export const MOMENTS: CardDef[] = [
           { fans: 12, trust: 10, form: 10, rating: 0.1, grow: "phys" },
         ],
         lose: [
-          "You fight for everything and win roughly a third of it. A point apiece, which helps nobody, least of all the people who paid to watch.",
+          "You fight for everything and come away with roughly a third of it. A point apiece, which helps nobody, least of all the people who paid to watch.",
           { form: -4, fitness: -4 },
         ],
       },

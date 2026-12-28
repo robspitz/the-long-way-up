@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { CHALLENGES, parseCode } from "@/game/challenges";
 import { compact, getClub, money } from "@/game/core";
+import { goalProgress } from "@/game/engine";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
 import { bondLabel, kidAge, kidStage } from "@/game/home";
@@ -111,6 +112,7 @@ function Move({ from, to }: { from: number; to: number }) {
 export function SeasonStrip({ g }: { g: Game }) {
   if (!g.fixtures.length || g.cardMode !== "season") return null;
   const sf = seasonSoFar(g);
+  const gp = goalProgress(g);
   const done = g.fixtures.filter((m) => m.done);
   const prev = g.cards[g.cardIndex - 1]?.at ?? 0;
   const before = g.fixtures[Math.max(0, prev - 1)];
@@ -142,6 +144,17 @@ export function SeasonStrip({ g }: { g: Game }) {
         <div className="mt-1 text-xs text-foreground/85" data-testid="season-goal">
           <span className="label-caps mr-1">Season goal</span>
           {g.goal.text}
+          {gp && (
+            <span
+              data-testid="goal-progress"
+              className={cn(
+                "ml-1.5 inline-block rounded-md px-1.5 py-0.5 font-display text-sm font-bold tabular-nums",
+                gp.done ? "bg-pitch/20 text-pitch" : "bg-background/60 text-foreground",
+              )}
+            >
+              {gp.now} of {gp.of}
+            </span>
+          )}
         </div>
       )}
       {done.length > 0 && (

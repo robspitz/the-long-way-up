@@ -36,7 +36,7 @@ export const BIG_MATCHES: BigMatch[] = [
       {
         id: "bm_derby_1",
         title: "Derby Day: The First Whistle",
-        body: "{rival}, at home, and the city has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. The first loose ball is rolling between you and their captain, and forty thousand people have already decided what kind of afternoon it is going to be on the strength of it.",
+        body: "{rival}, at home, and everybody you know has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. The first loose ball is rolling between you and their captain, and forty thousand people have already decided what kind of afternoon it is going to be on the strength of it.",
         choices: [
           {
             label: "Win it. Whatever it costs.",
@@ -381,7 +381,7 @@ export const BIG_MATCHES: BigMatch[] = [
 /** The same nine parts, from between the posts. */
 export const BIG_GK: Record<string, Telling> = {
   bm_derby_1: {
-    body: "{rival}, at home, and the city has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. Their first attack ends with a cross hung up on your six-yard line and their centre-forward arriving with his elbows out, and forty thousand people are about to decide what kind of afternoon it is.",
+    body: "{rival}, at home, and everybody you know has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. Their first attack ends with a cross hung up on your six-yard line and their centre-forward arriving with his elbows out, and forty thousand people are about to decide what kind of afternoon it is.",
     choices: [
       {
         label: "Come and take it. Through everybody.",
@@ -657,3 +657,165 @@ export const BIG_GK: Record<string, Telling> = {
     ],
   },
 };
+
+/**
+ * The play-offs, played rather than reported: a semi-final over two legs told in one decision,
+ * and then - for the side that gets through - the final in three parts. Written so that every
+ * line is true for a goalkeeper as well.
+ */
+export const PLAYOFF_SEMI: CardDef = {
+  id: "po_semi",
+  title: "[The Play-Off Semi-Final|Two Legs In May|One More Week]",
+  body: "{club} finished {poPlace}, which means the play-offs: {poOpp}, home and away, four days apart. Everything from August until now has been a qualifying round for this. The first leg finished one each. The second is tonight, the ground is full an hour before kick-off, and {mgr} has said his piece and left the room so that the players can say theirs.",
+  choices: [
+    {
+      label: "Keep it simple. Do your own job, properly, for ninety minutes.",
+      check: { cat: "ment", diff: -4, bonus: { Professional: 10, Quiet: 8, "Brick Wall": 4 } },
+      win: [
+        "It is not a classic. It is a night of everybody doing their job and nobody doing anybody else's, and {club} win it 1-0 with a scrappy one on the hour. 2-1 on aggregate. The pitch invasion is led by a man in his sixties.",
+        { form: 6, trust: 6, fans: 6, confidence: 4, flag: "po_semi" },
+      ],
+      lose: [
+        "You do your job. Two of the others don't, on the same corner, in the eighty-eighth minute. {poOpp} win 1-0 on the night and 2-1 on aggregate, and the season ends on a Thursday with the kit still wet.",
+        { form: -6, morale: -6 },
+      ],
+    },
+    {
+      label: "Take the game to them from the first whistle.",
+      check: { cat: "phys", diff: -7, bonus: { Engine: 10, Leader: 8, "Pace Merchant": 6 } },
+      win: [
+        "{club} are at them from the kick-off and never let them settle. It is 2-0 by half-time and it stays 2-0. 3-1 on aggregate, and the manager of {poOpp} shakes your hand first.",
+        { form: 8, fans: 10, trust: 4, confidence: 6, flag: "po_semi" },
+      ],
+      lose: [
+        "{club} are at them from the kick-off, and out on their feet by the hour. {poOpp} score twice late on against legs that have nothing left. Beaten 2-0, 3-1 on aggregate.",
+        { form: -6, fitness: -4, morale: -6 },
+      ],
+    },
+    {
+      label: "Stand up in the dressing room. Say what it means.",
+      only: ["Leader", "Showman", "Maverick", "Cross Claimer"],
+      check: { cat: "ment", diff: -6 },
+      win: [
+        "You say something about the people who travelled to all twenty-three away games. Nobody speaks for a moment, and then everybody does. {club} win 2-1 on the night, 3-2 on aggregate, and three of them tell the television it was down to you.",
+        { form: 8, fans: 8, trust: 8, media: 6, flag: "po_semi" },
+      ],
+      lose: [
+        "You say something about the people who travelled. It is a good speech. {poOpp} have not heard it, and win 2-0 on the night, 3-1 on aggregate. Nobody mentions the speech again, which is kind.",
+        { form: -6, morale: -8, trust: -2 },
+      ],
+    },
+  ],
+};
+
+BIG_MATCHES.push({
+  id: "bm_playoff",
+  where: "cup",
+  // Dealt by the engine when the table says so, never by chance.
+  when: () => false,
+  memory: [
+    "the play-off final, and going up through it",
+    "the play-off final, which is the worst way there is to lose a football match",
+  ],
+  end: {
+    W: "Promoted, through the play-offs, which everybody agrees is the best way to do it once it's over. Somebody has the trophy and somebody else has {mgr} on their shoulders.",
+    D: "",
+    L: "Forty-odd games, and it comes down to this, and this is how it comes down. The other end is a wall of noise. You stay on the pitch and watch them go up the steps, because that's what you do.",
+  },
+  acts: [
+    {
+      id: "bm_playoff_1",
+      title: "The Play-Off Final: The Walk Out",
+      body: "The play-off final: {club} against {poOpp}, at the national stadium, for a place in {poUp}. They call it the richest game in football, usually while you are trying to tie your boots. Half the town is behind one goal. The first twenty minutes of a final are played at a speed nobody can keep up, by people who have forgotten how to breathe.",
+      choices: [
+        {
+          label: "Get a touch. Any touch. Settle.",
+          check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8 } },
+          win: [
+            "Something simple, then something else simple. By the quarter hour your heart has come back down and {club} are playing. They score on twenty-four minutes, from a move that started with you.",
+            { form: 2, trust: 4, confidence: 4 },
+          ],
+          lose: [
+            "Your first involvement is a loose one, and {poOpp} are a side who have been waiting all season for a loose one. They don't need a second invitation.",
+            { form: -2, confidence: -5 },
+          ],
+        },
+        {
+          label: "Make the first tackle count. Let them know.",
+          check: { cat: "phys", diff: -1, bonus: { "Brick Wall": 10, Engine: 8, Leader: 6 } },
+          win: [
+            "You win the first fifty-fifty of the afternoon so cleanly that your own end gets up for it. {club} take the game by the collar and score from the corner that follows.",
+            { fans: 6, form: 3 },
+          ],
+          lose: [
+            "You win the first fifty-fifty and the referee disagrees. From the free kick, with half your side still arguing, {poOpp} score.",
+            { form: -2, trust: -2 },
+          ],
+        },
+      ],
+    },
+    {
+      id: "bm_playoff_2",
+      title: "The Play-Off Final: Half-Time",
+      body: "Half-time, and it's {score}. The dressing room is the size of a ballroom. {mgr} is [saying 'same again', whatever the score is|drawing something nobody can follow|looking round the room for somebody to say it for him]. Forty-five minutes from {poUp}, or from doing all this again next August.",
+      choices: [
+        {
+          label: "Say it. The room needs somebody to.",
+          only: ["Leader", "Showman", "Maverick", "Cross Claimer"],
+          check: { cat: "ment", diff: 2 },
+          win: [
+            "You don't remember exactly what you said; something about the coach home, and which kind of coach home it was going to be. {club} score within five minutes of the restart.",
+            { trust: 6, fans: 4, form: 2 },
+          ],
+          lose: [
+            "You say it. It comes out as a list of things people did wrong, with names. {club} go back out arguing and concede before they've stopped.",
+            { trust: -5, form: -2 },
+          ],
+        },
+        {
+          label: "Say nothing. Drink the water. Go again.",
+          check: { cat: "phys", diff: 1, bonus: { Professional: 8, Engine: 8, Quiet: 8 } },
+          win: [
+            "The second half is yours on legs alone. On the hour {poOpp} are a yard slower than they were, and {club} find the gap and score through it.",
+            { form: 3, fitness: -3, trust: 3 },
+          ],
+          lose: [
+            "The pitch is a great deal bigger than the one at home, and around the hour your legs find out. {poOpp} score down the side you had been looking after.",
+            { form: -2, fitness: -4 },
+          ],
+        },
+      ],
+    },
+    {
+      id: "bm_playoff_3",
+      title: "The Play-Off Final: The Last Ten Minutes",
+      body: "Eighty minutes gone and it's {score}. Nobody in either end has sat down for a long time. Everything is cramp and shouting. The next thing that happens will be the thing the whole season is remembered for, and it is coming your way.",
+      choices: [
+        {
+          label: "Demand the ball. Be the one who decides it.",
+          check: { cat: "ovr", diff: -3, bonus: { Leader: 8, Showman: 8, Maverick: 8, Poacher: 6 } },
+          win: [
+            "Everything {club} do for ten minutes goes through you, and in the eighty-seventh it tells: one more attack, one more goal, and a noise from behind it that you'll be able to hear for years.",
+            { fans: 14, form: 10, media: 10, confidence: 8 },
+          ],
+          lose: [
+            "You want it too much. You're caught in possession on halfway, and {poOpp} go the other way with numbers and score.",
+            { fans: -4, form: -8, confidence: -6 },
+          ],
+        },
+        {
+          label: "Keep your shape. Let them make the mistake.",
+          check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8, "Brick Wall": 6 } },
+          win: [
+            "You hold your ground while everybody else loses theirs. It's {poOpp} who blink, in the eighty-ninth, and {club} break on them and score. You were forty yards from the goal and it was still yours.",
+            { fans: 8, form: 8, trust: 8 },
+          ],
+          lose: [
+            "You keep your shape. The man next to you doesn't, and {poOpp} score through the space between you. You'll both see it every time you close your eyes until August.",
+            { fans: -3, form: -7, trust: -2 },
+          ],
+        },
+      ],
+    },
+  ],
+});

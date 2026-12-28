@@ -1,6 +1,6 @@
 import type { Club, League } from "./clubs";
 
-/** Additional playable abroad destinations: twelve real clubs and a full fixture list each. */
+/** Additional playable abroad destinations: real clubs, real formats, and a division below each. */
 const L = (
   id: string,
   name: string,
@@ -152,7 +152,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Lommel",
       4,
-      "#5B2C86",
+      "#00843D",
       "#FFFFFF",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
@@ -268,15 +268,15 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "PAOK",
       2,
-      "#005BAC",
+      "#111111",
       "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
     [
       "Aris",
       2,
-      "#005BAC",
-      "#FFFFFF",
+      "#F2D600",
+      "#111111",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
@@ -303,7 +303,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Kalamata",
       3,
-      "#005BAC",
+      "#111111",
       "#FFFFFF",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],
@@ -340,7 +340,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Sturm Graz",
       1,
-      "#D71920",
+      "#111111",
       "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
@@ -354,14 +354,14 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Austria Vienna",
       2,
-      "#D71920",
+      "#5B2C86",
       "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
     [
       "Austria Lustenau",
       2,
-      "#D71920",
+      "#00843D",
       "#FFFFFF",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
@@ -382,21 +382,21 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "SCR Altach",
       3,
-      "#D71920",
+      "#111111",
       "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
     [
       "SV Ried",
       3,
-      "#D71920",
-      "#FFFFFF",
+      "#00843D",
+      "#111111",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],
     [
       "TSV Hartberg",
       4,
-      "#D71920",
+      "#2F7FC1",
       "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
@@ -419,8 +419,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Young Boys",
       1,
-      "#D71920",
-      "#FFFFFF",
+      "#F2D600",
+      "#111111",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
@@ -447,28 +447,28 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Grasshoppers",
       2,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
       "Lausanne-Sport",
       3,
-      "#D71920",
+      "#1D3C8F",
       "#FFFFFF",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
     [
       "Lugano",
       3,
-      "#D71920",
+      "#111111",
       "#FFFFFF",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
       "Luzern",
       3,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
@@ -482,7 +482,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "St. Gallen",
       4,
-      "#D71920",
+      "#00843D",
       "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
@@ -505,8 +505,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Malmö",
       1,
-      "#F5C400",
-      "#005BAC",
+      "#6CABDD",
+      "#FFFFFF",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
@@ -619,8 +619,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "AC Horsens",
       2,
-      "#D71920",
-      "#FFFFFF",
+      "#F2D600",
+      "#111111",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
@@ -633,7 +633,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Lyngby",
       3,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
@@ -677,15 +677,15 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Rosenborg",
       1,
-      "#D71920",
-      "#005BAC",
+      "#111111",
+      "#FFFFFF",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
       "Molde",
       1,
-      "#D71920",
-      "#005BAC",
+      "#0057A8",
+      "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
     [
@@ -698,8 +698,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Bodø/Glimt",
       2,
-      "#D71920",
-      "#005BAC",
+      "#F2D600",
+      "#111111",
       "The sort of place where one good season becomes a story people retell.",
     ],
     [
@@ -719,15 +719,15 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Hamarkameratene",
       3,
-      "#D71920",
-      "#005BAC",
+      "#00843D",
+      "#FFFFFF",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
       "Haugesund",
       3,
-      "#D71920",
-      "#005BAC",
+      "#0057A8",
+      "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
     [
@@ -740,15 +740,15 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Kristiansund",
       4,
-      "#D71920",
-      "#005BAC",
+      "#192F4B",
+      "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
     [
       "Lillestrøm",
       4,
-      "#D71920",
-      "#005BAC",
+      "#F2D600",
+      "#111111",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
@@ -784,7 +784,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Osijek",
       2,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
@@ -798,8 +798,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Istra 1961",
       3,
-      "#D71920",
-      "#FFFFFF",
+      "#F2D600",
+      "#00843D",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
     [
@@ -826,7 +826,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Varaždin",
       4,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
@@ -842,7 +842,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Sparta Prague",
       1,
-      "#D71920",
+      "#7A0019",
       "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
@@ -863,14 +863,14 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Artis Brno",
       2,
-      "#D71920",
+      "#0A1F8F",
       "#FFFFFF",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
       "Bohemians 1905",
       3,
-      "#D71920",
+      "#00843D",
       "#FFFFFF",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
@@ -884,14 +884,14 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Jablonec",
       3,
-      "#D71920",
+      "#00843D",
       "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
     [
       "Mladá Boleslav",
       3,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],
@@ -905,14 +905,14 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Sigma Olomouc",
       4,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
       "Slovácko",
       4,
-      "#D71920",
+      "#1F2A6B",
       "#FFFFFF",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
@@ -928,7 +928,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Lech Poznań",
       1,
-      "#D71920",
+      "#0057A8",
       "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
@@ -956,8 +956,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "GKS Katowice",
       3,
-      "#D71920",
-      "#FFFFFF",
+      "#F2D600",
+      "#00843D",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
     [
@@ -1014,8 +1014,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Omonia Nicosia",
       1,
-      "#005BAC",
-      "#FFD100",
+      "#00843D",
+      "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
     [
@@ -1049,43 +1049,43 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Aris Limassol",
       3,
-      "#005BAC",
-      "#FFD100",
+      "#00843D",
+      "#FFFFFF",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
       "Karmiotissa",
       3,
-      "#005BAC",
-      "#FFD100",
+      "#C8102E",
+      "#111111",
       "Big enough to be a step up, small enough to remember your name.",
     ],
     [
       "Krasava Ypsonas",
       3,
-      "#005BAC",
-      "#FFD100",
+      "#E0C000",
+      "#111111",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],
     [
       "Nea Salamis Famagusta",
       4,
-      "#005BAC",
-      "#FFD100",
+      "#D71920",
+      "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
     [
       "Olympiakos Nicosia",
       4,
-      "#005BAC",
-      "#FFD100",
+      "#00843D",
+      "#111111",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
       "Omonia 29M",
       4,
-      "#005BAC",
-      "#FFD100",
+      "#00843D",
+      "#FFFFFF",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
   ]),
@@ -1121,8 +1121,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Avispa Fukuoka",
       2,
-      "#D71920",
-      "#000000",
+      "#1B3A6B",
+      "#A7A9AC",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
@@ -1149,8 +1149,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Gamba Osaka",
       3,
-      "#D71920",
-      "#000000",
+      "#0E3B8C",
+      "#111111",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],
     [
@@ -1179,29 +1179,29 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Jeonbuk Hyundai Motors",
       1,
-      "#005BAC",
-      "#D71920",
+      "#00843D",
+      "#FFFFFF",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
       "FC Seoul",
       1,
-      "#005BAC",
       "#D71920",
+      "#111111",
       "Big enough to be a step up, small enough to remember your name.",
     ],
     [
       "Pohang Steelers",
       2,
-      "#005BAC",
       "#D71920",
+      "#111111",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],
     [
       "Bucheon FC 1995",
       2,
-      "#005BAC",
       "#D71920",
+      "#111111",
       "The sort of place where one good season becomes a story people retell.",
     ],
     [
@@ -1235,7 +1235,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Gwangju FC",
       3,
-      "#005BAC",
+      "#F2C400",
       "#D71920",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],
@@ -1458,7 +1458,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Independiente",
       2,
-      "#75AADB",
+      "#E2001A",
       "#FFFFFF",
       "The sort of place where one good season becomes a story people retell.",
     ],
@@ -1486,7 +1486,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Barracas Central",
       3,
-      "#75AADB",
+      "#D71920",
       "#FFFFFF",
       "Big enough to be a step up, small enough to remember your name.",
     ],
@@ -1507,15 +1507,15 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Defensa y Justicia",
       4,
-      "#75AADB",
-      "#FFFFFF",
+      "#F2D600",
+      "#00843D",
       "A proud support and a sporting director who thinks you are the missing piece.",
     ],
     [
       "Deportivo Madryn",
       4,
-      "#75AADB",
-      "#FFFFFF",
+      "#F2C400",
+      "#111111",
       "A club with history, ambition and a contract that has your name pencilled in.",
     ],
   ]),
@@ -1733,5 +1733,135 @@ export const ABROAD_BADGES: Record<string, string> = {
   "deportivo-madryn": "https://r2.thesportsdb.com/images/media/team/badge/b2recn1626207994.png",
 };
 
-/** Two real smaller Croatian clubs complete the ten-team top division's fixture list. */
-export const ABROAD_FILLERS: Record<string, string[]> = { cro: ["Vukovar", "Dubrava"] };
+/**
+ * Real formats: clubs in the division, league games a side plays (split rounds included),
+ * relegation places and relegation play-off places.
+ */
+const FORMATS: Record<string, [number, number, number, number]> = {
+  bel: [18, 34, 2, 0],
+  tur: [18, 34, 3, 0],
+  gre: [14, 26, 2, 0],
+  aut: [12, 32, 1, 0],
+  sui: [12, 38, 1, 1],
+  swe: [16, 30, 2, 1],
+  den: [12, 32, 2, 0],
+  nor: [16, 30, 2, 1],
+  // Ten clubs who play each other four times.
+  cro: [10, 36, 1, 0],
+  cze: [16, 35, 1, 2],
+  pol: [18, 34, 3, 0],
+  cyp: [14, 33, 3, 0],
+  j1: [20, 38, 3, 0],
+  kor: [12, 38, 1, 2],
+  // The A-League has no relegation.
+  aus: [12, 26, 0, 0],
+  bra: [20, 38, 4, 0],
+  arg: [30, 32, 2, 0],
+};
+
+/** The division below each top flight: [id, parent, name, clubs, games, promoted, play-offs]. */
+const SECOND: [string, string, string, number, number, number, number][] = [
+  ["bel2", "bel", "Challenger Pro League", 16, 30, 2, 4],
+  ["tur2", "tur", "TFF 1. Lig", 20, 38, 2, 4],
+  ["gre2", "gre", "Super League 2", 20, 26, 2, 0],
+  ["aut2", "aut", "Austrian 2. Liga", 16, 30, 1, 0],
+  ["sui2", "sui", "Swiss Challenge League", 10, 36, 1, 1],
+  ["swe2", "swe", "Superettan", 16, 30, 2, 1],
+  ["den2", "den", "Danish 1st Division", 12, 32, 2, 0],
+  ["nor2", "nor", "Norwegian First Division", 16, 30, 2, 4],
+  ["cro2", "cro", "Prva NL", 12, 33, 1, 0],
+  ["cze2", "cze", "Czech National League", 16, 30, 1, 2],
+  ["pol2", "pol", "Polish I liga", 18, 34, 2, 4],
+  ["cyp2", "cyp", "Cypriot Second Division", 16, 30, 3, 0],
+  ["j2", "j1", "J2 League", 20, 38, 2, 4],
+  ["kor2", "kor", "K League 2", 14, 39, 1, 2],
+  ["bra2", "bra", "S\u00e9rie B", 20, 38, 4, 0],
+  ["arg2", "arg", "Primera Nacional", 36, 34, 2, 0],
+];
+
+for (const lg of ABROAD_LEAGUES) {
+  const f = FORMATS[lg.id];
+  if (!f) continue;
+  [lg.size, lg.games, lg.downN, lg.rpo] = f;
+  const below = SECOND.find((x) => x[1] === lg.id);
+  if (below && lg.downN > 0) lg.down = below[0];
+}
+for (const [id, parent, name, size, games, autoUp, po] of SECOND) {
+  const top = ABROAD_LEAGUES.find((x) => x.id === parent);
+  if (!top) continue;
+  ABROAD_LEAGUES.push({
+    ...top,
+    id,
+    name,
+    base: top.base - 9,
+    wage: Math.round((top.wage * 0.3) / 50) * 50,
+    size,
+    games,
+    up: parent,
+    down: null,
+    autoUp,
+    po,
+    downN: 0,
+    rpo: 0,
+  });
+}
+
+/**
+ * Divisions below the leagues in clubs.ts, so that going down there goes somewhere:
+ * [id, parent, name, base, wage, clubs, games, promoted, play-offs].
+ */
+export const LOWER_TIERS: [string, string, string, number, number, number, number, number, number][] =
+  [
+    ["sfd", "spl2", "Saudi First Division", 60, 9000, 18, 34, 2, 4],
+    ["qsd", "qsl", "Qatari Second Division", 55, 5000, 8, 21, 1, 1],
+    ["ger3", "bun2", "3. Liga", 60, 2600, 20, 38, 2, 1],
+    ["itc", "sb", "Serie C", 58, 1800, 20, 38, 1, 4],
+    ["frn", "l2f", "Championnat National", 57, 1700, 17, 32, 2, 1],
+    ["lp3", "lp2", "Liga 3", 52, 800, 20, 30, 2, 1],
+    ["sgf", "prf", "Segunda Federaci\u00f3n", 53, 700, 18, 34, 1, 4],
+    ["sl2", "sl1", "Scottish League Two", 42, 250, 10, 36, 1, 3],
+    ["ale", "leu", "Liga Alef", 46, 500, 16, 30, 1, 2],
+  ];
+
+/** Real sides that fill out a fixture list: opponents, not clubs he can sign for. */
+export const ABROAD_FILLERS: Record<string, string[]> = {
+  bel: ["Mechelen", "Westerlo", "OH Leuven", "Sint-Truiden", "Dender", "Zulte Waregem", "La Louvi\u00e8re"],
+  tur: ["Ba\u015fak\u015fehir", "Samsunspor", "Konyaspor", "Kas\u0131mpa\u015fa", "Antalyaspor", "Rizespor", "Kocaelispor"],
+  gre: ["Volos", "Panetolikos", "AEL Larissa"],
+  swe: ["IFK Norrk\u00f6ping", "Sirius", "Halmstad", "Degerfors", "V\u00e4ster\u00e5s", "\u00d6rgryte"],
+  nor: ["Viking", "Troms\u00f8", "Sarpsborg 08", "Str\u00f8msgodset", "Bryne"],
+  cze: ["Slovan Liberec", "Teplice", "Karvin\u00e1", "Dukla Prague", "Zl\u00edn"],
+  pol: ["Widzew \u0141\u00f3d\u017a", "Lechia Gda\u0144sk", "Zag\u0142\u0119bie Lubin", "Wis\u0142a P\u0142ock", "Arka Gdynia", "Termalica Nieciecza", "Wis\u0142a Krak\u00f3w"],
+  cyp: ["Pafos", "Ethnikos Achna", "Enosis Paralimni"],
+  j1: ["Sanfrecce Hiroshima", "Yokohama F. Marinos", "Nagoya Grampus", "Machida Zelvia", "Shimizu S-Pulse", "Tokyo Verdy", "Mito HollyHock", "V-Varen Nagasaki", "Albirex Niigata"],
+  bra: ["Botafogo", "Gr\u00eamio", "Internacional", "Santos", "Vasco da Gama", "Vit\u00f3ria", "Mirassol", "Chapecoense", "Remo"],
+  arg: ["San Lorenzo", "V\u00e9lez Sarsfield", "Estudiantes", "Rosario Central", "Newell's Old Boys", "Lan\u00fas", "Hurac\u00e1n", "Talleres", "Uni\u00f3n", "Tigre", "Platense", "Gimnasia La Plata", "Instituto", "Independiente Rivadavia", "Sarmiento", "Aldosivi", "Estudiantes de R\u00edo Cuarto", "Gimnasia Mendoza"],
+  spl2: ["Al-Shabab", "Al-Taawoun", "Al-Fateh", "Al-Qadsiah", "Al-Fayha", "Al-Khaleej", "Al-Riyadh", "Damac", "Al-Okhdood", "Al-Hazem", "Al-Kholood", "NEOM", "Al-Najma"],
+  mls: ["Columbus Crew", "FC Cincinnati", "Philadelphia Union", "New York Red Bulls", "Nashville SC", "Orlando City", "Charlotte FC", "Portland Timbers", "Austin FC"],
+  qsl: ["Al-Arabi", "Al-Wakrah", "Qatar SC", "Umm Salal", "Al-Ahli Doha", "Al-Shamal", "Al-Shahaniya", "Al-Sailiya"],
+  bel2: ["Lierse", "RWDM Brussels", "Patro Eisden", "Eupen", "Seraing", "Francs Borains", "Lokeren", "RFC Li\u00e8ge", "Beerschot", "Olympic Charleroi", "Jong Genk", "Club NXT", "Jong Gent", "RSCA Futures", "Tubize-Braine"],
+  tur2: ["Bodrum", "Sivasspor", "Hatayspor", "Adana Demirspor", "\u00dcmraniyespor", "Band\u0131rmaspor", "Sakaryaspor", "Boluspor", "Manisa", "Pendikspor", "\u0130stanbulspor", "Ke\u00e7i\u00f6reng\u00fcc\u00fc", "I\u011fd\u0131r", "Sar\u0131yer", "Erokspor", "Vanspor", "Serik Belediyespor", "Ankarag\u00fcc\u00fc", "Kayserispor"],
+  gre2: ["Panserraikos", "Lamia", "Athens Kallithea", "PAS Giannina", "Ionikos", "Panachaiki", "Niki Volos", "Kavala", "Chania", "Egaleo", "Ilioupoli", "Makedonikos", "Kampaniakos", "Marko", "Diagoras", "Panionios", "Apollon Smyrnis", "Ethnikos Piraeus", "Anagennisi Karditsa"],
+  aut2: ["Admira Wacker", "SKN St. P\u00f6lten", "First Vienna", "Floridsdorfer AC", "Kapfenberger SV", "Amstetten", "FC Liefering", "SW Bregenz", "Austria Klagenfurt", "Blau-Wei\u00df Linz", "SV Stripfing", "Austria Salzburg", "Hertha Wels", "SV Horn", "Sturm Graz II"],
+  sui2: ["Aarau", "Winterthur", "Yverdon-Sport", "Neuch\u00e2tel Xamax", "Wil", "Bellinzona", "Stade Lausanne Ouchy", "\u00c9toile Carouge", "Stade Nyonnais"],
+  swe2: ["\u00d6rebro", "Helsingborg", "\u00d6stersund", "Sundsvall", "Landskrona", "Varberg", "Trelleborg", "Utsikten", "Sandviken", "\u00d6ster", "Brage", "Norrby", "Ume\u00e5", "Oddevold", "J\u00f6nk\u00f6pings S\u00f6dra"],
+  den2: ["Esbjerg", "Aalborg", "Vejle", "Hvidovre", "Hobro", "Kolding", "B.93", "Hiller\u00f8d", "Fredericia", "Middelfart", "HB K\u00f8ge"],
+  nor2: ["Aalesund", "Stab\u00e6k", "Odd", "Start", "Sogndal", "Ranheim", "Kongsvinger", "Mj\u00f8ndalen", "Raufoss", "\u00c5sane", "Egersund", "Moss", "Lyn", "H\u00f8dd", "Str\u00f8mmen"],
+  cro2: ["Vukovar", "Dubrava", "\u0160ibenik", "Cibalia", "Sesvete", "Orijent", "Dugopolje", "Opatija", "Croatia Zmijavci", "Bijelo Brdo", "Jarun"],
+  cze2: ["\u010cesk\u00e9 Bud\u011bjovice", "Zbrojovka Brno", "Vy\u0161kov", "T\u00e1borsko", "Opava", "P\u0159\u00edbram", "Chrudim", "Prost\u011bjov", "Viktoria \u017di\u017ekov", "Vla\u0161im", "\u00dast\u00ed nad Labem", "Jihlava", "Krom\u011b\u0159\u00ed\u017e", "L\u00ed\u0161e\u0148", "Sparta Prague B"],
+  pol2: ["\u015al\u0105sk Wroc\u0142aw", "Ruch Chorz\u00f3w", "Stal Mielec", "Puszcza Niepo\u0142omice", "\u0141KS \u0141\u00f3d\u017a", "Mied\u017a Legnica", "Polonia Warsaw", "Odra Opole", "Chrobry G\u0142og\u00f3w", "G\u00f3rnik \u0141\u0119czna", "Stal Rzesz\u00f3w", "Znicz Pruszk\u00f3w", "GKS Tychy", "Pogo\u0144 Siedlce", "Polonia Bytom", "Wieczysta Krak\u00f3w", "Zag\u0142\u0119bie Sosnowiec"],
+  cyp2: ["Doxa Katokopias", "Ermis Aradippou", "Othellos Athienou", "PAEEK", "Ayia Napa", "ASIL Lysi", "Digenis Morphou", "Akritas Chlorakas", "Peyia 2014", "MEAP Nisou", "Omonia Aradippou", "Spartakos Kitiou", "Chalkanoras Idaliou", "Achyronas-Onisilos", "Ethnikos Latsion"],
+  j2: ["Jubilo Iwata", "Consadole Sapporo", "Sagan Tosu", "Vegalta Sendai", "Omiya Ardija", "Montedio Yamagata", "Tokushima Vortis", "Ventforet Kofu", "Oita Trinita", "Blaublitz Akita", "Iwaki FC", "Fujieda MYFC", "Renofa Yamaguchi", "Ehime FC", "FC Imabari", "Kataller Toyama", "Shonan Bellmare", "Yokohama FC", "Kagoshima United"],
+  kor2: ["Suwon Samsung Bluewings", "Busan IPark", "Seoul E-Land", "Jeonnam Dragons", "Seongnam FC", "Gimpo FC", "Ansan Greeners", "Chungnam Asan", "Cheonan City", "Cheongju FC", "Gyeongnam FC", "Hwaseong FC", "Suwon FC"],
+  bra2: ["Sport Recife", "Cear\u00e1", "Juventude", "Goi\u00e1s", "Crici\u00fama", "Cuiab\u00e1", "Am\u00e9rica Mineiro", "Ava\u00ed", "Novorizontino", "Vila Nova", "CRB", "Oper\u00e1rio", "Atl\u00e9tico Goianiense", "Botafogo-SP", "Ponte Preta", "N\u00e1utico", "Londrina", "S\u00e3o Bernardo", "Athletic Club (MG)"],
+  arg2: ["San Mart\u00edn de Tucum\u00e1n", "Quilmes", "Chacarita Juniors", "Ferro Carril Oeste", "All Boys", "Almirante Brown", "Atlanta", "Nueva Chicago", "Col\u00f3n", "Patronato", "Temperley", "Los Andes", "San Telmo", "Deportivo Mor\u00f3n", "Agropecuario", "Chaco For Ever", "Gimnasia de Jujuy", "Defensores de Belgrano"],
+  sfd: ["Al-Wehda", "Al-Raed", "Al-Orobah", "Abha", "Al-Tai", "Al-Faisaly", "Al-Adalah", "Al-Batin", "Al-Jabalain", "Al-Bukiryah", "Jeddah", "Al-Zulfi", "Ohod", "Al-Jandal", "Al-Ula", "Al-Diriyah", "Al-Anwar"],
+  qsd: ["Al-Khor", "Al-Markhiya", "Muaither", "Al-Kharaitiyat", "Al-Mesaimeer", "Al-Bidda", "Lusail"],
+  ger3: ["1860 Munich", "Hansa Rostock", "Rot-Weiss Essen", "Energie Cottbus", "Waldhof Mannheim", "Saarbr\u00fccken", "Erzgebirge Aue", "Viktoria K\u00f6ln", "Wehen Wiesbaden", "Ingolstadt", "Verl", "Alemannia Aachen", "VfL Osnabr\u00fcck", "Jahn Regensburg", "SSV Ulm", "MSV Duisburg", "TSV Havelse", "Schweinfurt 05", "Stuttgart II"],
+  itc: ["Vicenza", "Triestina", "Novara", "Pro Vercelli", "Lecco", "Perugia", "Ternana", "Ascoli", "Arezzo", "Rimini", "Benevento", "Foggia", "Crotone", "Catania", "Salernitana", "Cosenza", "Trapani", "Livorno", "Ravenna"],
+  frn: ["Sochaux", "Dijon", "Caen", "Valenciennes", "Ch\u00e2teauroux", "Orl\u00e9ans", "Bourg-en-Bresse", "Versailles", "Villefranche", "Quevilly-Rouen", "Concarneau", "Aubagne", "Paris 13 Atletico", "Rouen", "Fleury", "Stade Briochin"],
+  lp3: ["Acad\u00e9mica", "Belenenses", "Varzim", "Sporting Covilh\u00e3", "Trofense", "Amarante", "Fafe", "Sanjoanense", "Anadia", "Uni\u00e3o de Santar\u00e9m", "Caldas", "Atl\u00e9tico CP", "1\u00ba Dezembro", "S\u00e3o Jo\u00e3o de Ver", "Braga B", "Mafra", "Oliveira do Hospital", "Lusit\u00e2nia Lourosa", "Vit\u00f3ria Guimar\u00e3es B"],
+  sgf: ["Numancia", "UD Logro\u00f1\u00e9s", "Lleida", "Sant Andreu", "Terrassa", "Xerez", "Recreativo Huelva", "Linares", "Salamanca UDS", "Rayo Majadahonda", "Coria", "Extremadura", "Deportivo Arag\u00f3n", "Ebro", "Utebo", "Tudelano", "N\u00e1xara"],
+  sl2: ["Elgin City", "Forfar Athletic", "Stirling Albion", "Stranraer", "Clyde", "Annan Athletic", "Dumbarton", "Edinburgh City", "The Spartans"],
+  ale: ["Hapoel Herzliya", "Maccabi Sha'arayim", "Hapoel Bnei Lod", "Maccabi Yavne", "Hapoel Marmorek", "Shimshon Tel Aviv", "Beitar Tel Aviv Bat Yam", "Hapoel Kfar Shalem", "Maccabi Kiryat Gat", "Hapoel Azor", "Bnei Eilat", "Maccabi Ironi Ashdod", "Hapoel Ashkelon", "Ironi Modi'in", "Hapoel Holon"],
+};

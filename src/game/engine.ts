@@ -56,7 +56,9 @@ import {
   MONTHS,
   oppName,
   placeMoment,
+  FILLERS,
   playTo,
+  recentLosses,
   resolveMoment,
   scoreIn,
   settle,
@@ -121,6 +123,7 @@ import {
   RARE_EVENTS,
   RARE_MOMENTS,
   RIVAL_MOMENTS,
+  SLUMP_CARDS,
   suitorOf,
   TOURNAMENT_EXTRA,
 } from "./arcs";
@@ -156,7 +159,7 @@ import {
   inEurope,
 } from "./events";
 import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
-import { homeCtx, jobFor, partnerJob, partnerView, pickConundrum } from "./home";
+import { homeCtx, jobFor, needsHome, partnerJob, partnerView, pickConundrum } from "./home";
 import { pickService, SERVICE_FOLLOW, serviceCtx } from "./service";
 import { awardCaps, capsLine } from "./intl";
 import type {
@@ -1700,16 +1703,167 @@ const LOCAL: Record<string, { custom: string[]; bore: string[] }> = {
     custom: ["The away trips involve a time zone.", "Everything comes with ice and a refill."],
     bore: ["brunch", "portion sizes"],
   },
+  BEL: {
+    custom: [
+      "Half the dressing room speaks French, half speaks Dutch, and the team talk is in English out of diplomacy.",
+      "Chips come with mayonnaise and nobody will hear a word against it.",
+      "The away trips are all forty minutes, and everybody still complains.",
+    ],
+    bore: ["frites", "beer that comes in its own glass"],
+  },
+  TUR: {
+    custom: [
+      "Tea comes in a small glass, roughly every nine minutes.",
+      "Four thousand people came to the airport to watch you arrive, and some of them had flares.",
+      "Breakfast covers the whole table and takes most of the morning.",
+    ],
+    bore: ["Turkish breakfast", "the noise at the derby"],
+  },
+  GRE: {
+    custom: [
+      "Dinner starts at ten and the coffee is cold on purpose.",
+      "The president of the club rings you personally after a defeat.",
+      "Nobody has ever been on time and nobody minds.",
+    ],
+    bore: ["iced coffee", "proper feta"],
+  },
+  AUT: {
+    custom: [
+      "Pre-season is run up an actual mountain.",
+      "Everything shuts on a Sunday, and the neighbours notice if you hoover.",
+      "The winter break lasts two months, on account of the snow.",
+    ],
+    bore: ["schnitzel", "the mountains"],
+  },
+  SUI: {
+    custom: [
+      "The train leaves at 9.02 and it leaves at 9.02.",
+      "A sandwich costs what a round used to.",
+      "There are rules about when you may put the washing on, and a neighbour who knows them.",
+    ],
+    bore: ["the trains", "how clean everything was"],
+  },
+  SWE: {
+    custom: [
+      "The season runs from spring to autumn, and in June it doesn't get dark.",
+      "Training stops at three for coffee and a cinnamon bun, and this is not optional.",
+      "Half the league plays on plastic pitches.",
+    ],
+    bore: ["fika", "cinnamon buns"],
+  },
+  DEN: {
+    custom: [
+      "Everybody cycles to training, in all weathers, in good coats.",
+      "Lunch is rye bread with something pickled on it.",
+      "The winter break lasts until the pitches thaw.",
+    ],
+    bore: ["rye bread", "cycle lanes"],
+  },
+  NOR: {
+    custom: [
+      "The season runs from spring to autumn, and one away trip is inside the Arctic Circle.",
+      "A pint costs about what you earned in the youth team.",
+      "On Sundays everybody goes for a long walk uphill, on purpose.",
+    ],
+    bore: ["the fjords", "brown cheese"],
+  },
+  CRO: {
+    custom: [
+      "Coffee takes two hours and is the main event of the day.",
+      "There are ten clubs in the league and you play each of them four times, so by spring the grudges are personal.",
+      "Lunch is at the coast and the fish was swimming this morning.",
+    ],
+    bore: ["the coast", "how long a coffee ought to take"],
+  },
+  CZE: {
+    custom: [
+      "The beer is cheaper than the water, and better.",
+      "Lunch is dumplings, and then a second kind of dumplings.",
+      "The winter break is long, cold and spent on a training camp somewhere warmer.",
+    ],
+    bore: ["proper lager", "dumplings"],
+  },
+  POL: {
+    custom: [
+      "The away ends have choreography, drums and a man with a megaphone who never watches the game.",
+      "Lunch is dumplings and somebody's grandmother made them.",
+      "In January training moves indoors and nobody discusses the temperature.",
+    ],
+    bore: ["pierogi", "the tifos"],
+  },
+  CYP: {
+    custom: [
+      "Kick-off is in the evening because the afternoon is not possible.",
+      "They drive on the left, which is the only familiar thing.",
+      "Lunch is thirty small dishes and takes until dinner.",
+    ],
+    bore: ["halloumi", "winters in short sleeves"],
+  },
+  JPN: {
+    custom: [
+      "The fans clean the stand before they leave, and so, it turns out, does the away end.",
+      "The train is on time to the second and everybody on it is silent.",
+      "You bow to the supporters after every game, win or lose.",
+    ],
+    bore: ["the trains", "convenience-store sandwiches"],
+  },
+  KOR: {
+    custom: [
+      "The youngest player pours the drinks, and at this club that's you.",
+      "Team dinner is barbecue, cooked at the table, with the manager watching how you use the tongs.",
+      "Everything can be delivered, at any hour, to anywhere, including the training pitch.",
+    ],
+    bore: ["Korean barbecue", "how fast the internet was"],
+  },
+  AUS: {
+    custom: [
+      "The shortest away trip is a two-hour flight and one of them is in another country.",
+      "The season runs through the summer and Christmas dinner is on a beach.",
+      "Football is the fourth most popular sport, and people are very nice about it.",
+    ],
+    bore: ["flat whites", "the beach"],
+  },
+  BRA: {
+    custom: [
+      "There's a game every three days and a flight before each of them.",
+      "Lunch is rice, beans and meat, in that order, every day, and you stop minding.",
+      "Everybody at the club has a nickname and you are not allowed to pick your own.",
+    ],
+    bore: ["a\u00e7a\u00ed", "proper barbecue"],
+  },
+  ARG: {
+    custom: [
+      "Dinner is at eleven and it is steak.",
+      "The fans sing for ninety minutes without stopping, including when you're four down.",
+      "Everything stops for a gourd of herbal tea that is passed round and that you must not stir.",
+    ],
+    bore: ["steak", "mate, which he will insist on pronouncing properly"],
+  },
+  KSA: {
+    custom: [
+      "Training is at ten at night because of the heat.",
+      "The weekend falls on different days.",
+      "Nobody knows what a brew is.",
+    ],
+    bore: ["air conditioning", "cardamom coffee"],
+  },
+  QAT: {
+    custom: [
+      "Training is at ten at night because of the heat.",
+      "The weekend falls on different days.",
+      "The stadium is air-conditioned and the car park is not.",
+    ],
+    bore: ["air conditioning", "cardamom coffee"],
+  },
 };
 const LOCAL_OTHER = {
   custom: [
-    "Training is at ten at night because of the heat.",
-    "The weekend falls on different days.",
     "Nobody knows what a brew is.",
+    "The supermarket is laid out by a different logic, and the milk is not where milk goes.",
+    "Everybody is slightly more polite than you are used to, which is unsettling.",
   ],
-  bore: ["air conditioning", "cardamom coffee"],
+  bore: ["the coffee", "how cheap the taxis were"],
 };
-
 /** The year something in the season happened: autumn belongs to the year the season began. */
 function yearOf(g: Game, card: Card | null): number {
   if (!card || g.cardMode !== "season" || !g.fixtures.length) return g.year + 1;
@@ -1882,6 +2036,29 @@ const MOMENT_FIX: Record<string, FixKind | "cup" | "none"> = {
   gk_record: "home",
 };
 const MOMENT_MIN: Record<string, number> = {
+  // Stories about a whole afternoon start at kick-off, so nothing in them can contradict the clock.
+  derby: 0,
+  contract_year: 0,
+  sixpointer: 0,
+  run_in: 0,
+  away_day: 0,
+  pain: 0,
+  old_club: 0,
+  telly: 0,
+  instructions: 0,
+  armband: 0,
+  scout: 0,
+  final_day: 0,
+  young_lad: 0,
+  gk_record: 0,
+  rival_h2h: 0,
+  echo_fan_boo: 0,
+  echo_fan_away: 0,
+  echo_fan_travels: 0,
+  echo_clattered: 0,
+  pen_first: 57,
+  red_mist: 62,
+  gk_assist: 74,
   pen90: 90,
   pen90_gk: 90,
   survival_day: 88,
@@ -2030,12 +2207,15 @@ function drawDefs(
   rng: Rng,
   taken: Set<string>,
 ): CardDef[] {
+  const away = isAbroadNow(g);
   const ok = pool.filter(
     (d) =>
       !taken.has(d.id) &&
       (!d.pos || d.pos.includes(g.player.position)) &&
       !(g.player.position === "GK" && GK_SKIP.includes(d.id)) &&
-      (!d.when || d.when(g)),
+      (!d.when || d.when(g)) &&
+      // Nobody's mum is in the next room when the next room is in another country.
+      !(away && needsHome(d)),
   );
   let fresh = ok.filter((d) => !recent.includes(d.id));
   if (fresh.length < n) fresh = ok;
@@ -2188,6 +2368,7 @@ export function chooseTraining(
   g.streak = 0;
   g.deduction = 0;
   g.flags["wage0"] = g.wage;
+  g.flags["goalSeen"] = 0;
   if (g.wage >= 600 && !g.flags["waged"]) g.flags["waged"] = g.year;
   g.goal = pickGoal(g);
   g.flags["goalsSet"] = (g.flags["goalsSet"] ?? 0) + 1;
@@ -2724,7 +2905,8 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
     g.meters.fans = clamp(g.meters.fans + 6, 0, 100);
     g.meters.morale = clamp(g.meters.morale + 5, 0, 100);
     g.work.highlight = card.title.split(":")[0] ?? card.title;
-    if (card.fix === undefined) {
+    if (act.id === "bm_playoff") g.flags["po_won"] = g.year;
+    else if (card.fix === undefined) {
       g.work.cupWon = true;
       g.work.cup += 1;
     }
@@ -2742,7 +2924,7 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
       clubId: g.clubId,
       good: res === "W",
     });
-  if (big && (res === "W" || (res === "L" && success === false))) {
+  if (big && big.id !== "bm_playoff" && (res === "W" || (res === "L" && success === false))) {
     const label =
       big.where === "rival"
         ? "the derby"
@@ -3179,9 +3361,14 @@ export function next(g0: Game, rng: Rng): Game {
 function advance(g: Game, rng: Rng): void {
   if (g.cardIndex + 1 < g.cards.length) {
     g.cardIndex += 1;
-    if (g.cardMode === "season") playTo(g, g.cards[g.cardIndex]?.at ?? 0, rng);
+    if (g.cardMode === "season") {
+      playTo(g, g.cards[g.cardIndex]?.at ?? 0, rng);
+      slump(g, rng);
+      bankGoal(g);
+    }
     return;
   }
+  if (g.cardMode === "season" && playoffStep(g, rng)) return;
   if (g.cardMode === "tournament") finishTournament(g, rng);
   else if (g.cardMode === "deadline") advanceDeadline(g, rng);
   else if (g.cardMode === "ceremony") {
@@ -3190,6 +3377,142 @@ function advance(g: Game, rng: Rng): void {
     g.cardIndex = 0;
     summerOrTournament(g, rng);
   } else simulateSeason(g, rng);
+}
+
+/** The other side in the play-offs: a real club from the division, a different one each round. */
+function playoffOpp(g: Game, round: number): string {
+  const L = myClub(g).league;
+  const names = [
+    ...CLUBS.filter((c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id).map(
+      (c) => c.name,
+    ),
+    ...(FILLERS[L.id] ?? []),
+  ].filter((n, i, a) => a.indexOf(n) === i);
+  if (!names.length) return "the side that finished above them";
+  return names[(g.year * 7 + g.seasonNo * 3 + round * 5 + g.clubId.length) % names.length] ?? "";
+}
+
+/**
+ * A finish in the play-off places is played, not reported: the semi-final as one decision and,
+ * for the winners, the final in three parts. Returns true when there are cards still to play.
+ */
+function playoffStep(g: Game, rng: Rng): boolean {
+  if (!g.clubId || !g.fixtures.length) return false;
+  const L = myClub(g).league;
+  const year = g.year;
+  const total = g.fixtures.length;
+  const add = (cards: Card[]) => {
+    g.cards.push(...cards);
+    g.cardIndex += 1;
+    g.outcome = null;
+  };
+  const dress = (c: Card, opp: string, place: number) => {
+    const sub = (t: string) =>
+      t
+        .replaceAll("{poOpp}", opp)
+        .replaceAll("{poUp}", L.up ? inLeague(getLeague(L.up).name) : "the division above")
+        .replaceAll("{poPlace}", ordinal(place));
+    c.body = sub(c.body);
+    for (const ch of c.choices) {
+      ch.win.text = sub(ch.win.text);
+      if (ch.lose) ch.lose.text = sub(ch.lose.text);
+    }
+    c.at = total;
+    c.opp = opp;
+    return c;
+  };
+  const final = () => {
+    const big = BIG_MATCHES.find((b) => b.id === "bm_playoff");
+    if (!big) return false;
+    const opp = playoffOpp(g, 2);
+    g.flags["po_final"] = year;
+    g.notes["poOpp"] = opp;
+    g.flags["bmStars"] = 0;
+    add(
+      big.acts.map((d, i) => {
+        const c = dress(
+          buildCard(d, g, "moment", `May · ${L.name} play-off final`, rng, L.base),
+          opp,
+          g.flags["po_place"] ?? 0,
+        );
+        c.act = { n: i + 1, of: big.acts.length, id: big.id };
+        c.minute = [12, 45, 80][i] ?? 80;
+        c.score = [0, 0];
+        return c;
+      }),
+    );
+    return true;
+  };
+  if (g.flags["po"] === year) {
+    if (g.flags["po_final"] === year) return false;
+    return g.flags["po_semi"] === year ? final() : false;
+  }
+  if (!L.up || L.po <= 0) return false;
+  playTo(g, total, rng);
+  const place = g.fixtures[total - 1]?.pos ?? 0;
+  if (place <= L.autoUp || place > L.autoUp + L.po) return false;
+  g.flags["po"] = year;
+  g.flags["po_place"] = place;
+  delete g.flags["po_semi"];
+  delete g.flags["po_won"];
+  delete g.flags["po_final"];
+  // A single play-off place goes straight to the deciding match.
+  if (L.po < 2) return final();
+  const opp = playoffOpp(g, 1);
+  g.notes["poOpp"] = opp;
+  add([
+    dress(
+      buildCard(PLAYOFF_SEMI, g, "moment", `May · ${L.name} play-off semi-final`, rng, L.base),
+      opp,
+      place,
+    ),
+  ]);
+  return true;
+}
+
+/**
+ * Results matter: six defeats in eight and something gives. The manager is sacked, or - if
+ * the player is a regular who is part of the problem - he is the one left out.
+ */
+function slump(g: Game, rng: Rng): void {
+  if (g.flags["slump"] === g.year || !g.clubId || g.parentClubId) return;
+  const lost = recentLosses(g);
+  if (lost < 6) return;
+  const next = g.cards[g.cardIndex];
+  // Never in the middle of a match told in parts.
+  if (next?.act && next.act.n > 1) return;
+  g.flags["slump"] = g.year;
+  const regular = ROLE_RANK[g.role] >= 2;
+  const newish = (g.people.manager.since ?? g.year) >= g.year;
+  const dropped = regular && (newish || g.form < 46 || rng() < 0.35);
+  const def = SLUMP_CARDS.find((d) => d.id === (dropped ? "slump_dropped" : "slump_sack"));
+  if (!def) return;
+  const oldMgr = g.manager;
+  if (!dropped) {
+    setManager(g, rng, g.year, true);
+    g.meters.trust = clamp(48 + (g.form - 50) / 5, 30, 62);
+  } else g.meters.trust = clamp(g.meters.trust - 8, 0, 100);
+  const played = g.fixtures.filter((m) => m.done).length;
+  const month = MONTHS[g.fixtures[Math.max(0, played - 1)]?.m ?? 0] ?? "November";
+  const card = buildCard(
+    def,
+    g,
+    "event",
+    `${dropped ? "Dropped" : "Manager sacked"} · ${month}`,
+    rng,
+    myClub(g).league.base,
+  );
+  const words = ["no", "one", "two", "three", "four", "five", "Six", "Seven", "Eight"];
+  card.body = card.body
+    .replace("{slumpL}", words[lost] ?? "Six")
+    .replace("{oldMgr}", oldMgr);
+  if (!dropped) {
+    const nm = g.people.manager;
+    card.body += ` ${nm.name} is a ${nm.style}. ${mgrBlurb(nm.style)}`;
+  }
+  card.at = played;
+  g.seen[def.id] = (g.seen[def.id] ?? 0) + 1;
+  g.cards.splice(g.cardIndex, 0, card);
 }
 
 /* ------------------------------------------------------------------ season */
@@ -3350,6 +3673,77 @@ function develop(
   return { changes, note: note.trim() };
 }
 
+/** How the season goal stands today: "3 of 7 clean sheets". Never goes backwards. */
+export function goalProgress(g: Game): { now: string; of: string; done: boolean } | null {
+  const goal = g.goal;
+  if (!goal || !g.clubId) return null;
+  const ci = myClub(g);
+  const L = ci.league;
+  const pos = g.player.position;
+  const w = g.work;
+  const total = g.fixtures.length;
+  const played = g.fixtures.filter((m) => m.done).length;
+  const frac = total ? played / total : 0;
+  const lvlEdge = overall(g) - L.base;
+  let share =
+    ROLE_SHARE[g.role] * (0.82 + (g.meters.trust / 100) * 0.3) * (0.9 + g.meters.fitness / 1000);
+  share = Math.min(0.97, share) * (1 - Math.min(0.9, w.missed));
+  const apps = Math.round(L.games * share * frac);
+  const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
+  const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
+  const seen = g.flags["goalSeen"] ?? 0;
+  const count = (n: number, unit: string) => {
+    const now = Math.max(seen, n);
+    return { now: `${now}`, of: `${goal.target} ${unit}`, done: now >= goal.target };
+  };
+  switch (goal.kind) {
+    case "apps":
+      return count(apps, "appearances");
+    case "goals":
+      return count(Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod) + w.goals, "goals");
+    case "assists":
+      return count(Math.round(apps * (ASSIST_RATE[pos] ?? 0) * prod) + w.assists, "assists");
+    case "cs":
+      return count(
+        Math.min(
+          apps,
+          Math.round(apps * clamp(0.2 + (4 - ci.tier) * 0.05 + lvlEdge / 100, 0.08, 0.55)) + w.cs,
+        ),
+        "clean sheets",
+      );
+    case "fans": {
+      const f = Math.round(g.meters.fans);
+      return { now: `${f}`, of: `${goal.target} Fan Love`, done: f >= goal.target };
+    }
+    case "rating": {
+      if (!played || apps === 0) return { now: "no games yet", of: "7.30", done: false };
+      const r = clamp(
+        6.65 + lvlEdge / 14 + (g.form - 50) / 110 + (g.meters.confidence - 50) / 300 + w.rating,
+        5.6,
+        8.9,
+      );
+      return { now: r.toFixed(2), of: goal.target.toFixed(2), done: r >= goal.target };
+    }
+    case "rival": {
+      const me = Math.round(overall(g));
+      const him = Math.round(g.people.rival.ovr);
+      return { now: `you ${me}`, of: `him ${him}`, done: me > him };
+    }
+    case "keep": {
+      const ok = g.role === "Starter" || g.role === "Star";
+      return { now: ok ? "a starter" : g.role, of: "today", done: ok };
+    }
+  }
+}
+
+/** What the counter has shown is banked: the final total never comes in below it. */
+function bankGoal(g: Game): void {
+  const k = g.goal?.kind;
+  if (k !== "apps" && k !== "goals" && k !== "assists" && k !== "cs") return;
+  const p = goalProgress(g);
+  if (p) g.flags["goalSeen"] = Math.max(g.flags["goalSeen"] ?? 0, Number(p.now) || 0);
+}
+
 function simulateSeason(g: Game, rng: Rng) {
   const ci = myClub(g);
   const L = ci.league;
@@ -3377,7 +3771,9 @@ function simulateSeason(g: Game, rng: Rng) {
     rint(rng, 3, 7) +
     Math.min(4, w.cup * 2) +
     (eu ? (EURO_GAMES[clamp(eu.reach, 0, 5)] ?? 0) + (eu.qual ? 4 : 0) : 0);
-  const apps = Math.max(share > 0.05 ? 1 : 0, Math.round(games * share));
+  const banked = g.flags["goalSeen"] ?? 0;
+  const bank = (kind: string, n: number) => (g.goal?.kind === kind ? Math.max(n, banked) : n);
+  const apps = bank("apps", Math.max(share > 0.05 ? 1 : 0, Math.round(games * share)));
   const lvlEdge = ovr0 - L.base;
   const rating0 =
     apps === 0
@@ -3396,9 +3792,14 @@ function simulateSeason(g: Game, rng: Rng) {
         ) / 100;
   const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
   const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
-  const goals = Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.goals;
-  const assists =
-    Math.round(apps * (ASSIST_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.assists;
+  const goals = bank(
+    "goals",
+    Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.goals,
+  );
+  const assists = bank(
+    "assists",
+    Math.round(apps * (ASSIST_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.assists,
+  );
   // Goals and assists count: a striker who scores a lot has had a good season, whatever else.
   const expOut = apps * ((GOAL_RATE[pos] ?? 0) + 0.6 * (ASSIST_RATE[pos] ?? 0));
   const adj =
@@ -3406,7 +3807,7 @@ function simulateSeason(g: Game, rng: Rng) {
   const rating = rating0 === 0 ? 0 : Math.round(clamp(rating0 + adj, 5.6, 8.9) * 100) / 100;
   if (pos !== "GK") spreadGoals(g, goals, rng);
   const keepsSheets = pos === "GK" || pos === "CB" || pos === "FB";
-  const cs = keepsSheets
+  const cs0 = keepsSheets
     ? Math.min(
         apps,
         Math.round(
@@ -3416,6 +3817,8 @@ function simulateSeason(g: Game, rng: Rng) {
         ) + w.cs,
       )
     : null;
+
+  const cs = cs0 === null ? null : Math.min(apps, bank("cs", cs0));
 
   // League finish
   const n = L.size;
@@ -3439,12 +3842,20 @@ function simulateSeason(g: Game, rng: Rng) {
       );
     } else if (place <= L.autoUp + L.po) {
       // Higher seeds get no favours: that is the point of play-offs, and the cruelty.
-      if (rng() < (L.po === 1 ? 0.4 : 1 / L.po)) {
+      const playedPo = g.flags["po"] === g.year;
+      const poOpp = g.notes["poOpp"] ?? "the other lot";
+      if (playedPo ? g.flags["po_won"] === g.year : rng() < (L.po === 1 ? 0.4 : 1 / L.po)) {
         leagueMove = "up";
         finishNotes.push(
           `${ordinal(place)}, and promoted through the play-offs to ${inLeague(getLeague(L.up).name)}, by the skin of everyone's teeth.`,
         );
-      } else
+      } else if (playedPo)
+        finishNotes.push(
+          g.flags["po_final"] === g.year
+            ? `${ordinal(place)} meant the play-offs, and the play-offs meant a final lost to ${poOpp}. ${clubName} go again next year.`
+            : `${ordinal(place)} meant the play-offs, and the play-offs meant a semi-final lost to ${poOpp} over two legs. ${clubName} go again next year.`,
+        );
+      else
         finishNotes.push(
           `${ordinal(place)} meant the play-offs, and the play-offs meant ${pick(rng, ["a semi-final defeat on penalties", "a final lost to a goal in the 89th minute", "two legs, one bad night and a long drive home"])}. ${clubName} go again next year.`,
         );
@@ -4072,6 +4483,10 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
   else if (s.leagueMove === "down")
     parts.push(`${club} went down, in the end, with a whimper and a goal-difference calculation.`);
   else if (s.place <= 3) parts.push(`${club} finished ${ordinal(s.place)}: close enough to hurt.`);
+  else if (s.place >= s.n)
+    parts.push(
+      `${club} finished bottom, ${ordinal(s.place)} of ${s.n}, and stay where they are only because the rules this year say so. Nobody is calling it survival.`,
+    );
   else if (s.place >= s.n - 3)
     parts.push(
       `${club} finished ${ordinal(s.place)}, surviving in the way one survives a long-haul flight.`,

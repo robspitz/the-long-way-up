@@ -1,4 +1,12 @@
-import { CLUB_BY_ID, LEAGUE_BY_ID, RIVALS, CLUBS, type Club, type League } from "./clubs";
+import {
+  CLUB_BY_ID,
+  CLUBS,
+  LEAGUE_BY_ID,
+  NEIGHBOURS,
+  RIVALS,
+  type Club,
+  type League,
+} from "./clubs";
 import { ATTRS, ATTR_WEIGHTS, NATION_BY_NAME, type Nation } from "./data";
 import type { Cat, Game, Position, Rng, Role } from "./types";
 
@@ -107,11 +115,11 @@ export function derbyRival(g: Game): Club | null {
   const me = clubInfo(g.clubMeta, g.clubId);
   const r = RIVALS[g.clubId];
   if (r && clubInfo(g.clubMeta, r).league.id === me.league.id) return getClub(r);
-  if (!me.club.nw) return null;
-  const local = CLUBS.filter(
-    (c) => c.id !== g.clubId && c.nw && clubInfo(g.clubMeta, c.id).league.id === me.league.id,
+  // Otherwise the nearest genuine neighbour who happens to be in the division this year.
+  const local = (NEIGHBOURS[g.clubId] ?? []).find(
+    (id) => CLUBS.some((c) => c.id === id) && clubInfo(g.clubMeta, id).league.id === me.league.id,
   );
-  return local.length ? (local[Math.abs(hash(g.clubId)) % local.length] ?? null) : null;
+  return local ? getClub(local) : null;
 }
 function hash(s: string): number {
   let h = 0;
@@ -229,8 +237,13 @@ export function fill(text: string, ctx: Record<string, string>, r: Rng): string 
 export function fresh(g: Game, key: string, opts: string[], rng: Rng): string {
   const count = (i: number) => g.seen[`${key}:${i}`] ?? 0;
   const least = Math.min(...opts.map((_, i) => count(i)));
-  const idxs = opts.map((_, i) => i).filter((i) => count(i) === least);
+  let idxs = opts.map((_, i) => i).filter((i) => count(i) === least);
+  // Never the line he heard last time, while there is another to choose.
+  const last = (g.seen[`${key}:last`] ?? 0) - 1;
+  if (idxs.length > 1) idxs = idxs.filter((i) => i !== last);
+  else if (idxs[0] === last && opts.length > 1) idxs = opts.map((_, i) => i).filter((i) => i !== last);
   const i = pick(rng, idxs);
   g.seen[`${key}:${i}`] = count(i) + 1;
+  g.seen[`${key}:last`] = i + 1;
   return opts[i] ?? "";
 }
