@@ -1,6 +1,16 @@
 export type Position = "GK" | "CB" | "FB" | "DM" | "CM" | "AM" | "W" | "ST";
 export type Trait =
-  "Pace Merchant" | "Playmaker" | "Poacher" | "Engine" | "Leader" | "Technician" | "Brick Wall";
+  | "Pace Merchant"
+  | "Playmaker"
+  | "Poacher"
+  | "Engine"
+  | "Leader"
+  | "Technician"
+  | "Brick Wall"
+  | "Shot-Stopper"
+  | "Sweeper Keeper"
+  | "Penalty Specialist"
+  | "Cross Claimer";
 export type Personality = "Professional" | "Maverick" | "Quiet" | "Showman";
 export type Background = "Big Academy" | "Non-League Kid" | "Late Developer" | "Street Footballer";
 export type Role = "Star" | "Starter" | "Rotation" | "Bench";
@@ -74,7 +84,13 @@ export interface Fx {
   kid?: number;
   /** Sponsor income in weeks of wage a year; negative drops the sponsor. */
   sponsor?: number;
-  agent?: "new";
+  agent?: "new" | "family" | "super";
+  /** Years added to the contract. */
+  extend?: number;
+  /** A song of his own from the home end, or the loss of it. */
+  chant?: "earn" | "lose";
+  /** A card that follows later in the same season, by id. */
+  then?: string;
   /** Fractional wage change. */
   wagePct?: number;
   /** Sets a release clause at this multiple of market value. */
@@ -154,6 +170,12 @@ export interface Card {
   score?: [number, number];
   /** Deadline day: the time, and minutes left before the window shuts. */
   clock?: { time: string; left: number };
+  /** One part of a big match told in several: which part, of how many, and which match. */
+  act?: { n: number; of: number; id: string };
+  /** The opponent, when the game is not one of the league fixtures. */
+  opp?: string;
+  /** A once-in-a-blue-moon story. */
+  rare?: boolean;
 }
 
 /** One league game of the season. */
@@ -223,6 +245,9 @@ export interface SeasonRecord {
   ovr: number;
   finish: string;
   trophies: string[];
+  /** Goalkeepers only. */
+  saves?: number;
+  conceded?: number;
 }
 
 export interface AttrChange {
@@ -275,6 +300,10 @@ export interface Report {
   matches: Match[];
   /** Games already seen between the cards; the ticker starts after these. */
   seenTo: number;
+  /** A goalkeeper's numbers. Missing for outfield players and on older saves. */
+  gk?: { saves: number; conceded: number; errors: number };
+  /** How the season's goal turned out. */
+  goal?: { text: string; met: boolean; result: string };
 }
 
 export interface OutcomeView {
@@ -298,6 +327,8 @@ export interface SeasonWork {
   lowlight: string | null;
   injury: string | null;
   cupWon?: boolean;
+  /** Mistakes that ended up in the net. */
+  errors?: number;
 }
 
 export type Phase =
@@ -310,7 +341,8 @@ export type Phase =
   | "tournamentResult"
   | "after"
   | "legacy"
-  | "epilogue";
+  | "epilogue"
+  | "story";
 
 export interface Ending {
   kind: "retired" | "forced";
@@ -350,6 +382,19 @@ export interface Epilogue {
   title: string;
   paras: string[];
   clubId: string;
+}
+
+/** The one thing he set out to do this season. */
+export interface SeasonGoal {
+  kind: "apps" | "rival" | "fans" | "goals" | "assists" | "cs" | "rating" | "keep";
+  text: string;
+  target: number;
+}
+
+/** The career told as one page. */
+export interface CareerStory {
+  title: string;
+  paras: { head: string; text: string }[];
 }
 
 export interface Memory {
@@ -466,4 +511,10 @@ export interface Game {
   deadline: Deadline | null;
   ballon: Ballon | null;
   epilogue: Epilogue | null;
+  goal: SeasonGoal | null;
+  /** What the home end sings about him, and where. */
+  chant: { text: string; clubId: string; year: number } | null;
+  story: CareerStory | null;
+  /** Names and places that go with a flag: where it happened, who was there. */
+  notes: Record<string, string>;
 }

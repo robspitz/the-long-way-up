@@ -97,7 +97,7 @@ export const ATTRS: Record<Position, [string, Cat][]> = {
 
 export const ATTR_WEIGHTS = [0.24, 0.22, 0.18, 0.16, 0.12, 0.08];
 
-export const TRAITS: { id: Trait; blurb: string; boosts: string[] }[] = [
+export const TRAITS: { id: Trait; blurb: string; boosts: string[]; gk?: boolean }[] = [
   {
     id: "Pace Merchant",
     blurb: "Fast. Possibly only fast. But very fast.",
@@ -133,7 +133,52 @@ export const TRAITS: { id: Trait; blurb: string; boosts: string[] }[] = [
     blurb: "Things hit you and stop.",
     boosts: ["Strength", "Tackling", "Heading", "Reflexes"],
   },
+  {
+    id: "Shot-Stopper",
+    blurb: "Gets a hand to things he has no business reaching.",
+    boosts: ["Reflexes", "Positioning"],
+    gk: true,
+  },
+  {
+    id: "Sweeper Keeper",
+    blurb: "Plays a high line. Sometimes the centre-halves find out afterwards.",
+    boosts: ["Distribution", "Composure"],
+    gk: true,
+  },
+  {
+    id: "Penalty Specialist",
+    blurb: "Keeps a notebook. Stares at takers until they blink.",
+    boosts: ["Reflexes", "Composure"],
+    gk: true,
+  },
+  {
+    id: "Cross Claimer",
+    blurb: "Comes for everything, shouting. Usually gets it.",
+    boosts: ["Command", "Handling"],
+    gk: true,
+  },
 ];
+
+/** The traits a position can have: goalkeepers get their own four, and nobody else gets those. */
+export const traitsFor = (pos: Position) => TRAITS.filter((t) => !!t.gk === (pos === "GK"));
+
+/** Outfield traits a goalkeeper's trait stands in for when an option is reserved for them. */
+export const TRAIT_KIN: Partial<Record<Trait, Trait[]>> = {
+  "Shot-Stopper": ["Brick Wall"],
+  "Sweeper Keeper": ["Playmaker", "Technician"],
+  "Penalty Specialist": ["Poacher"],
+  "Cross Claimer": ["Leader"],
+};
+/** What a goalkeeper saved before keepers had traits of their own turns into. */
+export const GK_TRAIT_FOR: Partial<Record<Trait, Trait>> = {
+  "Pace Merchant": "Sweeper Keeper",
+  Playmaker: "Sweeper Keeper",
+  Technician: "Sweeper Keeper",
+  Poacher: "Penalty Specialist",
+  Engine: "Shot-Stopper",
+  "Brick Wall": "Shot-Stopper",
+  Leader: "Cross Claimer",
+};
 
 export const PERSONALITIES: { id: Personality; blurb: string }[] = [
   { id: "Professional", blurb: "Early nights, ice baths, a five-year plan." },
@@ -398,6 +443,7 @@ export const TRAINING: TrainingDef[] = [
     effect: "Technical attributes grow",
     cat: "tech",
     fx: {},
+    when: (g) => g.player.position !== "GK",
   },
   {
     id: "phys",
@@ -438,6 +484,7 @@ export const TRAINING: TrainingDef[] = [
     effect: "Technical attributes grow, Confidence up",
     cat: "tech",
     fx: { confidence: 5 },
+    when: (g) => g.player.position !== "GK",
   },
   {
     id: "sprint",
@@ -489,5 +536,42 @@ export const TRAINING: TrainingDef[] = [
     cat: "ment",
     fx: { confidence: 3, trust: 2 },
     when: (g) => g.age >= 21 && g.age <= 30,
+  },
+  // Goalkeepers train with goalkeepers. New plans go at the end: saves remember plans by position.
+  {
+    id: "gk_handling",
+    name: "Handling with {mentor}",
+    blurb: "Two hundred catches a morning, wet ball, no gloves on Fridays.",
+    effect: "Technical attributes grow (Handling, Distribution)",
+    cat: "tech",
+    fx: {},
+    when: (g) => g.player.position === "GK",
+  },
+  {
+    id: "gk_distribution",
+    name: "Distribution work",
+    blurb: "Sixty-yard passes at a traffic cone, which makes fewer runs than your winger but holds its position.",
+    effect: "Technical attributes grow, Confidence up",
+    cat: "tech",
+    fx: { confidence: 4 },
+    when: (g) => g.player.position === "GK",
+  },
+  {
+    id: "gk_shots",
+    name: "Shot-stopping with the keeper coach",
+    blurb: "He fires them from eight yards and says 'again' in the voice of a man who slept well.",
+    effect: "Physical attributes grow (Reflexes), Fitness up a little",
+    cat: "phys",
+    fx: { fitness: 4 },
+    when: (g) => g.player.position === "GK",
+  },
+  {
+    id: "gk_crosses",
+    name: "Claiming crosses",
+    blurb: "A bag of balls, a wide man, and three academy centre-halves paid in sandwiches to get in your way.",
+    effect: "Mental attributes grow (Command, Positioning), Manager Trust up",
+    cat: "ment",
+    fx: { trust: 3 },
+    when: (g) => g.player.position === "GK",
   },
 ];
