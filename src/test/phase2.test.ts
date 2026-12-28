@@ -75,26 +75,37 @@ describe("curveballs", () => {
 });
 
 describe("people who persist", () => {
-  it("keeps the same rival, mentor and family all career, and compares the rival each season", () => {
+  it("keeps the same mentor and family all career, and the same rival until he retires and a named successor is introduced", () => {
     const names = new Set<string>();
+    const rivals: string[] = [];
     let reports = 0;
     let compared = 0;
-    let managers = new Set<string>();
-    const g = playCareer(31, "smart", 99, (s) => {
-      names.add(`${s.people.rival.name}|${s.people.mentor.name}|${s.people.family.parent}`);
+    let introduced = 0;
+    const managers = new Set<string>();
+    playCareer(31, "smart", 99, (s) => {
+      names.add(`${s.people.mentor.name}|${s.people.family.parent}`);
       managers.add(s.people.manager.name);
       if (s.phase === "report" && s.report) {
         reports++;
         if (s.report.rival) compared++;
-        expect(s.report.ticker.length).toBe(10);
+        const r = s.people.rival.name;
+        if (rivals[rivals.length - 1] !== r) {
+          // A change of rival is never silent: the report says who he is.
+          if (rivals.length) {
+            expect(s.report.notes.some((n) => n.includes(r))).toBe(true);
+            introduced++;
+          }
+          rivals.push(r);
+        }
+        expect(s.report.matches.length).toBeGreaterThanOrEqual(22);
       }
     });
     expect(names.size).toBe(1);
+    expect(rivals.length).toBeLessThanOrEqual(2);
+    expect(introduced).toBe(rivals.length - 1);
     expect(reports).toBeGreaterThan(10);
     expect(compared).toBeGreaterThan(8);
     expect(managers.size).toBeGreaterThan(1);
-    expect(g.people.rival.seasons).toBeGreaterThan(8);
-    managers = new Set();
   });
 
   it("sacks managers, and remembers big moments, across careers", () => {

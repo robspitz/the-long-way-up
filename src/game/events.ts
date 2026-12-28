@@ -208,7 +208,7 @@ export const EVENTS: CardDef[] = [
         label: "Something sensible ({cost}).",
         win: [
           "A nearly-new estate. The lads call you 'Dad' for a month. The boot is tremendous.",
-          { moneyW: -8, morale: 4, trust: 2 },
+          { moneyW: -9, morale: 4, trust: 2 },
         ],
       },
       {
@@ -440,7 +440,7 @@ export const EVENTS: CardDef[] = [
         label: "Square up.",
         win: [
           "A bit of pushing, a lot of pointing, four people holding back men who weren't going anywhere. {mgr} fines you both and privately approves.",
-          { trust: -3, morale: 4, moneyW: -1, media: 3 },
+          { trust: -3, morale: 4, moneyW: -1, wageLinked: true, media: 3 },
         ],
       },
       {
@@ -554,6 +554,7 @@ export const EVENTS: CardDef[] = [
   },
   {
     id: "preseason_tour",
+    summer: true,
     title: "Pre-Season Tour",
     body: "{club} are off on tour to [the Far East, playing in 90 per cent humidity for a sponsor|Austria, to run up mountains|a holiday camp in Devon, because of 'the budget'|America, where they'll call it 'soccer' at you]. Attendance is expected. Enthusiasm is optional.",
     choices: [
@@ -1122,6 +1123,7 @@ export const EVENTS: CardDef[] = [
   },
   {
     id: "holiday",
+    summer: true,
     title: "Two Weeks Off",
     body: "A fortnight before pre-season. Your [partner|mates|family] want [Dubai|a villa in Portugal|a caravan in Wales, 'like we used to']. Your body wants a dark room.",
     choices: [
@@ -1166,7 +1168,7 @@ export const EVENTS: CardDef[] = [
         label: "Write the cheque ({cost}).",
         win: [
           "They name the tea hut after you. It is the only honour in your career you've actually cried at.",
-          { moneyW: -10, morale: 14, fans: 8 },
+          { moneyW: -10, wageLinked: true, morale: 14, fans: 8 },
         ],
       },
       {
@@ -1344,7 +1346,7 @@ export const EVENTS: CardDef[] = [
   {
     id: "new_manager",
     title: "New Gaffer",
-    when: (g) => g.clubSeasons >= 1,
+    when: (g) => g.clubSeasons >= 1 && g.people.manager.since < g.year && !g.parentClubId,
     body: "The old manager has left 'by mutual consent', meaning he was sacked in a car park. The new one - {mgr} - arrives with [a laptop and a philosophy|a hard stare and a bag of cones|six backroom staff and a book he's written]. Everyone starts from zero.",
     choices: [
       {
@@ -1435,7 +1437,11 @@ export const ABROAD_EVENTS: CardDef[] = [
   {
     id: "language",
     title: "The Language",
-    when: (g) => isAbroadNow(g) && settledNow(g) < 80,
+    when: (g) =>
+      isAbroadNow(g) &&
+      settledNow(g) < 70 &&
+      g.clubSeasons <= 1 &&
+      !["ENG", "SCO", "USA"].includes(myClub(g).league.country),
     body: "Three months in {country} and your vocabulary is [hello, thank you, offside and 'the bill'|numbers up to six and one swear word|what's on the menu at the place by the training ground]. The club has offered lessons.",
     choices: [
       {
@@ -1515,12 +1521,12 @@ export const ABROAD_EVENTS: CardDef[] = [
     id: "lifestyle",
     title: "Local Customs",
     when: (g) => isAbroadNow(g) && settledNow(g) < 85,
-    body: "Things are different in {country}. [Dinner is at ten at night.|Training's at a time you'd call 'the afternoon nap'.|The pre-match meal has courses.|Nobody knows what a brew is.] You have options.",
+    body: "Things are different in {country}. {custom} You have options.",
     choices: [
       {
-        label: "When in Rome. Go fully native.",
+        label: "Go fully native.",
         win: [
-          "Within a month you can't believe you ever ate at half five. You go home at Christmas and are unbearable about olive oil.",
+          "Within a month you can't remember doing it any other way. You go home at Christmas and are unbearable about {unbearable}.",
           { settle: 22, morale: 6, fitness: 4 },
         ],
       },

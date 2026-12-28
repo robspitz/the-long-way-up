@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiVersionRouteImport } from './routes/api/version'
 import { Route as ApiBadgeIdRouteImport } from './routes/api/badge.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVersionRoute = ApiVersionRouteImport.update({
+  id: '/api/version',
+  path: '/api/version',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBadgeIdRoute = ApiBadgeIdRouteImport.update({
@@ -25,27 +31,31 @@ const ApiBadgeIdRoute = ApiBadgeIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/version': typeof ApiVersionRoute
   '/api/badge/$id': typeof ApiBadgeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/version': typeof ApiVersionRoute
   '/api/badge/$id': typeof ApiBadgeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/version': typeof ApiVersionRoute
   '/api/badge/$id': typeof ApiBadgeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/badge/$id'
+  fullPaths: '/' | '/api/version' | '/api/badge/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/badge/$id'
-  id: '__root__' | '/' | '/api/badge/$id'
+  to: '/' | '/api/version' | '/api/badge/$id'
+  id: '__root__' | '/' | '/api/version' | '/api/badge/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiVersionRoute: typeof ApiVersionRoute
   ApiBadgeIdRoute: typeof ApiBadgeIdRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/version': {
+      id: '/api/version'
+      path: '/api/version'
+      fullPath: '/api/version'
+      preLoaderRoute: typeof ApiVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/badge/$id': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiVersionRoute: ApiVersionRoute,
   ApiBadgeIdRoute: ApiBadgeIdRoute,
 }
 export const routeTree = rootRouteImport

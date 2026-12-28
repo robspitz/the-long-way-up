@@ -26,6 +26,7 @@ import {
   openWindow,
   retire,
   SAVE_KEY,
+  setPace,
   stay,
   step,
 } from "@/game/engine";
@@ -42,6 +43,8 @@ import {
   TournamentResult,
   TrainingScreen,
 } from "./Screens";
+import { getClub } from "@/game/core";
+import { clubTheme } from "./theme";
 import { Btn, Crest } from "./ui";
 
 const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
@@ -127,12 +130,54 @@ export function Game() {
     }
   }, [g, ready]);
 
+  // A page left open from an older build refreshes itself once the server has moved on.
+  useEffect(() => {
+    let off = false;
+    const check = async () => {
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        if (!res.ok) return;
+        const { build } = (await res.json()) as { build?: string };
+        if (off || !build || build === __BUILD_ID__) return;
+        if (window.sessionStorage.getItem("lwu-reloaded-for") === build) return;
+        window.sessionStorage.setItem("lwu-reloaded-for", build);
+        window.location.reload();
+      } catch {
+        /* offline: carry on with what we have */
+      }
+    };
+    void check();
+    const onShow = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      off = true;
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, []);
+
+  // The page wears the colours of whoever currently pays his wages.
+  const themeClub = view === "play" && g && g.clubId && g.phase !== "firstOffers" ? g.clubId : "";
+  useEffect(() => {
+    if (!themeClub) return;
+    const club = getClub(themeClub);
+    const vars = clubTheme(club.c1, club.c2);
+    const root = document.documentElement;
+    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+    root.dataset["club"] = themeClub;
+    return () => {
+      for (const k of Object.keys(vars)) root.style.removeProperty(k);
+      delete root.dataset["club"];
+    };
+  }, [themeClub]);
+
   const ticking =
     view === "play" &&
     g !== null &&
     g.phase === "report" &&
     g.report !== null &&
-    g.report.ticker.length > 0 &&
+    g.report.matches.length > 0 &&
     ticked !== g.seasonNo;
   const screenKey =
     view === "play" && g
@@ -227,7 +272,14 @@ export function Game() {
       />
     );
   else if (g.phase === "hub")
-    body = <Hub g={g} onGo={() => act(openWindow)} onRetire={() => act(retire)} />;
+    body = (
+      <Hub
+        g={g}
+        onGo={() => act(openWindow)}
+        onRetire={() => act(retire)}
+        onPace={(p) => act((s) => setPace(s, p))}
+      />
+    );
   else if (g.phase === "training")
     body = <TrainingScreen g={g} onPick={(id) => act((s, rng) => chooseTraining(s, id, rng))} />;
   else if (g.phase === "cards")
@@ -250,6 +302,16 @@ export function Game() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4">
+      {themeClub && (
+        <div
+          aria-hidden="true"
+          data-testid="club-stripe"
+          className="-mx-4 h-1.5"
+          style={{
+            background: `linear-gradient(90deg, ${getClub(themeClub).c1} 0 62%, ${getClub(themeClub).c2} 62% 100%)`,
+          }}
+        />
+      )}
       <header className="flex h-14 items-center justify-between">
         <button
           type="button"
@@ -311,6 +373,9 @@ export function Game() {
         >
           Built by Rob Spitz Labs
         </a>
+        <span className="sr-only" data-testid="build">
+          Build {__BUILD_ID__}
+        </span>
       </footer>
     </div>
   );

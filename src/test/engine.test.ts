@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { CLUBS, LEAGUES } from "@/game/clubs";
 import { overall, seeded } from "@/game/core";
 import { BACKGROUNDS, NATIONS } from "@/game/data";
-import { canRetire, newGame, retire } from "@/game/engine";
+import { canRetire, newGame, priceOf, retire } from "@/game/engine";
+import { verdictFor } from "@/game/season";
+import { followerTarget } from "@/game/people";
+import { wageBand, clubInfo, youthWage } from "@/game/core";
 import { getClub } from "@/game/core";
 import type { PlayerSetup } from "@/game/types";
 import { ABROAD_EVENTS, EVENTS, MONEY_EVENTS, SPAIN_EVENTS } from "@/game/events";
@@ -68,12 +71,40 @@ describe("balancing", () => {
       }
   });
 
-  it("peaks mostly at 78-88, with 90+ rare", () => {
-    const peaks = Array.from({ length: 150 }, (_, i) => Math.round(playCareer(i * 13 + 5).peakOvr));
-    const inBand = peaks.filter((p) => p >= 78 && p <= 88).length / peaks.length;
-    const elite = peaks.filter((p) => p >= 90).length / peaks.length;
-    expect(inBand).toBeGreaterThan(0.6);
-    expect(elite).toBeLessThan(0.05);
+  it("develops slowly: no career is 80 by 21, the Premier League is not inevitable, some plateau", () => {
+    const runs = 150;
+    const peaks: number[] = [];
+    let at21 = 0;
+    let n21 = 0;
+    let fast = 0;
+    let top = 0;
+    for (let i = 0; i < runs; i++) {
+      let prev = 0;
+      let pl = false;
+      const g = playCareer(i * 13 + 5, "smart", 99, (s) => {
+        if (s.phase !== "report" || !s.report) return;
+        const o = overall(s);
+        if (prev && o - prev > 7) fast++;
+        prev = o;
+        if (s.age === 20) {
+          at21 += o;
+          n21++;
+          expect(o).toBeLessThan(80);
+        }
+        if (s.report.leagueName === "Premier League" && s.report.apps >= 25) pl = true;
+      });
+      if (pl) top++;
+      peaks.push(Math.round(g.peakOvr));
+    }
+    const sorted = [...peaks].sort((a, b) => a - b);
+    expect(at21 / n21).toBeLessThan(72);
+    expect(fast).toBe(0);
+    expect(top / runs).toBeLessThan(0.6);
+    expect(top / runs).toBeGreaterThan(0.15);
+    // Some careers plateau in the low 70s; the best still get somewhere.
+    expect(peaks.filter((p) => p < 73).length / runs).toBeGreaterThan(0.15);
+    expect(sorted[Math.floor(runs * 0.9)]).toBeGreaterThanOrEqual(79);
+    expect(peaks.filter((p) => p >= 90).length / runs).toBeLessThan(0.05);
   }, 60000);
 
   it("grows slower on the bench at a big club than starting lower down", () => {
@@ -251,5 +282,90 @@ describe("nationalities", () => {
     }
     expect(capped).toBeGreaterThan(10);
     expect(tournaments).toBeGreaterThan(0);
+  }, 60000);
+});
+
+describe("playtest rules", () => {
+  const base = {
+    apps: 40,
+    share: 0.85,
+    assists: 3,
+    pos: "ST" as const,
+    dOvr: 2,
+    trophies: 0,
+    age: 20,
+    hadBreak: false,
+  };
+  it("never calls a 14-goal season that made him a Star a poor one", () => {
+    const v = verdictFor({
+      ...base,
+      rating: 6.3,
+      goals: 14,
+      roleFrom: "Starter",
+      roleTo: "Star",
+      wageUp: 1,
+    });
+    expect(["breakthrough", "strong", "outstanding"]).toContain(v);
+    expect(
+      verdictFor({
+        ...base,
+        rating: 6.2,
+        goals: 3,
+        roleFrom: "Starter",
+        roleTo: "Starter",
+        wageUp: 0,
+      }),
+    ).toBe("difficult");
+  });
+
+  it("prices shopping like shopping and houses like houses", () => {
+    const g = newGame(
+      {
+        name: "T",
+        nation: "England",
+        position: "ST",
+        foot: "Right",
+        trait: "Poacher",
+        personality: "Quiet",
+        background: "Non-League Kid",
+        mode: "open",
+      },
+      seeded(3),
+    );
+    const rich = { ...g, wage: 14600 };
+    expect(-priceOf(rich, -5)).toBeLessThan(3000); // trainers
+    expect(-priceOf(rich, -2)).toBeLessThan(1500); // a family meal
+    expect(-priceOf(rich, -30)).toBeGreaterThan(400000); // a house
+    expect(-priceOf({ ...g, wage: 300 }, -5)).toBeLessThan(400);
+  });
+
+  it("plays exactly the league's games, keeps offers inside the stated wages, and never lets followers explode", () => {
+    for (let i = 0; i < 25; i++) {
+      let prevF = 0;
+      let prevValue = -1;
+      playCareer(i * 7 + 2, "smart", 99, (s) => {
+        if (s.phase === "window" || s.phase === "hub") {
+          for (const o of s.offers) {
+            if (o.kind === "loan" || o.kind === "renewal") continue;
+            const band = wageBand(clubInfo(s.clubMeta, o.clubId));
+            expect(o.wage).toBeLessThanOrEqual(band[1] * 1.07);
+            expect(o.wage).toBeGreaterThanOrEqual(Math.min(120, band[0] * youthWage(s.age)) * 0.9);
+          }
+        }
+        if (s.phase !== "report" || !s.report) return;
+        const r = s.report;
+        const games = LEAGUES.find((l) => l.name === r.leagueName)?.games;
+        expect(r.matches.length).toBe(games);
+        expect(r.matches.every((m) => m.done)).toBe(true);
+        if (s.player.position !== "GK")
+          expect(r.matches.reduce((a, m) => a + m.mine, 0)).toBe(r.goals);
+        expect(r.table?.place).toBe(r.matches[r.matches.length - 1]?.pos);
+        if (prevValue >= 0) expect(r.valueFrom).toBe(prevValue);
+        prevValue = r.valueTo;
+        if (prevF) expect(s.followers).toBeLessThan(Math.max(prevF * 8, followerTarget(s) * 3));
+        prevF = s.followers;
+        expect(s.followers).toBeLessThan(60_000_000);
+      });
+    }
   }, 60000);
 });

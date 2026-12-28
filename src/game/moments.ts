@@ -54,7 +54,7 @@ export const MOMENTS: CardDef[] = [
     id: "cup_giant",
     title: "The Cup Tie",
     when: (g) => myClub(g).league.base < 66,
-    body: "[Third round|Fourth round|A replay nobody wanted], at home to a side three divisions up. Their coach is worth more than your ground. The cameras are here, quietly hoping.",
+    body: "[Third round|Fourth round|A second-round tie nobody expected to matter], at home to a side three divisions up. Their coach is worth more than your ground. The cameras are here, quietly hoping.",
     choices: [
       {
         label: "Treat it like a cup final. Leave nothing.",
@@ -305,7 +305,7 @@ export const MOMENTS: CardDef[] = [
   {
     id: "debut",
     title: "Debut",
-    when: (g) => g.clubSeasons === 0,
+    when: (g) => g.clubSeasons === 0 && g.history.length === 0,
     body: "Your first start for {club}. [The shirt is a size too big.|The kit man has spelled your name wrong.|The programme lists you in a different position.] Your stomach is doing things.",
     choices: [
       {
@@ -343,6 +343,46 @@ export const MOMENTS: CardDef[] = [
         lose: [
           "The club captain asks, during a break in play, exactly who you think you are. It is a fair question on day one.",
           { trust: -4, morale: -5 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "new_shirt",
+    title: "[New Shirt, Same Nerves|First Game In New Colours|Meet The New Lot]",
+    when: (g) => g.clubSeasons === 0 && g.history.length > 0,
+    body: "Your first game for {club}. [The home end is working out what to think of you.|Somebody has already made up a song, and it doesn't scan.|Your new team-mates still call you by your old club's name.] You've done this before, at {old}. It doesn't feel like it.",
+    choices: [
+      {
+        label: "Do the simple things well. Let them come to you.",
+        check: { cat: "ment", diff: 4, bonus: { Professional: 8, Quiet: 6 } },
+        win: [
+          "Nothing flash, nothing wrong. By half-time the man behind the dugout has stopped asking who you are and started telling people.",
+          { trust: 8, fans: 6, form: 6 },
+        ],
+        lose: [
+          "You are so careful that you become invisible. The match report lists you among the substitutes. You started.",
+          { fans: -3, form: -5 },
+        ],
+      },
+      {
+        label: "Give them something to remember from day one.",
+        check: { cat: "ovr", diff: -2, bonus: { Showman: 10, Maverick: 6 } },
+        win: [
+          "Twenty-five minutes in, you {star}. The song is improved on the spot and now very nearly scans.",
+          { fans: 14, form: 10, media: 6, star: 1 },
+        ],
+        lose: [
+          "You try the thing that worked at {old}. It turns out to have been {old}'s thing, not yours.",
+          { fans: -5, form: -6, trust: -3 },
+        ],
+      },
+      {
+        label: "Find the captain. Ask what he needs from you.",
+        only: ["Leader", "Professional", "Engine"],
+        win: [
+          "He needs you to run, and to stop asking questions. You do both. {mgr} nods at something on his clipboard.",
+          { trust: 12, form: 6 },
         ],
       },
     ],
@@ -1029,7 +1069,7 @@ export const TOURNAMENT_MOMENTS: CardDef[] = [
   {
     id: "t_opener",
     title: "The Opening Game",
-    body: "Your first match of the {tournament} with {nation}. The anthem is playing. [You know most of the words.|A camera is six inches from your face.|Your whole street is in the pub.] Eighty thousand people, and about two billion more.",
+    body: "Your first match of the {tournament} with {nation}. The anthem is playing. [You know most of the words.|A camera is six inches from your face.|Your whole street is in the pub.] Sixty thousand in the ground, and most of two countries watching at home.",
     choices: [
       {
         label: "Breathe. It's still eleven against eleven.",

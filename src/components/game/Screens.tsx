@@ -22,16 +22,17 @@ import {
   getClub,
   isHome,
   isNW,
+  marketValue,
   money,
   myClub,
+  nationOf,
   ovrInt,
   seasonLabel,
   settledNow,
-  valueOf,
   wageBand,
   wageText,
 } from "@/game/core";
-import { MODES, TRAINING } from "@/game/data";
+import { MODES, PACES } from "@/game/data";
 import { challengeResult, seedCode } from "@/game/challenges";
 import {
   careerSummary,
@@ -41,12 +42,26 @@ import {
   legacyLine,
   lifeMoments,
   shareText,
+  trainingOptions,
 } from "@/game/engine";
-import type { Game, Offer } from "@/game/types";
+import type { AttrChange, Game, Offer, Pace } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { downloadBlob, renderLegacyImage } from "./legacyImage";
-import { Confetti, LifePanel, PeoplePanel } from "./Phase2";
-import { AgeBadge, Btn, Chip, Crest, Flag, Heading, Meter, Panel, Stat, useCountUp } from "./ui";
+import { Confetti, LifePanel, PeoplePanel, SeasonStrip } from "./Phase2";
+import {
+  AgeBadge,
+  Btn,
+  Chip,
+  Crest,
+  Flag,
+  Heading,
+  Meter,
+  Panel,
+  Stat,
+  StickyBar,
+  TableStrip,
+  useCountUp,
+} from "./ui";
 
 const KIND_LABEL: Record<Offer["kind"], string> = {
   transfer: "Transfer",
@@ -72,18 +87,19 @@ function OfferCard({
   const abroad = !isHome(g, ci.league.country);
   const band = wageBand(ci);
   const first = g.clubId === "";
+  const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
+  const talk = o.talk ?? [];
   return (
     <Panel i={i} className={cn(o.gone && "opacity-60")}>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
         <Crest clubId={o.clubId} size={50} />
         <div className="min-w-0">
-          <h2 className="truncate text-2xl font-bold">{ci.club.name}</h2>
-          <div className="truncate text-sm text-muted-foreground">
+          <h2 className="text-2xl font-bold text-balance">{ci.club.name}</h2>
+          <div className="text-sm text-muted-foreground">
             {ci.league.name} ·{" "}
             {["Title contenders", "Top-half side", "Mid-table", "Strugglers"][ci.tier - 1]}
           </div>
         </div>
-        <AgeBadge age={g.age} small />
       </div>
       <p className="mt-2.5 text-sm italic text-muted-foreground">{ci.club.note}</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -95,7 +111,7 @@ function OfferCard({
         {abroad && (
           <Chip>
             <Plane className="mr-1 size-3" />
-            Abroad
+            Abroad · {ci.league.countryName.replace(/^the /, "")}
           </Chip>
         )}
         {o.stance === "clause" && <Chip tone="pitch">Release clause met</Chip>}
@@ -106,6 +122,7 @@ function OfferCard({
         <Stat
           label={o.kind === "loan" ? "Loan" : "Contract"}
           value={`${o.years} yr${o.years > 1 ? "s" : ""}`}
+          sub={o.kind === "loan" ? undefined : `to age ${g.age + o.years}`}
         />
         <Stat
           label={o.fee ? "Fee" : "Squad level"}
@@ -113,18 +130,40 @@ function OfferCard({
         />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        Typical wages here: {money(band[0])} to {money(band[1])} a week.
-        {o.clause ? ` Release clause: ${money(o.clause)}.` : ""} You are {g.age}; this would take
-        you to {g.age + o.years}.
+        First-team wages here run from {money(band[0])} to {money(band[1])} a week.
+        {o.wage < band[0]
+          ? g.age <= 20
+            ? " Under-21s are on youth terms, a fraction of that; it rises with age."
+            : " This is below their usual floor: you would be making up the numbers."
+          : ""}
+        {o.clause ? ` Release clause: ${money(o.clause)}.` : ""}
       </p>
       <p className="mt-2.5 border-l-2 border-primary pl-3 text-[0.95rem] leading-relaxed">
         {o.reason}
       </p>
+      {talk.length > 0 && (
+        <div className="mt-2.5 space-y-1.5" data-testid="haggle-talk">
+          <div className="label-caps">Across the table</div>
+          {talk.map((line, k) => (
+            <p
+              key={k}
+              style={{ animationDelay: `${k * 650}ms` }}
+              className={cn(
+                "slide-in rounded-xl px-3 py-2 text-sm",
+                line.startsWith(agent) ? "mr-6 bg-selected" : "ml-6 bg-muted",
+              )}
+            >
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
       {o.note && (
         <p
+          style={{ animationDelay: `${talk.length * 650}ms` }}
           className={cn(
-            "slide-in mt-2.5 rounded-xl px-3 py-2 text-sm",
-            o.gone ? "bg-destructive/15 text-destructive" : "bg-amber-soft text-primary",
+            "slide-in mt-2.5 rounded-xl px-3 py-2 text-sm font-medium",
+            o.gone ? "bg-destructive/15 text-destructive" : "bg-selected text-primary",
           )}
           data-testid="haggle-note"
         >
@@ -138,17 +177,18 @@ function OfferCard({
             onClick={() => onHaggle(o, "wage")}
             className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
           >
-            Ask for more money
+            Send {agent} in for more money
           </button>
           <button
             type="button"
             onClick={() => onHaggle(o, "clause")}
             className="min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent"
           >
-            Ask for a release clause
+            Send {agent} in for a release clause
           </button>
           <p className="col-span-2 text-xs text-muted-foreground">
-            {g.people.agent.name} ({g.people.agent.style}) gets one go at each offer.
+            {g.people.agent.name} ({g.people.agent.style}) negotiates for you, and gets one go at
+            each offer.
           </p>
         </div>
       )}
@@ -206,6 +246,13 @@ export function OffersScreen({
               ? `${g.people.agent.name} has laid the options out on a pub table.`
               : `Nobody has rung. ${g.people.agent.name} says this is 'a good sign', without elaborating.`}
       </Heading>
+      {g.offers.some((o) => !isHome(g, clubInfo(g.clubMeta, o.clubId).league.country)) && (
+        <p className="mb-3 text-sm text-muted-foreground" data-testid="abroad-note">
+          {nationOf(g).home.includes("ENG")
+            ? "Abroad means outside Britain: expect a spell of settling in."
+            : `You are ${g.player.nation === "USA" ? "American" : `from ${g.player.nation}`} by passport and North West by upbringing, so England counts as home. Abroad means anywhere else, and takes some settling into.`}
+        </p>
+      )}
       <div className="space-y-3">
         {!first && !expired && (
           <Panel pitch>
@@ -232,7 +279,17 @@ export function OffersScreen({
   );
 }
 
-export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire: () => void }) {
+export function Hub({
+  g,
+  onGo,
+  onRetire,
+  onPace,
+}: {
+  g: Game;
+  onGo: () => void;
+  onRetire: () => void;
+  onPace: (p: Pace) => void;
+}) {
   const ci = myClub(g);
   const defs = attrDefs(g.player.position);
   const showCs = g.history.some((h) => h.cs !== null);
@@ -252,15 +309,17 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
               <Crest clubId={g.clubId} size={56} />
               <div className="min-w-0">
-                <div className="truncate font-display text-2xl font-bold uppercase leading-tight">
+                <div
+                  className="font-display text-2xl font-bold uppercase leading-none text-balance"
+                  data-testid="club-name"
+                >
                   {ci.club.name}
                 </div>
-                <div className="truncate text-sm text-muted-foreground">
+                <div className="mt-0.5 text-sm text-foreground/75">
                   {ci.league.name}
                   {g.parentClubId ? ` · on loan from ${getClub(g.parentClubId).name}` : ""}
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <Chip tone="amber">Age {g.age}</Chip>
                   <Chip>{g.player.position}</Chip>
                   <Chip tone="pitch">{g.role}</Chip>
                 </div>
@@ -276,7 +335,7 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
               <div className="label-caps">Overall</div>
             </div>
           </div>
-          <p className="relative mt-3 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+          <p className="relative mt-3 flex flex-wrap items-center gap-x-1.5 text-sm text-foreground/75">
             <Flag nation={g.player.nation} size={18} />
             <span>
               {g.player.nation} · {g.player.trait} · {g.player.personality} · {g.player.background}
@@ -300,6 +359,25 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
         )}
 
         <Panel i={2}>
+          <div className="label-caps mb-2.5">How things stand</div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <Meter label="Confidence" value={g.meters.confidence} />
+            <Meter label="Morale" value={g.meters.morale} />
+            <Meter label="Manager Trust" value={g.meters.trust} />
+            <Meter label="Fitness" value={g.meters.fitness} />
+            <Meter label="Fan Love" value={g.meters.fans} />
+            <Meter label="Media" value={g.meters.media} />
+            {settledNow(g) < 100 && (
+              <div className="col-span-2">
+                <Meter label={`Settled in ${ci.league.countryName}`} value={settledNow(g)} />
+              </div>
+            )}
+          </div>
+        </Panel>
+
+        <PeoplePanel g={g} i={3} />
+
+        <Panel i={4}>
           <div className="label-caps mb-2.5">Attributes</div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-3">
             {defs.map(([name], i) => (
@@ -308,8 +386,8 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
           </div>
         </Panel>
 
-        <div className="rise-in grid grid-cols-2 gap-2" style={{ animationDelay: "210ms" }}>
-          <Stat label="Value" value={money(valueOf(ovrInt(g), g.age, g.lastRating))} />
+        <div className="rise-in grid grid-cols-2 gap-2" style={{ animationDelay: "300ms" }}>
+          <Stat label="Value" value={money(marketValue(g))} />
           <Stat label="Wage" value={wageText(g.wage)} />
           <Stat
             label="Contract"
@@ -321,22 +399,6 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
           <Stat label="Savings" value={money(g.savings)} />
         </div>
 
-        <Panel i={4}>
-          <div className="label-caps mb-2.5">How things stand</div>
-          <div className="space-y-3">
-            <Meter label="Morale" value={g.meters.morale} />
-            <Meter label="Fitness" value={g.meters.fitness} />
-            <Meter label="Manager Trust" value={g.meters.trust} />
-            <Meter label="Fan Love" value={g.meters.fans} />
-            <Meter label="Media" value={g.meters.media} />
-            <Meter label="Confidence" value={g.meters.confidence} />
-            {settledNow(g) < 100 && (
-              <Meter label={`Settled in ${ci.league.countryName}`} value={settledNow(g)} />
-            )}
-          </div>
-        </Panel>
-
-        <PeoplePanel g={g} />
         <LifePanel g={g} />
         {famousMoments(g).length > 0 && (
           <Panel i={5}>
@@ -364,61 +426,76 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
               Nothing yet. Every legend's page starts blank, as does everyone else's.
             </p>
           ) : (
-            <div className="-mx-1 overflow-x-auto">
-              <table className="w-full min-w-[26rem] text-sm tabular-nums">
-                <thead>
-                  <tr className="label-caps text-left">
-                    <th className="px-1 py-1.5 font-semibold">Season</th>
-                    <th className="px-1 font-semibold">Club</th>
-                    <th className="px-1 text-right font-semibold">Apps</th>
-                    <th className="px-1 text-right font-semibold">G</th>
-                    <th className="px-1 text-right font-semibold">A</th>
-                    {showCs && <th className="px-1 text-right font-semibold">CS</th>}
-                    <th className="px-1 text-right font-semibold">Rtg</th>
-                    <th className="px-1 text-right font-semibold">Ovr</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...g.history].reverse().map((h) => (
-                    <tr key={h.season} className="border-t border-border">
-                      <td className="px-1 py-2 whitespace-nowrap">{h.season}</td>
-                      <td className="px-1">
-                        <span className="flex items-center gap-1.5">
-                          <Crest clubId={h.clubId} size={18} />
-                          <span className="max-w-28 truncate">
-                            {getClub(h.clubId).name}
-                            {h.loan ? " (loan)" : ""}
-                          </span>
-                          {h.trophies.length > 0 && (
-                            <Trophy
-                              className="size-3.5 shrink-0 text-primary"
-                              aria-label={h.trophies.join(", ")}
-                            />
-                          )}
+            <table className="w-full table-fixed text-[0.8rem] tabular-nums" data-testid="history">
+              <thead>
+                <tr className="label-caps text-left">
+                  <th className="w-[2.9rem] py-1.5 font-semibold">Year</th>
+                  <th className="font-semibold">Club</th>
+                  <th className="w-7 text-right font-semibold">Ap</th>
+                  <th className="w-6 text-right font-semibold">G</th>
+                  <th className="w-6 text-right font-semibold">A</th>
+                  {showCs && <th className="w-6 text-right font-semibold">CS</th>}
+                  <th className="w-9 text-right font-semibold">Rtg</th>
+                  <th className="w-8 text-right font-semibold">Ovr</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...g.history].reverse().map((h) => (
+                  <tr key={h.season} className="border-t border-border">
+                    <td className="py-2 whitespace-nowrap">{h.season.slice(2)}</td>
+                    <td className="min-w-0">
+                      <span className="flex min-w-0 items-center gap-1">
+                        <Crest clubId={h.clubId} size={16} />
+                        <span className="truncate">
+                          {getClub(h.clubId).name}
+                          {h.loan ? " (loan)" : ""}
                         </span>
-                      </td>
-                      <td className="px-1 text-right">{h.apps}</td>
-                      <td className="px-1 text-right">{h.goals}</td>
-                      <td className="px-1 text-right">{h.assists}</td>
-                      {showCs && <td className="px-1 text-right">{h.cs ?? "-"}</td>}
-                      <td className="px-1 text-right">{h.rating ? h.rating.toFixed(2) : "-"}</td>
-                      <td className="px-1 text-right font-bold text-primary">{h.ovr}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        {h.trophies.length > 0 && (
+                          <Trophy
+                            className="size-3 shrink-0 text-primary"
+                            aria-label={h.trophies.join(", ")}
+                          />
+                        )}
+                      </span>
+                    </td>
+                    <td className="text-right">{h.apps}</td>
+                    <td className="text-right">{h.goals}</td>
+                    <td className="text-right">{h.assists}</td>
+                    {showCs && <td className="text-right">{h.cs ?? "-"}</td>}
+                    <td className="text-right">{h.rating ? h.rating.toFixed(1) : "-"}</td>
+                    <td className="text-right font-bold text-primary">{h.ovr}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </Panel>
 
-        <Btn onClick={onGo}>
-          {g.seasonNo === 0
-            ? "Start pre-season"
-            : expired
-              ? "See who wants you"
-              : "Summer decisions"}{" "}
-          <ArrowRight className="size-5" />
-        </Btn>
+        <Panel i={5}>
+          <div className="label-caps mb-2">Pace</div>
+          <div className="grid grid-cols-2 gap-2" data-testid="pace">
+            {PACES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={g.pace === p.id}
+                onClick={() => onPace(p.id)}
+                className={cn(
+                  "min-h-11 rounded-xl border px-3 font-display text-base font-bold uppercase tracking-wider transition",
+                  g.pace === p.id
+                    ? "border-primary bg-selected text-primary"
+                    : "border-border bg-card text-muted-foreground",
+                )}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {PACES.find((p) => p.id === g.pace)?.blurb}
+          </p>
+        </Panel>
+
         {g.age >= 30 &&
           (confirm ? (
             <Panel className="border-destructive/40">
@@ -440,11 +517,24 @@ export function Hub({ g, onGo, onRetire }: { g: Game; onGo: () => void; onRetire
             </Btn>
           ))}
       </div>
+      <StickyBar>
+        <Btn onClick={onGo}>
+          {g.seasonNo === 0
+            ? "Start pre-season"
+            : expired
+              ? "See who wants you"
+              : g.offers.some((o) => !o.gone)
+                ? "Summer decisions"
+                : "Start pre-season"}{" "}
+          <ArrowRight className="size-5" />
+        </Btn>
+      </StickyBar>
     </div>
   );
 }
 
 export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) => void }) {
+  const opts = trainingOptions(g);
   return (
     <div>
       <Heading
@@ -453,19 +543,24 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
         age={g.age}
         season={seasonLabel(g.year)}
       >
-        One focus for the summer. Growth slows with age; Fitness keeps the decline at bay.
+        One plan for the summer, from this year's options. Growth slows with age; Fitness keeps the
+        decline at bay.
       </Heading>
       <div className="space-y-2">
-        {TRAINING.map((t, i) => (
+        {opts.map((t, i) => (
           <button
             key={t.id}
             type="button"
+            data-testid="plan"
             onClick={() => onPick(t.id)}
             style={{ animationDelay: `${i * 60}ms` }}
             className="panel rise-in w-full p-4 text-left transition duration-200 hover:border-primary/60 active:scale-[0.99]"
           >
-            <div className="font-display text-xl font-bold uppercase tracking-wide">{t.name}</div>
+            <div className="font-display text-xl font-bold uppercase tracking-wide">
+              {t.name.replace("{mentor}", g.people.mentor.name)}
+            </div>
             <p className="mt-0.5 text-sm text-muted-foreground">{t.blurb}</p>
+            <p className="mt-1.5 text-sm font-medium text-primary">{t.effect}</p>
           </button>
         ))}
       </div>
@@ -473,11 +568,59 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
   );
 }
 
+/** A label that says the same thing as the number beside it. */
 function odds(p: number): { text: string; tone: "pitch" | "amber" | "bad" } {
-  if (p >= 0.68) return { text: "Good odds", tone: "pitch" };
-  if (p >= 0.48) return { text: "Evens", tone: "amber" };
-  if (p >= 0.3) return { text: "Risky", tone: "bad" };
-  return { text: "Long shot", tone: "bad" };
+  const pct = Math.round(p * 100);
+  const word =
+    pct >= 72
+      ? "Likely"
+      : pct >= 56
+        ? "Good chance"
+        : pct >= 45
+          ? "Evens"
+          : pct >= 28
+            ? "Risky"
+            : "Long shot";
+  return { text: `${word} · ${pct}%`, tone: pct >= 56 ? "pitch" : pct >= 45 ? "amber" : "bad" };
+}
+
+function Scoreboard({ g, minute, score, fix }: Scoreline & { g: Game }) {
+  const f = g.fixtures[fix];
+  if (!f) return null;
+  const me = myClub(g).club.name;
+  const opp = getClub(f.opp).name;
+  const [a, b] = f.done ? [f.gf, f.ga] : score;
+  const clock = f.done
+    ? "Full time"
+    : minute === 0
+      ? "Kick-off"
+      : minute === 45
+        ? "Half-time"
+        : minute >= 120
+          ? "Penalties"
+          : `${minute}'`;
+  return (
+    <div
+      data-testid="scoreboard"
+      className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 rounded-xl bg-background/55 px-3 py-2"
+    >
+      <span className="rounded-md bg-primary px-1.5 py-0.5 font-display text-sm font-extrabold text-primary-foreground tabular-nums">
+        {clock}
+      </span>
+      <span className="font-display text-lg font-bold uppercase leading-tight">
+        {f.home ? me : opp}{" "}
+        <span className="text-primary tabular-nums">
+          {f.home ? a : b}-{f.home ? b : a}
+        </span>{" "}
+        {f.home ? opp : me}
+      </span>
+    </div>
+  );
+}
+interface Scoreline {
+  minute: number;
+  score: [number, number];
+  fix: number;
 }
 
 export function CardScreen({
@@ -495,6 +638,8 @@ export function CardScreen({
   const season = card.kind !== "tournament";
   return (
     <div>
+      {out?.big && <Confetti />}
+      <SeasonStrip g={g} />
       <div className="screen-in mb-3 grid grid-cols-4 gap-2.5 rounded-xl border border-border bg-card/70 p-3">
         <Meter compact label="Form" value={g.form} />
         <Meter compact label="Confid." value={g.meters.confidence} />
@@ -536,6 +681,14 @@ export function CardScreen({
             </div>
             <AgeBadge age={g.age} season={seasonLabel(g.year)} small />
           </div>
+          {card.fix !== undefined && (
+            <Scoreboard
+              g={g}
+              fix={card.fix}
+              minute={card.minute ?? 60}
+              score={card.score ?? [0, 0]}
+            />
+          )}
           <p className="mt-3 text-[1.02rem] leading-relaxed">{card.body}</p>
         </div>
       </Panel>
@@ -559,6 +712,11 @@ export function CardScreen({
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {c.tag && <Chip tone="amber">{c.tag}</Chip>}
                     {o && <Chip tone={o.tone}>{o.text}</Chip>}
+                  </div>
+                )}
+                {c.hint && (
+                  <div className="mt-2 text-xs text-muted-foreground" data-testid="hint">
+                    Affects: {c.hint}
                   </div>
                 )}
               </button>
@@ -641,6 +799,11 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
       {r.trophies.length > 0 && <Confetti />}
       <div className="space-y-3">
         <Panel pitch className="crowd overflow-hidden">
+          {r.verdict && (
+            <div className="relative mb-2" data-testid="verdict">
+              <Chip tone="amber">{r.verdict}</Chip>
+            </div>
+          )}
           <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
         </Panel>
         <div className="rise-in grid grid-cols-4 gap-2" style={{ animationDelay: "80ms" }}>
@@ -663,6 +826,11 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
             <Chip>{r.leagueName}</Chip>
           </div>
           <div className="mt-1 font-display text-2xl font-bold uppercase">{r.finish}</div>
+          {r.table && (
+            <div className="mt-8 mb-1">
+              <TableStrip {...r.table} />
+            </div>
+          )}
           {r.finishNotes.map((n, i) => (
             <p key={i} className="mt-1.5 text-sm text-muted-foreground">
               {n}
@@ -696,30 +864,45 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
               {r.ovrTo} <span className="label-caps">overall</span>
             </span>
           </div>
+          {r.devNote && (
+            <p className="mt-2 text-sm leading-relaxed text-foreground/85" data-testid="dev-note">
+              <span className="label-caps mr-1.5 text-primary">Why</span>
+              {r.devNote}
+            </p>
+          )}
           {r.attrChanges.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">
               No change. You are exactly the player you were, for better or worse.
             </p>
           ) : (
-            <ul className="mt-2 space-y-2">
-              {r.attrChanges.map((c) => (
-                <li key={c.name}>
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3">
-                    <span className="text-xs text-muted-foreground">{c.reason}</span>
-                    <span
-                      className={cn(
-                        "font-display text-lg font-bold tabular-nums",
-                        c.to > c.from ? "text-pitch" : "text-destructive",
-                      )}
-                    >
-                      {c.to > c.from ? "+" : ""}
-                      {c.to - c.from}
-                    </span>
+            <div className="mt-3 space-y-3">
+              {groupByReason(r.attrChanges).map(([reason, list]) => (
+                <div key={reason}>
+                  <div className="label-caps mb-1.5">
+                    {(list[0]?.to ?? 0) > (list[0]?.from ?? 0) ? "Up" : "Down"}: {reason}
                   </div>
-                  <Meter label={c.name} value={c.to} from={c.from} />
-                </li>
+                  <ul className="space-y-2">
+                    {list.map((c) => (
+                      <li
+                        key={c.name}
+                        className="grid grid-cols-[minmax(0,1fr)_2rem] items-end gap-3"
+                      >
+                        <Meter label={c.name} value={c.to} from={c.from} />
+                        <span
+                          className={cn(
+                            "text-right font-display text-lg font-bold leading-none tabular-nums",
+                            c.to > c.from ? "text-pitch" : "text-destructive",
+                          )}
+                        >
+                          {c.to > c.from ? "+" : ""}
+                          {c.to - c.from}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </Panel>
         <Panel i={4}>
@@ -766,10 +949,12 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
           </div>
           <p className="mt-1.5 text-[0.95rem] leading-relaxed">{r.intlText}</p>
         </Panel>
+      </div>
+      <StickyBar>
         <Btn onClick={onNext}>
           On to the summer <ArrowRight className="size-5" />
         </Btn>
-      </div>
+      </StickyBar>
     </div>
   );
 }
@@ -1042,6 +1227,18 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
       </div>
     </div>
   );
+}
+
+/** Each reason is said once, with the attributes it explains underneath. */
+function groupByReason(list: AttrChange[]): [string, AttrChange[]][] {
+  const out: [string, AttrChange[]][] = [];
+  for (const c of list) {
+    const up = c.to > c.from;
+    const hit = out.find(([r, l]) => r === c.reason && (l[0]?.to ?? 0) > (l[0]?.from ?? 0) === up);
+    if (hit) hit[1].push(c);
+    else out.push([c.reason, [c]]);
+  }
+  return out;
 }
 
 const modeName = (g: Game) =>

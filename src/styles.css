@@ -75,6 +75,8 @@
   --color-pitch: var(--pitch);
   --color-pitch-deep: var(--pitch-deep);
   --color-amber-soft: var(--amber-soft);
+  --color-club: var(--club);
+  --color-selected: var(--selected);
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
 }
@@ -104,6 +106,11 @@
   --pitch: oklch(0.72 0.19 150);
   --pitch-deep: oklch(0.36 0.1 155);
   --amber-soft: oklch(0.82 0.16 78 / 14%);
+  /* A solid version of the amber tint, for selected cards that scroll over the page glow. */
+  --selected: color-mix(in oklab, var(--primary) 17%, var(--card));
+  /* The current club's colour. Game.tsx overrides these, and the surfaces above, per club. */
+  --club: var(--pitch);
+  --club-2: var(--primary);
   --gradient-pitch: linear-gradient(135deg, oklch(0.27 0.07 155), oklch(0.17 0.03 160));
   --gradient-meter: linear-gradient(90deg, var(--pitch-deep), var(--pitch));
   --gradient-amber: linear-gradient(135deg, oklch(0.86 0.15 85), oklch(0.74 0.17 62));
@@ -130,6 +137,7 @@
   }
   html {
     background-color: var(--background);
+    transition: background-color 500ms ease;
   }
   body {
     min-height: 100dvh;
@@ -139,13 +147,13 @@
     background-image:
       radial-gradient(
         120% 55% at 50% -10%,
-        color-mix(in oklab, var(--pitch) 26%, transparent),
+        color-mix(in oklab, var(--club) 30%, transparent),
         transparent 70%
       ),
       repeating-linear-gradient(
         90deg,
         transparent 0 64px,
-        color-mix(in oklab, var(--pitch) 4%, transparent) 64px 128px
+        color-mix(in oklab, var(--club) 5%, transparent) 64px 128px
       );
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
@@ -181,7 +189,7 @@
 }
 @utility panel-pitch {
   background: var(--gradient-pitch);
-  border: 1px solid color-mix(in oklab, var(--pitch) 22%, transparent);
+  border: 1px solid color-mix(in oklab, var(--club) 30%, transparent);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
 }

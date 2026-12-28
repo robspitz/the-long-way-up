@@ -329,3 +329,97 @@ export function Heading({
     </header>
   );
 }
+
+/** Keeps the main button within reach of a thumb, however long the screen above it is. */
+export function StickyBar({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      data-testid="sticky-bar"
+      className={cn(
+        "sticky bottom-0 z-30 -mx-4 mt-4 bg-linear-to-t from-background from-70% to-transparent px-4 pt-5 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+const ORD = ["th", "st", "nd", "rd"];
+export const ordinal = (n: number) => {
+  const v = n % 100;
+  return `${n}${ORD[(v - 20) % 10] ?? ORD[v] ?? "th"}`;
+};
+
+/** The league table as a strip: promotion at one end, the drop at the other, you marked. */
+export function TableStrip({
+  place,
+  size,
+  up,
+  playoff,
+  down,
+}: {
+  place: number;
+  size: number;
+  up: number;
+  playoff: number;
+  down: number;
+}) {
+  return (
+    <div data-testid="table-strip" role="img" aria-label={`Finished ${ordinal(place)} of ${size}`}>
+      <div className="flex items-end gap-[2px]">
+        {Array.from({ length: size }, (_, i) => {
+          const pos = i + 1;
+          const zone =
+            pos <= up
+              ? "bg-pitch"
+              : pos <= up + playoff
+                ? "bg-pitch/40"
+                : pos > size - down
+                  ? "bg-destructive/70"
+                  : "bg-muted-foreground/25";
+          return (
+            <span key={pos} className="relative flex-1">
+              {pos === place && (
+                <span className="pop-in absolute -top-6 left-1/2 -translate-x-1/2 rounded-md bg-primary px-1.5 font-display text-sm font-extrabold text-primary-foreground tabular-nums">
+                  {pos}
+                </span>
+              )}
+              <span
+                className={cn(
+                  "block rounded-[2px]",
+                  zone,
+                  pos === place ? "h-5 ring-2 ring-primary" : "h-3",
+                )}
+              />
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-[0.68rem] text-muted-foreground">
+        <span>1st</span>
+        <span className="flex flex-wrap gap-x-3">
+          {up > 0 && (
+            <span>
+              <i className="mr-1 inline-block size-2 rounded-[2px] bg-pitch" />
+              Promotion
+            </span>
+          )}
+          {playoff > 0 && (
+            <span>
+              <i className="mr-1 inline-block size-2 rounded-[2px] bg-pitch/40" />
+              Play-offs
+            </span>
+          )}
+          {down > 0 && (
+            <span>
+              <i className="mr-1 inline-block size-2 rounded-[2px] bg-destructive/70" />
+              Relegation
+            </span>
+          )}
+        </span>
+        <span>{ordinal(size)}</span>
+      </div>
+    </div>
+  );
+}

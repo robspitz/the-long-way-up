@@ -1,12 +1,21 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { ArrowRight, FastForward, Flag as FlagIcon, Heart, Users } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  FastForward,
+  Flag as FlagIcon,
+  Heart,
+  Users,
+} from "lucide-react";
 import { CHALLENGES, parseCode } from "@/game/challenges";
 import { compact, getClub, money } from "@/game/core";
 import { AFTER_OPTIONS } from "@/game/life";
 import { AGENT_BLURB, handleOf, MGR_STYLES } from "@/game/people";
-import type { Game, Report } from "@/game/types";
+import { MONTHS, seasonSoFar } from "@/game/season";
+import type { Game, Match, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
-import { Btn, Chip, Crest, Heading, Panel, useCountUp } from "./ui";
+import { Btn, Chip, Crest, Heading, ordinal, Panel, StickyBar, TableStrip, useCountUp } from "./ui";
 
 const COLORS = ["var(--primary)", "var(--pitch)", "var(--foreground)", "oklch(0.7 0.18 30)"];
 
@@ -38,30 +47,155 @@ export function Confetti() {
   );
 }
 
-/** The season going by, month by month, before the report lands. */
+const shortName = (id: string) =>
+  getClub(id)
+    .name.replace(/^(AFC|FC|SC|VfB|VfL|RB|1\. FC) /, "")
+    .replace(/ (FC|AFC|CF)$/, "")
+    .replace(/ United$/, " Utd")
+    .replace(/ Athletic$/, " Ath")
+    .replace(/ Wanderers$/, "")
+    .replace(/ Rovers$/, " Rov")
+    .replace(/^Borussia /, "");
+
+/** One league game: opponent, score, and a dot for each goal you scored. */
+function MatchChip({ m, i = 0 }: { m: Match; i?: number }) {
+  const res = m.gf > m.ga ? "W" : m.gf === m.ga ? "D" : "L";
+  return (
+    <span
+      data-testid="match"
+      style={{ animationDelay: `${i * 55}ms` }}
+      title={`${m.home ? "Home" : "Away"} v ${getClub(m.opp).name}`}
+      className={cn(
+        "tick-in inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums",
+        res === "W"
+          ? "bg-pitch/20 text-pitch"
+          : res === "D"
+            ? "bg-muted text-foreground/85"
+            : "bg-destructive/20 text-destructive",
+        m.star && "ring-1 ring-primary",
+      )}
+    >
+      <span className="opacity-70">{m.home ? "H" : "A"}</span>
+      <span className="max-w-20 truncate">{shortName(m.opp)}</span>
+      <span className="font-bold">
+        {m.gf}-{m.ga}
+      </span>
+      {m.mine > 0 && (
+        <span className="text-primary" aria-label={`You scored ${m.mine}`}>
+          {"●".repeat(Math.min(4, m.mine))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Move({ from, to }: { from: number; to: number }) {
+  if (!from || from === to) return null;
+  return to < from ? (
+    <span className="inline-flex items-center text-pitch">
+      <ArrowUp className="size-3.5" />
+      {from - to}
+    </span>
+  ) : (
+    <span className="inline-flex items-center text-destructive">
+      <ArrowDown className="size-3.5" />
+      {to - from}
+    </span>
+  );
+}
+
+/** Where the season has got to, shown above each event and match moment. */
+export function SeasonStrip({ g }: { g: Game }) {
+  if (!g.fixtures.length || g.cardMode !== "season") return null;
+  const sf = seasonSoFar(g);
+  const done = g.fixtures.filter((m) => m.done);
+  const prev = g.cards[g.cardIndex - 1]?.at ?? 0;
+  const before = g.fixtures[Math.max(0, prev - 1)];
+  const fresh = done.slice(-Math.min(6, Math.max(1, done.length - prev)));
+  return (
+    <div
+      data-testid="season-strip"
+      className="screen-in mb-3 rounded-xl border border-border bg-card/80 p-3"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="label-caps text-primary">
+          {done.length
+            ? `${sf.month} · ${sf.played} of ${sf.total} played`
+            : "Before a ball is kicked"}
+        </span>
+        {done.length > 0 && (
+          <span className="flex items-center gap-1.5 font-display text-lg font-bold">
+            {ordinal(sf.pos)}
+            <span className="label-caps">of {sf.size}</span>
+            <span className="text-sm">
+              <Move from={prev > 0 && before?.done ? before.pos : 0} to={sf.pos} />
+            </span>
+          </span>
+        )}
+      </div>
+      {done.length > 0 && (
+        <>
+          <div className="mt-1 text-xs text-muted-foreground">
+            Won {sf.w} · Drawn {sf.d} · Lost {sf.l}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {fresh.map((m, i) => (
+              <MatchChip key={`${m.opp}${m.home ? "h" : "a"}${i}`} m={m} i={i} />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The league season, game by game: scores, opponents, your goals and the table moving. */
 export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () => void }) {
-  const total = r.ticker.length;
-  const [shown, setShown] = useState(0);
+  const total = r.matches.length;
+  const quick = g.pace === "quick";
+  const [shown, setShown] = useState(Math.min(r.seenTo, total));
+  const [still, setStill] = useState(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setStill(true);
       setShown(total);
       return;
     }
-    const id = window.setInterval(() => {
-      setShown((n) => {
-        if (n + 1 >= total) window.clearInterval(id);
-        return Math.min(total, n + 1);
-      });
-    }, 430);
+    const id = window.setInterval(
+      () => {
+        setShown((n) => {
+          if (n + 1 >= total) window.clearInterval(id);
+          return Math.min(total, n + 1);
+        });
+      },
+      quick ? 60 : 150,
+    );
     return () => window.clearInterval(id);
-  }, [total]);
+  }, [total, quick]);
   const done = shown >= total;
-  const rows = r.ticker.slice(0, shown);
-  const sum = rows.reduce((a, m) => ({ w: a.w + m.w, d: a.d + m.d, l: a.l + m.l }), {
-    w: 0,
-    d: 0,
-    l: 0,
-  });
+  // Quick pace: no extra tap. The report follows once the last result is in.
+  useEffect(() => {
+    if (!done || !quick || still) return;
+    const id = window.setTimeout(() => doneRef.current(), 1100);
+    return () => window.clearTimeout(id);
+  }, [done, quick, still]);
+  const rows = r.matches.slice(0, shown);
+  const last = rows[rows.length - 1];
+  const sum = rows.reduce(
+    (a, m) => ({
+      w: a.w + (m.gf > m.ga ? 1 : 0),
+      d: a.d + (m.gf === m.ga ? 1 : 0),
+      l: a.l + (m.gf < m.ga ? 1 : 0),
+      goals: a.goals + m.mine,
+    }),
+    { w: 0, d: 0, l: 0, goals: 0 },
+  );
+  const months = MONTHS.map((name, mi) => ({ name, ms: rows.filter((m) => m.m === mi) })).filter(
+    (x) => x.ms.length,
+  );
+  const size = r.table?.size ?? 0;
   return (
     <div>
       <Heading
@@ -72,80 +206,95 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
         season={r.season}
       />
       <Panel pitch className="crowd overflow-hidden">
-        <div className="relative grid grid-cols-3 gap-2 text-center" data-testid="ticker-tally">
+        <div className="relative grid grid-cols-4 gap-2 text-center" data-testid="ticker-tally">
           {(
             [
               ["Won", sum.w, "text-pitch"],
               ["Drawn", sum.d, "text-foreground"],
               ["Lost", sum.l, "text-destructive"],
+              ["Position", last ? ordinal(last.pos) : "-", "text-primary"],
             ] as const
           ).map(([k, v, c]) => (
             <div key={k}>
-              <div className={cn("font-display text-5xl font-extrabold tabular-nums", c)}>{v}</div>
+              <div className={cn("font-display text-4xl font-extrabold tabular-nums", c)}>{v}</div>
               <div className="label-caps">{k}</div>
             </div>
           ))}
         </div>
-        <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-background/60">
           <div
-            className="h-full rounded-full bg-primary transition-[width] duration-300"
+            className="h-full rounded-full bg-primary transition-[width] duration-200"
             style={{ width: `${(shown / Math.max(1, total)) * 100}%` }}
           />
         </div>
+        <div className="relative mt-1.5 flex justify-between text-xs text-foreground/75">
+          <span>
+            {shown} of {total} league games
+          </span>
+          {g.player.position !== "GK" && <span>Your league goals: {sum.goals}</span>}
+        </div>
       </Panel>
       <ol className="mt-3 space-y-1.5" data-testid="ticker">
-        {rows.map((m) => (
-          <li
-            key={m.month}
-            className="tick-in grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 rounded-xl border border-border bg-card/80 px-3 py-2"
-          >
-            <span className="font-display text-xl font-bold uppercase text-primary">{m.month}</span>
-            <span className="min-w-0">
-              <span className="flex flex-wrap gap-1">
-                {Array.from({ length: m.w }, (_, i) => (
-                  <span key={`w${i}`} className="size-3.5 rounded-sm bg-pitch" title="Win" />
-                ))}
-                {Array.from({ length: m.d }, (_, i) => (
-                  <span key={`d${i}`} className="size-3.5 rounded-sm bg-muted-foreground/60" />
-                ))}
-                {Array.from({ length: m.l }, (_, i) => (
-                  <span key={`l${i}`} className="size-3.5 rounded-sm bg-destructive" />
-                ))}
-                <span className="sr-only">
-                  {m.w} won, {m.d} drawn, {m.l} lost
+        {months.map((mo, k) => {
+          const end = mo.ms[mo.ms.length - 1]?.pos ?? 0;
+          const prev = months[k - 1]?.ms;
+          const from = prev?.[prev.length - 1]?.pos ?? 0;
+          return (
+            <li key={mo.name} className="rounded-xl border border-border bg-card/85 px-3 py-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-display text-lg font-bold uppercase text-primary">
+                  {mo.name}
                 </span>
-              </span>
-              {m.note && (
-                <span className="mt-0.5 block truncate text-sm text-muted-foreground">
-                  {m.note}
+                <span className="flex items-center gap-1.5 text-sm tabular-nums">
+                  <Move from={from} to={end} />
+                  <span className="font-display text-base font-bold">{ordinal(end)}</span>
+                  {size > 0 && <span className="text-muted-foreground">of {size}</span>}
                 </span>
-              )}
-            </span>
-          </li>
-        ))}
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {mo.ms.map((m, i) => (
+                  <MatchChip key={i} m={m} />
+                ))}
+              </div>
+              {mo.ms
+                .filter((m) => m.note)
+                .map((m, i) => (
+                  <div key={i} className="mt-1 text-xs text-muted-foreground">
+                    {m.note}
+                  </div>
+                ))}
+            </li>
+          );
+        })}
       </ol>
-      <div className="mt-4">
+      {done && r.table && (
+        <Panel className="mt-3">
+          <div className="label-caps mb-7">Final table · {r.finish}</div>
+          <TableStrip {...r.table} />
+        </Panel>
+      )}
+      <StickyBar>
         {done ? (
           <Btn onClick={onDone}>
             Season report <ArrowRight className="size-5" />
           </Btn>
         ) : (
-          <Btn variant="ghost" onClick={() => setShown(total)}>
+          <Btn variant="ghost" className="bg-secondary" onClick={() => setShown(total)}>
             <FastForward className="size-5" /> Skip to full time
           </Btn>
         )}
-      </div>
+      </StickyBar>
     </div>
   );
 }
 
-export function PeoplePanel({ g }: { g: Game }) {
+export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
   const pp = g.people;
   const f = pp.family;
   const style = MGR_STYLES.find((m) => m.id === pp.manager.style);
   const row = "grid grid-cols-[5.2rem_minmax(0,1fr)] gap-3 border-t border-border py-2.5";
   return (
-    <Panel i={3}>
+    <Panel i={i}>
       <div className="label-caps mb-1 flex items-center gap-1.5">
         <Users className="size-3.5" /> Your people
       </div>
@@ -179,6 +328,7 @@ export function PeoplePanel({ g }: { g: Game }) {
                   : `Also a ${g.player.position}. Also sixteen.`}{" "}
               {pp.rival.seasons > 0 &&
                 `You've finished ahead in ${pp.rival.ahead} of ${pp.rival.seasons} seasons.`}
+              {pp.rival.since ? ` Your rival since ${pp.rival.since}.` : ""}
             </div>
           </div>
         </div>

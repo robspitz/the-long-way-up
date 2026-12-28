@@ -43,9 +43,9 @@ export function makeFixtures(g: Game, rng: Rng): void {
   g.strength = band[0] + rng() * (band[1] - band[0]);
   let opps = shuffle(
     rng,
-    CLUBS.filter(
-      (c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id,
-    ).map((c) => c.id),
+    CLUBS.filter((c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id).map(
+      (c) => c.id,
+    ),
   );
   if (!opps.length) opps = [rivalOf(g, g.clubId).id];
   const list: { opp: string; home: boolean }[] = [];
@@ -248,14 +248,7 @@ export function tableView(L: League, place: number): TableView {
 }
 
 export type VerdictKey =
-  | "unused"
-  | "fringe"
-  | "difficult"
-  | "mixed"
-  | "solid"
-  | "strong"
-  | "breakthrough"
-  | "outstanding";
+  "unused" | "fringe" | "difficult" | "mixed" | "solid" | "strong" | "breakthrough" | "outstanding";
 export const VERDICT_LABEL: Record<VerdictKey, string> = {
   unused: "Unused",
   fringe: "On the fringes",
@@ -294,15 +287,15 @@ export function verdictFor(v: VerdictIn): VerdictKey {
   const attacker = v.pos === "ST" || v.pos === "W" || v.pos === "AM";
   let score =
     v.rating +
-    (roleUp ? 0.25 : 0) +
-    (v.dOvr >= 3 ? 0.15 : 0) +
-    (v.trophies ? 0.15 : 0) +
-    (v.wageUp >= 0.3 ? 0.1 : 0);
+    (roleUp ? 0.15 : 0) +
+    (v.dOvr >= 3 ? 0.1 : 0) +
+    (v.trophies ? 0.1 : 0) +
+    (v.wageUp >= 0.3 ? 0.05 : 0);
   if ((attacker && v.goals >= 12) || v.goals + v.assists >= 20) score = Math.max(score, 7.1);
   if (v.roleTo === "Star" && roleUp) score = Math.max(score, 7.1);
   if (roleUp || v.wageUp >= 0.5) score = Math.max(score, 6.75);
   const key: VerdictKey =
-    score >= 7.55
+    score >= 7.6
       ? "outstanding"
       : score >= 7.05
         ? "strong"

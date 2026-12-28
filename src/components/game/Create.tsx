@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Shuffle } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -7,11 +7,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BACKGROUNDS, MODES, NATIONS, PERSONALITIES, POSITIONS, TRAITS } from "@/game/data";
+import { BACKGROUNDS, MODES, NATIONS, PACES, PERSONALITIES, POSITIONS, TRAITS } from "@/game/data";
 import type { Challenge } from "@/game/challenges";
 import type { PlayerSetup } from "@/game/types";
 import { cn } from "@/lib/utils";
-import { Btn, Flag, Heading, Panel } from "./ui";
+import { Btn, Flag, Heading, Panel, StickyBar } from "./ui";
 
 function Option({
   active,
@@ -19,12 +19,14 @@ function Option({
   blurb,
   onClick,
   extra,
+  small = false,
 }: {
   active: boolean;
   title: string;
   blurb: string;
   onClick: () => void;
   extra?: string;
+  small?: boolean;
 }) {
   return (
     <button
@@ -32,29 +34,33 @@ function Option({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "w-full rounded-xl border p-3.5 text-left transition duration-200 active:scale-[0.99]",
+        "w-full rounded-xl border text-left transition duration-200 active:scale-[0.99]",
+        small ? "p-2.5" : "p-3.5",
+        // Solid, not see-through: the page glow must never wash out a selected card's text.
         active
-          ? "border-primary bg-amber-soft shadow-(--shadow-glow)"
-          : "border-border bg-card hover:border-pitch/50",
+          ? "border-primary bg-selected shadow-(--shadow-glow)"
+          : "border-border bg-card hover:border-club/50",
       )}
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-display text-xl font-bold uppercase tracking-wide">{title}</span>
+      <div className="flex items-baseline justify-between gap-2">
+        <span
+          className={cn(
+            "font-display font-bold uppercase tracking-wide",
+            small ? "text-base leading-tight" : "text-xl",
+            active && "text-primary",
+          )}
+        >
+          {title}
+        </span>
         {extra ? <span className="label-caps shrink-0 text-primary">{extra}</span> : null}
       </div>
-      <p className="mt-0.5 text-sm text-muted-foreground">{blurb}</p>
+      <p className={cn("mt-0.5", small ? "text-xs" : "text-sm", "text-foreground/75")}>{blurb}</p>
     </button>
   );
 }
 
-const STEPS = [
-  "Who are you?",
-  "Where do you play?",
-  "What's your thing?",
-  "What are you like?",
-  "Where did you come from?",
-  "How far will you go?",
-];
+const STEPS = ["Who are you?", "What are you like?", "How will it go?"];
+const any = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)] as T;
 
 export function Create({
   onDone,
@@ -67,8 +73,6 @@ export function Create({
   challenge?: Challenge | null;
   seedCode?: string | null;
 }) {
-  // A challenge that fixes the mode skips the last question.
-  const steps = challenge?.mode ? STEPS.slice(0, -1) : STEPS;
   const [step, setStep] = useState(0);
   const [p, setP] = useState<PlayerSetup>({
     name: "",
@@ -79,19 +83,33 @@ export function Create({
     personality: "Professional",
     background: "Non-League Kid",
     mode: "open",
+    pace: "full",
   });
   const set = <K extends keyof PlayerSetup>(k: K, v: PlayerSetup[K]) =>
     setP((o) => ({ ...o, [k]: v }));
-  const canNext = step !== 0 || p.name.trim().length > 0;
+  const named = p.name.trim().length > 0;
+  // Fills in everything but the name and goes straight to the last question.
+  const surprise = () => {
+    setP((o) => ({
+      ...o,
+      position: any(POSITIONS).id,
+      trait: any(TRAITS).id,
+      personality: any(PERSONALITIES).id,
+      background: any(BACKGROUNDS).id,
+      foot: any(["Left", "Right", "Right", "Both"] as const),
+    }));
+    setStep(2);
+  };
+  const pos = POSITIONS.find((x) => x.id === p.position);
 
   return (
     <div key={step}>
       <Heading
-        kicker={`${challenge ? "Challenge" : "New career"} · Step ${step + 1} of ${steps.length}`}
+        kicker={`${challenge ? "Challenge" : "New career"} · Step ${step + 1} of ${STEPS.length}`}
         title={STEPS[step] ?? ""}
       />
       <div className="mb-4 flex gap-1.5" aria-hidden="true">
-        {steps.map((_, i) => (
+        {STEPS.map((_, i) => (
           <span
             key={i}
             className={cn(
@@ -113,175 +131,228 @@ export function Create({
           {seedCode && <p className="mt-1 text-xs text-muted-foreground">Seed code {seedCode}</p>}
         </Panel>
       )}
-      {step === 0 && (
-        <Panel className="space-y-4">
-          <div>
-            <label htmlFor="pname" className="label-caps mb-1.5 block">
-              Name
-            </label>
-            <input
-              id="pname"
-              value={p.name}
-              onChange={(e) => set("name", e.target.value.slice(0, 28))}
-              placeholder="e.g. Rob Spitz"
-              autoComplete="off"
-              className="h-12 w-full rounded-xl border border-input bg-muted/60 px-4 text-lg outline-hidden placeholder:text-muted-foreground/60 focus-visible:border-primary"
-            />
-          </div>
-          <div>
-            <span className="label-caps mb-1.5 block" id="nat-label">
-              Nationality
-            </span>
-            <Select value={p.nation} onValueChange={(v) => set("nation", v)}>
-              <SelectTrigger
-                aria-labelledby="nat-label"
-                className="h-12 w-full rounded-xl border-input bg-muted/60 px-4 text-lg"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-72">
-                {NATIONS.map((n) => (
-                  <SelectItem key={n.name} value={n.name}>
-                    <span className="flex items-center gap-2.5">
-                      <Flag nation={n.name} />
-                      {n.name}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <span className="label-caps mb-1.5 block">Strong foot</span>
-            <div className="grid grid-cols-3 gap-2">
-              {(["Left", "Right", "Both"] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={p.foot === f}
-                  onClick={() => set("foot", f)}
-                  className={cn(
-                    "h-12 rounded-xl border font-display text-lg font-bold uppercase tracking-wide transition",
-                    p.foot === f
-                      ? "border-primary bg-amber-soft text-primary"
-                      : "border-border bg-card text-muted-foreground",
-                  )}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Panel>
-      )}
 
-      {step === 1 && (
+      {step === 0 && (
         <div className="space-y-3">
-          <div className="pitch-lines rise-in relative mx-auto aspect-[3/4] w-full max-w-xs overflow-hidden rounded-2xl border border-pitch/30 shadow-(--shadow-card)">
-            {POSITIONS.map((pos) => (
-              <button
-                key={pos.id}
-                type="button"
-                aria-pressed={p.position === pos.id}
-                aria-label={pos.name}
-                onClick={() => set("position", pos.id)}
-                style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                className={cn(
-                  "absolute grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-display text-base font-extrabold transition duration-200",
-                  p.position === pos.id
-                    ? "scale-110 border-primary bg-primary text-primary-foreground shadow-(--shadow-glow)"
-                    : "border-foreground/40 bg-background/70 text-foreground",
-                )}
-              >
-                {pos.id}
-              </button>
-            ))}
-          </div>
-          <Panel>
-            <div className="font-display text-2xl font-bold uppercase">
-              {POSITIONS.find((x) => x.id === p.position)?.name}
+          <Panel className="space-y-4">
+            <div>
+              <label htmlFor="pname" className="label-caps mb-1.5 block">
+                Name
+              </label>
+              <input
+                id="pname"
+                value={p.name}
+                onChange={(e) => set("name", e.target.value.slice(0, 28))}
+                placeholder="e.g. Rob Spitz"
+                autoComplete="off"
+                className="h-12 w-full rounded-xl border border-input bg-muted/60 px-4 text-lg outline-hidden placeholder:text-muted-foreground/60 focus-visible:border-primary"
+              />
             </div>
-            <p className="text-sm text-muted-foreground">
-              {POSITIONS.find((x) => x.id === p.position)?.blurb}
-            </p>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+              <div className="min-w-0">
+                <span className="label-caps mb-1.5 block" id="nat-label">
+                  Nationality
+                </span>
+                <Select value={p.nation} onValueChange={(v) => set("nation", v)}>
+                  <SelectTrigger
+                    aria-labelledby="nat-label"
+                    className="h-12 w-full rounded-xl border-input bg-muted/60 px-3 text-base"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {NATIONS.map((n) => (
+                      <SelectItem key={n.name} value={n.name}>
+                        <span className="flex items-center gap-2.5">
+                          <Flag nation={n.name} />
+                          {n.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <span className="label-caps mb-1.5 block">Strong foot</span>
+                <div className="grid grid-cols-3 gap-1">
+                  {(["Left", "Right", "Both"] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      aria-pressed={p.foot === f}
+                      aria-label={`${f} foot`}
+                      onClick={() => set("foot", f)}
+                      className={cn(
+                        "h-12 rounded-xl border px-2.5 font-display text-base font-bold uppercase tracking-wide transition",
+                        p.foot === f
+                          ? "border-primary bg-selected text-primary"
+                          : "border-border bg-card text-muted-foreground",
+                      )}
+                    >
+                      {f[0]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Panel>
+          <Panel>
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
+              <div className="pitch-lines relative aspect-[3/4] w-40 overflow-hidden rounded-2xl border border-pitch/30 shadow-(--shadow-card)">
+                {POSITIONS.map((x) => (
+                  <button
+                    key={x.id}
+                    type="button"
+                    aria-pressed={p.position === x.id}
+                    aria-label={x.name}
+                    onClick={() => set("position", x.id)}
+                    style={{ left: `${x.x}%`, top: `${x.y}%` }}
+                    className={cn(
+                      "absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-display text-sm font-extrabold transition duration-200",
+                      p.position === x.id
+                        ? "scale-110 border-primary bg-primary text-primary-foreground shadow-(--shadow-glow)"
+                        : "border-foreground/40 bg-background/70 text-foreground",
+                    )}
+                  >
+                    {x.id}
+                  </button>
+                ))}
+              </div>
+              <div className="min-w-0">
+                <div className="label-caps">Position</div>
+                <div className="font-display text-2xl font-bold uppercase leading-tight">
+                  {pos?.name}
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{pos?.blurb}</p>
+              </div>
+            </div>
           </Panel>
         </div>
       )}
 
-      {step === 2 && (
-        <div className="space-y-2">
-          {TRAITS.map((t) => (
-            <Option
-              key={t.id}
-              active={p.trait === t.id}
-              title={t.id}
-              blurb={t.blurb}
-              onClick={() => set("trait", t.id)}
-            />
-          ))}
-        </div>
-      )}
-      {step === 3 && (
-        <div className="space-y-2">
-          {PERSONALITIES.map((t) => (
-            <Option
-              key={t.id}
-              active={p.personality === t.id}
-              title={t.id}
-              blurb={t.blurb}
-              onClick={() => set("personality", t.id)}
-            />
-          ))}
-          <p className="px-1 pt-1 text-sm text-muted-foreground">
-            Your trait and personality unlock their own options in events and matches.
-          </p>
-        </div>
-      )}
-      {step === 4 && (
-        <div className="space-y-2">
-          {BACKGROUNDS.map((t) => (
-            <Option
-              key={t.id}
-              active={p.background === t.id}
-              title={t.id}
-              blurb={t.blurb}
-              extra={`Starts ${t.start[0]}-${t.start[1]}`}
-              onClick={() => set("background", t.id)}
-            />
-          ))}
-        </div>
-      )}
-      {step === 5 && (
-        <div className="space-y-2">
-          {MODES.map((m) => (
-            <Option
-              key={m.id}
-              active={p.mode === m.id}
-              title={m.name}
-              blurb={m.blurb}
-              onClick={() => set("mode", m.id)}
-            />
-          ))}
+      {step === 1 && (
+        <div className="space-y-4">
+          <div>
+            <div className="label-caps mb-1.5">Your thing</div>
+            <div className="grid grid-cols-2 gap-2">
+              {TRAITS.map((t) => (
+                <Option
+                  key={t.id}
+                  small
+                  active={p.trait === t.id}
+                  title={t.id}
+                  blurb={t.blurb}
+                  onClick={() => set("trait", t.id)}
+                />
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="label-caps mb-1.5">Your personality</div>
+            <div className="grid grid-cols-2 gap-2">
+              {PERSONALITIES.map((t) => (
+                <Option
+                  key={t.id}
+                  small
+                  active={p.personality === t.id}
+                  title={t.id}
+                  blurb={t.blurb}
+                  onClick={() => set("personality", t.id)}
+                />
+              ))}
+            </div>
+            <p className="px-1 pt-2 text-sm text-muted-foreground">
+              Your trait and personality unlock their own options in events and matches.
+            </p>
+          </div>
         </div>
       )}
 
-      <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-        <Btn
-          variant="ghost"
-          className="w-auto px-4"
-          onClick={() => (step === 0 ? onBack() : setStep(step - 1))}
-        >
-          <ArrowLeft className="size-5" />
-          <span className="sr-only">Back</span>
-        </Btn>
-        {step < steps.length - 1 ? (
-          <Btn disabled={!canNext} onClick={() => setStep(step + 1)}>
-            Next <ArrowRight className="size-5" />
-          </Btn>
-        ) : (
-          <Btn onClick={() => onDone(p)}>Sign the forms</Btn>
+      {step === 2 && (
+        <div className="space-y-4">
+          <div>
+            <div className="label-caps mb-1.5">Where you came from</div>
+            <div className="grid grid-cols-2 gap-2">
+              {BACKGROUNDS.map((t) => (
+                <Option
+                  key={t.id}
+                  small
+                  active={p.background === t.id}
+                  title={t.id}
+                  blurb={t.blurb}
+                  extra={`${t.start[0]}-${t.start[1]}`}
+                  onClick={() => set("background", t.id)}
+                />
+              ))}
+            </div>
+          </div>
+          {!challenge?.mode && (
+            <div>
+              <div className="label-caps mb-1.5">How far you'll go</div>
+              <div className="space-y-2">
+                {MODES.map((m) => (
+                  <Option
+                    key={m.id}
+                    small
+                    active={p.mode === m.id}
+                    title={m.name}
+                    blurb={m.blurb}
+                    onClick={() => set("mode", m.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          <div>
+            <div className="label-caps mb-1.5">Pace</div>
+            <div className="grid grid-cols-2 gap-2">
+              {PACES.map((m) => (
+                <Option
+                  key={m.id}
+                  small
+                  active={p.pace === m.id}
+                  title={m.name}
+                  blurb={m.blurb}
+                  onClick={() => set("pace", m.id)}
+                />
+              ))}
+            </div>
+            <p className="px-1 pt-2 text-sm text-muted-foreground">
+              You can switch pace any summer.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <StickyBar>
+        {step === 0 && (
+          <button
+            type="button"
+            disabled={!named}
+            onClick={surprise}
+            className="mb-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-input bg-secondary px-4 font-display text-base font-bold uppercase tracking-wider text-foreground disabled:opacity-40"
+          >
+            <Shuffle className="size-4" /> Surprise me with the rest
+          </button>
         )}
-      </div>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+          <Btn
+            variant="ghost"
+            className="w-auto bg-secondary px-4"
+            onClick={() => (step === 0 ? onBack() : setStep(step - 1))}
+          >
+            <ArrowLeft className="size-5" />
+            <span className="sr-only">Back</span>
+          </Btn>
+          {step < STEPS.length - 1 ? (
+            <Btn disabled={step === 0 && !named} onClick={() => setStep(step + 1)}>
+              Next <ArrowRight className="size-5" />
+            </Btn>
+          ) : (
+            <Btn onClick={() => onDone(p)}>Sign the forms</Btn>
+          )}
+        </div>
+      </StickyBar>
     </div>
   );
 }

@@ -615,7 +615,7 @@ export const LIFE_EVENTS: CardDef[] = [
         label: "Buy an estate. There's a dog to think of.",
         win: [
           "Boot space. Heated seats. {mgr} looks at it in the car park and nods, the way he never has at your football.",
-          { moneyW: -3, trust: 3, legacy: 1, flag: "cars" },
+          { moneyW: -7, trust: 3, legacy: 1, flag: "cars" },
         ],
       },
       {
@@ -1274,6 +1274,7 @@ export const CURVEBALLS: CardDef[] = [
           "You write the statement yourself, with no lawyers in it. Two weeks' wages, a caution, and an afternoon sweeping up outside the shop while its owner tells you about his knee. {mgr} says 'right', and that's the end of it. People forgive most things if you don't make them drag it out of you.",
           {
             moneyW: -2,
+            wageLinked: true,
             trust: -5,
             fans: -2,
             media: 6,
@@ -1293,6 +1294,7 @@ export const CURVEBALLS: CardDef[] = [
           "{agent} makes several phone calls in a voice you've never heard him use. The enquiries conclude. The window is replaced by an anonymous well-wisher. Outside the club, nobody ever knows the half of it. You know, though.",
           {
             moneyW: -4,
+            wageLinked: true,
             trust: -3,
             morale: -3,
             memory: "Was once 'helping police with their enquiries'. The enquiries went nowhere.",

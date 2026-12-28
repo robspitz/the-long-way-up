@@ -9,7 +9,12 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// One id per build, stamped into the page and the server alike. The page compares the two on
+// load and when it comes back into view, and reloads itself if it was built before the server.
+const BUILD_ID = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
+
 export default defineConfig({
+  vite: { define: { __BUILD_ID__: JSON.stringify(BUILD_ID) } },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

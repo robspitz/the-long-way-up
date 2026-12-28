@@ -393,7 +393,7 @@ export function followerTarget(g: Game): number {
   const role = { Star: 0.5, Starter: 0.25, Rotation: 0, Bench: -0.3 }[g.role];
   const log =
     2.6 +
-    (clamp(base - 42, 0, 40) / 38) * 2.4 +
+    (clamp(base - 42, 0, 40) / 38) * 2.3 +
     role +
     (g.meters.media / 100) * 0.6 +
     Math.max(0, overall(g) - 80) * 0.12 +
@@ -403,6 +403,7 @@ export function followerTarget(g: Game): number {
 /** A following grows towards what his standing supports, and never more than doubles-and-a-half in a year. */
 function growFollowers(g: Game): number {
   const target = followerTarget(g);
+  if (g.followers > target * 2) return Math.round(g.followers * 0.9);
   if (target <= g.followers) return Math.round(g.followers * 0.985);
   return Math.round(Math.min(g.followers * 2.5, g.followers + (target - g.followers) * 0.3));
 }
