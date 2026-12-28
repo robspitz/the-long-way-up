@@ -37,8 +37,7 @@ import {
   seasonLabel,
   settledNow,
   wageBand,
-  wageText,
-} from "@/game/core";
+  wageText, landOf } from "@/game/core";
 import { PACES } from "@/game/data";
 import { challengeResult, seedCode } from "@/game/challenges";
 import {
@@ -52,7 +51,7 @@ import {
   trainingOptions,
   trophyLabel,
 } from "@/game/engine";
-import { oppName } from "@/game/season";
+import { isSummerLeague, midWindow, oppName } from "@/game/season";
 import type { AttrChange, CapMark, Game, Offer, Pace } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { downloadBlob, renderLegacyImage } from "./legacyImage";
@@ -141,7 +140,11 @@ function OfferCard({
       <div className={cn("flex flex-wrap gap-1.5", open ? "mt-3" : "mt-2")}>
         {!first && (
           <Chip tone="amber">
-            {g.jan && o.kind === "loan" ? "Loan till May" : KIND_LABEL[o.kind]}
+            {g.jan && o.kind === "loan"
+              ? isSummerLeague(ci.league)
+                ? "Loan till December"
+                : "Loan till May"
+              : KIND_LABEL[o.kind]}
           </Chip>
         )}
         {o.forced && <Chip tone="bad">Already agreed</Chip>}
@@ -152,7 +155,10 @@ function OfferCard({
         {abroad && (
           <Chip>
             <Plane className="mr-1 size-3" />
-            Abroad · {ci.league.countryName.replace(/^the /, "")}
+            {/* Another club in the country he already lives in is not a move abroad. */}
+            {g.clubId && myClub(g).league.country === ci.league.country
+              ? `Stays in ${landOf(ci).replace(/^the /, "")}`
+              : `Abroad · ${landOf(ci).replace(/^the /, "")}`}
           </Chip>
         )}
         {o.stance === "clause" && <Chip tone="pitch">Release clause met</Chip>}
@@ -320,7 +326,7 @@ export function OffersScreen({
           first
             ? "Age 16 · First club"
             : jan
-              ? `January ${g.year + 1} · Transfer window`
+              ? `${midWindow(g)} ${midWindow(g) === "January" ? g.year + 1 : g.year} · Transfer window`
               : `Summer ${g.year} · Transfer window`
         }
         title={
@@ -342,9 +348,9 @@ export function OffersScreen({
           : sold
             ? `${g.people.agent.name} rang at seven in the morning, which he has never done. The clause in your contract has been met, and ${myClub(g).club.name} have taken the money. All that's left is your signature.`
             : jan && loans
-              ? `You have not been getting a game, and it is January. ${g.people.agent.name} has found somewhere that would actually put you on the pitch between now and May.`
+              ? `You have not been getting a game, and it is ${midWindow(g)}. ${g.people.agent.name} has found somewhere that would actually put you on the pitch for the rest of the season.`
               : jan
-                ? `Half the season gone, and the phone has rung. ${g.people.agent.name} says January is when clubs pay for being in a hurry.`
+                ? `Half the season gone, and the phone has rung. ${g.people.agent.name} says ${midWindow(g)} is when clubs pay for being in a hurry.`
                 : expired
                   ? "Your deal has run out. These are the clubs willing to put a contract in front of you."
                   : g.offers.length
@@ -413,7 +419,7 @@ export function JanuaryNews({ g, onNext }: { g: Game; onNext: () => void }) {
   return (
     <div>
       <Heading
-        kicker={`January ${g.year + 1} · Window shut`}
+        kicker={`${midWindow(g)} ${midWindow(g) === "January" ? g.year + 1 : g.year} · Window shut`}
         title={g.parentClubId ? "On loan" : ci.club.name}
         age={g.age}
         season={seasonLabel(g.year)}
@@ -653,7 +659,9 @@ export function Hub({
                         <span className="truncate">
                           {getClub(h.clubId).name}
                           {h.loan ? " (loan)" : ""}
-                          {h.janFrom ? ` · from ${getClub(h.janFrom).name} in January` : ""}
+                          {h.janFrom
+                            ? ` · from ${getClub(h.janFrom).name} mid-season${h.janApps ? ` (${h.janApps} of the ${h.apps} games for them)` : ""}`
+                            : ""}
                           {h.caps ? ` · ${capsLine(h.caps, h.intlGoals ?? 0)}` : ""}
                         </span>
                         {h.trophies.length > 0 && (
@@ -788,20 +796,25 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
 /** A label that says the same thing as the number beside it. */
 function odds(p: number): { text: string; tone: "pitch" | "amber" | "bad" } {
   const pct = Math.round(p * 100);
+  // "Evens" means evens: 48 to 52. Either side of that it says which way it leans.
   const word =
     pct >= 72
       ? "Likely"
-      : pct >= 56
+      : pct >= 58
         ? "Good chance"
-        : pct >= 45
-          ? "Evens"
-          : pct >= 28
-            ? "Risky"
-            : "Long shot";
-  return { text: `${word} · ${pct}%`, tone: pct >= 56 ? "pitch" : pct >= 45 ? "amber" : "bad" };
+        : pct >= 53
+          ? "Better than evens"
+          : pct >= 48
+            ? "Evens"
+            : pct >= 40
+              ? "Worse than evens"
+              : pct >= 28
+                ? "Risky"
+                : "Long shot";
+  return { text: `${word} · ${pct}%`, tone: pct >= 58 ? "pitch" : pct >= 40 ? "amber" : "bad" };
 }
 
-function Scoreboard({ g, minute, score, fix, opp: other }: Scoreline & { g: Game }) {
+function Scoreboard({ g, minute, score, fix, opp: other, after }: Scoreline & { g: Game }) {
   const real = fix !== undefined ? g.fixtures[fix] : undefined;
   if (!real && !other) return null;
   // A cup final is not one of the league games: it has an opponent and nothing else.
@@ -809,9 +822,16 @@ function Scoreboard({ g, minute, score, fix, opp: other }: Scoreline & { g: Game
   const me = myClub(g).club.name;
   const opp = oppName(f);
   const [a, b] = f.done ? [f.gf, f.ga] : score;
+  // Once something has happened the clock has moved on: never "Kick-off" under a ninth-minute goal.
   const clock = f.done
     ? "Full time"
-    : minute === 0
+    : after
+      ? minute < 45
+        ? "First half"
+        : minute < 90
+          ? "Second half"
+          : "Late on"
+      : minute === 0
       ? "Kick-off"
       : minute === 45
         ? "Half-time"
@@ -841,6 +861,8 @@ interface Scoreline {
   score: [number, number];
   fix?: number | undefined;
   opp?: string | undefined;
+  /** Shown under a result, after the words. */
+  after?: boolean;
 }
 
 export function CardScreen({
@@ -919,7 +941,8 @@ export function CardScreen({
             </div>
             <AgeBadge age={g.age} season={seasonLabel(g.year)} small />
           </div>
-          {(card.fix !== undefined || card.opp) && (
+          {/* Before the choice the score sits in the header; afterwards it follows the words. */}
+          {!out && (card.fix !== undefined || card.opp) && (
             <Scoreboard
               g={g}
               fix={card.fix}
@@ -967,6 +990,7 @@ export function CardScreen({
         <div className="mt-3 space-y-2">
           {card.choices.map((c, i) => {
             const o = c.p !== null && !plain ? odds(c.p) : null;
+            const anyOdds = !plain && card.choices.some((x) => x.p !== null);
             return (
               <button
                 key={i}
@@ -977,10 +1001,12 @@ export function CardScreen({
                 className="panel rise-in w-full p-4 text-left transition duration-200 hover:border-primary/60 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <div className="text-[1.05rem] font-semibold leading-snug">{c.label}</div>
-                {(c.tag || o) && (
+                {(c.tag || o || anyOdds) && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {c.tag && <Chip tone="amber">{c.tag}</Chip>}
                     {o && <Chip tone={o.tone}>{o.text}</Chip>}
+                    {/* An option with nothing to go wrong says so, next to the ones with odds. */}
+                    {!o && anyOdds && <Chip tone="muted">No gamble</Chip>}
                   </div>
                 )}
                 {c.hint && (
@@ -1012,6 +1038,16 @@ export function CardScreen({
               </div>
             )}
             <p className="text-[1.02rem] leading-relaxed">{out.text}</p>
+            {(card.fix !== undefined || card.opp) && (
+              <Scoreboard
+                g={g}
+                fix={card.fix}
+                opp={card.opp}
+                minute={card.minute ?? 60}
+                score={card.score ?? [0, 0]}
+                after
+              />
+            )}
             {out.deltas.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {out.deltas.map((d, i) => (
@@ -1623,7 +1659,7 @@ function groupByReason(list: AttrChange[]): [string, AttrChange[]][] {
 
 /** Where the career may go, said plainly: the start in life is shown separately. */
 const modeName = (g: Game) =>
-  isNW(g) ? "Mode: Never Leave The North West" : "Mode: Open career · any club, anywhere";
+  isNW(g) ? "Mode: Never Leave The North West" : "Mode: The Long Way Up · any club, anywhere";
 const START = (g: Game) => g.year - g.history.length;
 
 /** Capped: the running total. Uncapped: how far off the phone call is. */
@@ -1654,13 +1690,18 @@ function IntlLine({ g, bare }: { g: Game; bare?: boolean }) {
       <div
         className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
         role="progressbar"
-        aria-label={`Progress towards a ${g.player.nation} call-up`}
+        aria-label={`Progress towards ${/^[AEIOU]/.test(g.player.nation) ? "an" : "a"} ${g.player.nation} call-up`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(w.pct * 100)}
       >
         <div className="h-full rounded-full bg-primary" style={{ width: `${w.pct * 100}%` }} />
       </div>
+      {/* What the bar measures, in numbers, so the threshold is never a secret. */}
+      <p className="mt-1 text-xs font-semibold tabular-nums text-muted-foreground" data-testid="callup-numbers">
+        Your overall {w.ovr} · {g.player.nation} pick from about {w.need}
+        {g.role === "Star" || g.role === "Starter" ? "" : " · and from players who start"}
+      </p>
       <p className="mt-1 text-sm leading-snug text-foreground/75">{w.line}</p>
     </div>
   );

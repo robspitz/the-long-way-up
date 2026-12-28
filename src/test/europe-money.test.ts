@@ -105,6 +105,8 @@ describe("who goes into Europe", () => {
     const mid = midSeason("FA Cup", ["pl", "ch"]);
     const club = mid.clubId;
     mid.work.cupWon = true;
+    // No January window this season: the test is about May.
+    mid.flags["jan"] = mid.year;
     const report = playOn(mid, rng, (g) => g.phase === "report");
     const notes = report.report?.finishNotes.join(" ") ?? "";
     expect(notes).toContain("won the FA Cup");

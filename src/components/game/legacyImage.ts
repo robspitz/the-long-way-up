@@ -144,7 +144,7 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
       MUTED,
     );
     para(
-      isNW(g) ? "Mode: Never Leave The North West" : "Mode: Open career, any club anywhere",
+      isNW(g) ? "Mode: Never Leave The North West" : "Mode: The Long Way Up, any club anywhere",
       28,
       AMBER,
       600,

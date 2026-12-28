@@ -53,7 +53,9 @@ import {
 } from "./data";
 import {
   makeFixtures,
-  MONTHS,
+  midWindow,
+  monthName,
+  isSummerLeague,
   oppName,
   placeMoment,
   FILLERS,
@@ -924,6 +926,7 @@ function ddCard(g: Game): Card {
     prone: g.prone,
     showy: pers === "Showman" || pers === "Maverick" ? pers : null,
     english: myClub(g).league.country === "ENG",
+    cross: myClub(g).league.country !== clubInfo(g.clubMeta, dd.offer.clubId).league.country,
     handle: handleOf(g),
   });
 }
@@ -999,7 +1002,7 @@ function advanceDeadline(g: Game, rng: Rng) {
     g.meters.trust = clamp(g.meters.trust - 6, 0, 100);
     g.meters.fans = clamp(g.meters.fans - 3, 0, 100);
     g.news = [
-      `The move to ${wanted} collapsed on deadline day. You are still a ${getClub(g.clubId).name} player. ${g.manager} says he 'never doubted your commitment', having watched you leave in a helicopter.`,
+      `The move to ${wanted} collapsed on deadline day. You are still a ${getClub(g.clubId).name} player. ${g.manager} says he 'never doubted your commitment', having watched you leave in a hurry.`,
     ];
     g.memories.push({
       year: g.year,
@@ -1032,6 +1035,8 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
   if (jan && o.kind !== "renewal") {
     g.notes["janFrom"] = oldClub;
     g.flags["janMove"] = g.year;
+    // The games he played before the move stay with the club he played them for.
+    g.flags["janApps"] = appsSoFar(g);
   }
   const raceClub = g.notes["race"];
   delete g.notes["race"];
@@ -1058,7 +1063,7 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     arriveAt(g, o.clubId, rng, "loan");
     g.news.push(
       jan
-        ? `Loan agreed: ${getClub(o.clubId).name} until the end of the season. You packed a kit bag in January, which is the wrong month to be standing in a new car park.`
+        ? `Loan agreed: ${getClub(o.clubId).name} until the end of the season. You packed a kit bag in ${midWindow(g)}, which is the wrong month to be standing in a new car park.`
         : `Loan agreed: a season at ${getClub(o.clubId).name}. Your locker has been given to someone else 'temporarily'.`,
     );
   } else {
@@ -1373,7 +1378,7 @@ export function stay(g0: Game, rng?: Rng): Game {
 
 /** The league game the January window opens after. */
 function janAt(g: Game): number {
-  const i = g.fixtures.findIndex((m) => MONTHS[m.m] === "January");
+  const i = g.fixtures.findIndex((m) => monthName(g, m.m) === midWindow(g));
   return i > 0 ? i : Math.round(g.fixtures.length / 2);
 }
 
@@ -1446,7 +1451,7 @@ function januaryOffers(g: Game, rng: Rng): Offer[] {
       if (!ci) break;
       pool = pool.filter((x) => x.league.id !== ci.league.id);
       const o = term(mkOffer(g, ci.club.id, "transfer", rng));
-      o.note = "A January bid: they need you now, not in the summer, and are paying for the hurry.";
+      o.note = `${midWindow(g) === "January" ? "A January" : "An August"} bid: they need you now, not at the end of the season, and are paying for the hurry.`;
       o.wage = Math.min(roundMoney(o.wage * 1.08), roundMoney(wageBand(ci)[1] * youthWage(g.age)));
       out.push(o);
     }
@@ -1508,10 +1513,21 @@ function openJanuary(g: Game, rng: Rng, force?: Offer[]): boolean {
     }
   if (!offers.length) {
     // Nobody rang. The window is still a decision.
-    const def = JANUARY_CARDS.find((d) => !d.when || d.when(g));
+    // Whichever of the quiet-window stories this career has heard least, and never last year's.
+    const pool = JANUARY_CARDS.filter(
+      (d) => (!d.when || d.when(g)) && (g.notes["janLast"] !== d.id || JANUARY_CARDS.length < 2),
+    );
+    const least = Math.min(...pool.map((d) => g.seen[d.id] ?? 0));
+    const fewest = pool.filter((d) => (g.seen[d.id] ?? 0) === least);
+    const def = fewest.length ? pick(rng, fewest) : undefined;
+    if (def) g.notes["janLast"] = def.id;
     if (def && !g.parentClubId) {
-      const card = buildCard(def, g, "event", "January · the window", rng, myClub(g).league.base);
+      const card = buildCard(def, g, "event", `${midWindow(g)} · the window`, rng, myClub(g).league.base);
       card.at = at;
+      if (midWindow(g) !== "January") {
+        card.title = card.title.replace(/January/g, "August");
+        card.body = card.body.replace(/January/g, "August");
+      }
       g.cards.splice(g.cardIndex + 1, 0, card);
       g.seen[def.id] = (g.seen[def.id] ?? 0) + 1;
     }
@@ -1633,7 +1649,7 @@ export function refuseSale(g0: Game, rng: Rng): Game {
     ];
     g.memories.push({
       year: g.year + 1,
-      text: `Sold to ${buyer} in January without being asked. Refused to go. Stayed at ${club}.`,
+      text: `Sold to ${buyer} in ${midWindow(g)} without being asked. Refused to go. Stayed at ${club}.`,
       kind: "life",
       clubId: g.clubId,
       good: true,
@@ -1647,7 +1663,7 @@ export function refuseSale(g0: Game, rng: Rng): Game {
     );
     g.memories.push({
       year: g.year + 1,
-      text: `Sold by ${club} to ${buyer} in January, against his wishes, when the release clause was met.`,
+      text: `Sold by ${club} to ${buyer} in ${midWindow(g)}, against his wishes, when the release clause was met.`,
       kind: "life",
       clubId: g.clubId,
       good: false,
@@ -1952,6 +1968,7 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     rival: (derbyRival(g) ?? rivalOf(g, g.clubId)).name,
     mgr: g.manager,
     mate: pick(rng, SURNAMES),
+    crowd: crowdWords(ci.rating),
     minnow: cupSide(g, true),
     giant: cupSide(g, false),
     finalOpp: cupSide(g, false),
@@ -2612,7 +2629,14 @@ function buildSeason(
   if (opts.crisis) crisis = CRISES.find((d) => d.id === opts.crisis);
   else if (!opts.lead && opts.from === undefined) {
     const pc = crisisChance(g, L.base, L.money);
-    if (pc > 0 && rng() < pc) crisis = pick(rng, CRISES);
+    // Insolvency points are a British rule; elsewhere the league finds something in the accounts.
+    const british = L.country === "ENG" || L.country === "SCO";
+    // The giants of a big league do not run out of money in this game.
+    if (pc > 0 && myClub(g).rating < 80 && rng() < pc)
+      crisis = pick(
+        rng,
+        CRISES.filter((d) => british || d.id !== "administration"),
+      );
   }
   if (crisis) g.flags["crisis"] = g.year;
 
@@ -2700,7 +2724,7 @@ function buildSeason(
   makeFixtures(g, rng);
   const total = g.fixtures.length;
   const used = new Set<number>();
-  const monthAt = (i: number) => MONTHS[g.fixtures[clamp(i, 0, total - 1)]?.m ?? 0] ?? "August";
+  const monthAt = (i: number) => monthName(g, g.fixtures[clamp(i, 0, total - 1)]?.m ?? 0);
   interface Slot {
     def: CardDef;
     kind: CardKind;
@@ -2726,7 +2750,7 @@ function buildSeason(
       g.notes["homeTheme"] = con.theme;
       // A holy day is dated when it falls, not when the fixture list has a gap.
       const hm = holyMonth(g, con.body);
-      const hi = hm ? g.fixtures.findIndex((m) => MONTHS[m.m] === hm) : -1;
+      const hi = hm ? g.fixtures.findIndex((m) => monthName(g, m.m) === hm) : -1;
       slots.push({
         def: con,
         kind: "life",
@@ -2770,7 +2794,13 @@ function buildSeason(
           : null;
     const round = ["", "", "last sixteen", "quarter-final", "semi-final", "final"][eu.reach] ?? "";
     if (!quick || !later)
-      slots.push({ def: night, kind: "event", at: Math.round(0.2 * total), label: eu.name });
+      // The last league-phase night is played in January, not in the autumn.
+      slots.push({
+        def: night,
+        kind: "event",
+        at: Math.round((night.id === "euro_night_last" ? 0.52 : 0.2) * total),
+        label: eu.name,
+      });
     if (later)
       slots.push({
         def: later,
@@ -2912,7 +2942,7 @@ function insertFollow(g: Game, id: string, from: Card, rng: Rng): void {
   const total = g.fixtures.length;
   const cur = from.at ?? 0;
   const level = myClub(g).league.base;
-  const monthAt = (i: number) => MONTHS[g.fixtures[clamp(i, 0, total - 1)]?.m ?? 0] ?? "May";
+  const monthAt = (i: number) => monthName(g, g.fixtures[clamp(i, 0, total - 1)]?.m ?? 9);
   let card: Card;
   if (id === "comeback") {
     const taken = new Set(g.cards.map((c) => c.fix).filter((x): x is number => x !== undefined));
@@ -2962,12 +2992,49 @@ function insertFollow(g: Game, id: string, from: Card, rng: Rng): void {
   g.cards.splice(j, 0, card);
 }
 
+/** A crowd the size the ground could hold. */
+export const crowdWords = (rating: number) =>
+  rating >= 84
+    ? "seventy thousand"
+    : rating >= 78
+      ? "forty thousand"
+      : rating >= 70
+        ? "twenty-five thousand"
+        : rating >= 63
+          ? "twelve thousand"
+          : rating >= 57
+            ? "five thousand"
+            : rating >= 51
+              ? "two thousand"
+              : rating >= 45
+                ? "nine hundred"
+                : "three hundred";
+
 const scoreWords = (g: Game, sc: [number, number], opp: string) =>
   sc[0] === sc[1]
     ? `${sc[0]}-${sc[1]}`
     : sc[0] > sc[1]
       ? `${sc[0]}-${sc[1]} to ${myClub(g).club.name}`
       : `${sc[1]}-${sc[0]} to ${opp}`;
+
+/** What the next goal would mean, going by the score: never "changes everything" at 2-0 up. */
+const swingWords = (sc: [number, number]) => {
+  const d = sc[0] - sc[1];
+  return d === 0
+    ? "a goal either way would change everything"
+    : d === 1
+      ? "one goal for them would undo all of it"
+      : d >= 2
+        ? "it is nearly done, which is exactly when it stops being done"
+        : d === -1
+          ? "one goal would bring it level"
+          : "it needs a goal now to mean anything at all";
+};
+/** "Stockport County 2-1 Bury": the home side is always named first. */
+const scoreLine = (g: Game, sc: [number, number], opp: string, home: boolean) =>
+  home
+    ? `${myClub(g).club.name} ${sc[0]}-${sc[1]} ${opp}`
+    : `${opp} ${sc[1]}-${sc[0]} ${myClub(g).club.name}`;
 
 /** One part of a big match: moves the score on, and at the end settles the game. */
 function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng): string {
@@ -2985,18 +3052,23 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
     const nx = g.cards[g.cardIndex + 1];
     if (nx?.act) {
       nx.score = sc;
-      nx.body = nx.body.replace("{score}", scoreWords(g, sc, opp));
+      nx.body = nx.body
+        .replace("{score}", scoreWords(g, sc, opp))
+        .replace("{swing}", swingWords(sc));
     }
     return ` It's ${scoreWords(g, sc, opp)}.`;
   }
   const big = BIG_MATCHES.find((x) => x.id === act.id);
   const club = myClub(g).club.name;
   let res: "W" | "D" | "L" = sc[0] > sc[1] ? "W" : sc[0] < sc[1] ? "L" : "D";
-  let tail = ` Full time: ${club} ${sc[0]}-${sc[1]} ${opp}.`;
+  let tail = ` Full time: ${scoreLine(g, sc, opp, f?.home ?? true)}.`;
   // A goal that only narrows the gap is not written up as a winner.
   if (success === true && sc[0] < sc[1])
     tail += " A consolation, and nobody celebrates one for long.";
-  if (card.fix !== undefined) settle(g, card.fix, sc[0], sc[1], g.flags["bmStars"] ?? 0);
+  if (card.fix !== undefined) {
+    settle(g, card.fix, sc[0], sc[1], g.flags["bmStars"] ?? 0);
+    lastDayJustice(g, card.fix);
+  }
   else if (res === "D") {
     // A final has to end somehow.
     res = rng() < 0.5 ? "W" : "L";
@@ -3034,6 +3106,7 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
         : big.where === "last"
           ? "the last-day decider"
           : `the ${myClub(g).league.cup} final`;
+    if (big.where === "cup" && res === "W") g.flags["cupPage"] = g.year;
     press(g, {
       kind: big.where === "rival" ? "derby" : big.where === "last" ? "decider" : "cup",
       good: res === "W",
@@ -3041,7 +3114,7 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
         res === "W" ? `settling ${label} against ${opp}` : `his part in losing ${label} to ${opp}`,
       year: yearOf(g, card),
       month: card.fix !== undefined ? (g.fixtures[card.fix]?.m ?? 9) : 9,
-      score: `${club} ${sc[0]}-${sc[1]} ${opp}`,
+      score: scoreLine(g, sc, opp, f?.home ?? true),
     });
   }
   return `${tail} ${big ? fill(big.end[res], ctx, rng) : ""}`.trimEnd();
@@ -3385,8 +3458,10 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
       )
         bigMoment = true;
     } else if (card.kind === "moment" && card.fix !== undefined)
+    {
       resolveMoment(g, card, success, out.text, out.fx);
-    else if (card.kind === "moment" && nextUp) nextUp.note = card.title;
+      lastDayJustice(g, card.fix);
+    } else if (card.kind === "moment" && nextUp) nextUp.note = card.title;
     else if (card.kind === "injury" && nextUp && g.work.injury)
       nextUp.note = `Injured: ${g.work.injury}`;
   }
@@ -3541,6 +3616,34 @@ function payWeeks(g: Game): void {
   }
 }
 
+/**
+ * A last-day decider decides: win it and the table gives what the story promised, lose it and
+ * it does not. Without this a "win that makes the play-offs" could still leave him seventh.
+ */
+function lastDayJustice(g: Game, fix: number): void {
+  const [year, at, kind] = (g.notes["stake"] ?? "").split(":");
+  const m = g.fixtures[fix];
+  if (!m || !m.done || Number(year) !== g.year || Number(at) !== fix) return;
+  if (fix !== g.fixtures.length - 1) return;
+  delete g.notes["stake"];
+  const L = myClub(g).league;
+  const safe = L.size - L.downN - L.rpo;
+  // The last place that still gets the prize, for each thing a game can be for.
+  const line =
+    kind === "title"
+      ? 1
+      : kind === "up"
+        ? L.autoUp
+        : kind === "playoff"
+          ? L.autoUp + L.po
+          : kind === "europe"
+            ? euroPlaces(g)
+            : safe;
+  if (line < 1 || line >= L.size) return;
+  if (m.gf > m.ga) m.pos = Math.min(m.pos, line);
+  else if (m.gf < m.ga) m.pos = Math.max(m.pos, line + 1);
+}
+
 /** Stories about what a game decides, and what the table has to say for them to be told. */
 const STAKE_NEEDS: Record<string, Stake["kind"][]> = {
   sixpointer: ["down"],
@@ -3571,6 +3674,8 @@ function checkStakes(g: Game, rng: Rng): void {
   const stake = stakeAt(g, at, euroPlaces(g));
   if (stake && needs.includes(stake.kind)) {
     card.body = card.body.replace(STAKE_LATER, stake.text);
+    // What the game is for is remembered, so the final table can keep the story's promise.
+    if (card.fix !== undefined) g.notes["stake"] = `${g.year}:${card.fix}:${stake.kind}`;
     return;
   }
   const used = new Set(g.cards.map((c) => c.id));
@@ -3725,7 +3830,7 @@ function slump(g: Game, rng: Rng): void {
     g.meters.trust = clamp(48 + (g.form - 50) / 5, 30, 62);
   } else g.meters.trust = clamp(g.meters.trust - 8, 0, 100);
   const played = g.fixtures.filter((m) => m.done).length;
-  const month = MONTHS[g.fixtures[Math.max(0, played - 1)]?.m ?? 0] ?? "November";
+  const month = monthName(g, g.fixtures[Math.max(0, played - 1)]?.m ?? 0);
   const card = buildCard(
     def,
     g,
@@ -3916,6 +4021,20 @@ function develop(
   if (a >= 29)
     note += ` At ${g.age} the ${gkLate ? "reflexes" : "legs"} give a little back every year; Fitness slows it down.`;
   return { changes, note: note.trim() };
+}
+
+/** League games he has played so far this season, at the club he is at now. */
+function appsSoFar(g: Game): number {
+  if (!g.clubId || !g.fixtures.length) return 0;
+  const L = myClub(g).league;
+  const frac = g.fixtures.filter((m) => m.done).length / g.fixtures.length;
+  const share =
+    Math.min(
+      0.97,
+      ROLE_SHARE[g.role] * (0.82 + (g.meters.trust / 100) * 0.3) * (0.9 + g.meters.fitness / 1000),
+    ) *
+    (1 - Math.min(0.9, g.work.missed));
+  return Math.round(L.games * share * frac);
 }
 
 /** How the season goal stands today: "3 of 7 clean sheets". Never goes backwards. */
@@ -4488,7 +4607,9 @@ function simulateSeason(g: Game, rng: Rng) {
     trophies,
     ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
     ...(won ? { caps: won.caps, intlGoals: won.goals } : {}),
-    ...(g.flags["janMove"] === g.year && g.notes["janFrom"] ? { janFrom: g.notes["janFrom"] } : {}),
+    ...(g.flags["janMove"] === g.year && g.notes["janFrom"]
+      ? { janFrom: g.notes["janFrom"], janApps: Math.min(apps, g.flags["janApps"] ?? 0) }
+      : {}),
   };
   delete g.notes["janFrom"];
   g.history.push(rec);
@@ -4517,8 +4638,9 @@ function simulateSeason(g: Game, rng: Rng) {
           ...may,
         }),
       );
-    const pot = trophies.find((t) => !t.endsWith(" title"));
-    if (pot && !w.cupWon && pressIds.length < 2)
+    // Every pot gets its page, unless the final itself was already written up on the night.
+    for (const pot of trophies.filter((t) => !t.endsWith(" title"))) {
+      if (!isContinental(pot) && g.flags["cupPage"] === g.year) continue;
       pressIds.push(
         press(g, {
           kind: isContinental(pot) ? "europe" : "cup",
@@ -4528,6 +4650,7 @@ function simulateSeason(g: Game, rng: Rng) {
           national: isContinental(pot),
         }),
       );
+    }
   }
   g.report = {
     pages: pressIds,
@@ -4766,7 +4889,9 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
         "st:mid",
         [
           `${club} finished ${ordinal(s.place)}, which is to say they finished.`,
-          `${club} finished ${ordinal(s.place)}. Nobody went up, nobody went down, and the chairman called it 'a platform'.`,
+          myClub(g).league.up
+            ? `${club} finished ${ordinal(s.place)}. They didn't go up, they didn't go down, and the chairman called it 'a platform'.`
+            : `${club} finished ${ordinal(s.place)}. No trophy, no trouble, and the chairman called it 'a platform'.`,
           `${club} came ${ordinal(s.place)}, safe by March and on the beach, in spirit, by April.`,
           `${ordinal(s.place)} for ${club}: too good to go down, and never in danger of anything else.`,
           `${club} ended up ${ordinal(s.place)}, a season the supporters will struggle to describe and won't be asked to.`,

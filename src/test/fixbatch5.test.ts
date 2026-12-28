@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLUBS } from "@/game/clubs";
-import { clubInfo, seeded } from "@/game/core";
+import { clubInfo, myClub, seeded } from "@/game/core";
 import { cupSide, currentCard } from "@/game/engine";
 import { euroFoe } from "@/game/europe";
 import { gkWords } from "@/game/keeper";
@@ -84,7 +84,8 @@ describe("one match, one state", () => {
         if (pill && pill[1] > 0 && /clean sheet|without conceding/i.test(c.body))
           bad.push(`clean sheet story at ${pill}: ${c.id}`);
         if (stakes.includes(c.id)) {
-          const st = stakeAt(g, c.fix ?? c.at ?? 0, 6);
+          // South America has a dozen continental places; Europe about six.
+          const st = stakeAt(g, c.fix ?? c.at ?? 0, ["BRA", "ARG"].includes(myClub(g).league.country) ? 12 : 6);
           if (!st) bad.push(`${c.id} with nothing riding on it`);
           if (st && (c.id === "sixpointer" || c.id === "survival_day") && st.kind !== "down")
             bad.push(`${c.id} for a side ${st.kind}`);
@@ -222,7 +223,7 @@ describe("January, injuries and wages", () => {
         }
         if (g.phase === "cards" && g.cardMode === "season") {
           const c = currentCard(g);
-          if (c?.id.startsWith("jan_quiet")) had = true;
+          if (c?.id.startsWith("jan_")) had = true;
           if (g.cardIndex > 2 && g.savings > saved) rose = true;
           if (c?.kind === "injury" && g.outcome) {
             const left = g.fixtures.filter((m) => !m.done).length;

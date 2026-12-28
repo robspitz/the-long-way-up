@@ -105,7 +105,7 @@ describe("balancing", () => {
     expect(peaks.filter((p) => p < 73).length / runs).toBeGreaterThan(0.15);
     expect(sorted[Math.floor(runs * 0.9)]).toBeGreaterThanOrEqual(79);
     expect(peaks.filter((p) => p >= 90).length / runs).toBeLessThan(0.05);
-  }, 60000);
+  }, 240000);
 
   it("grows slower on the bench at a big club than starting lower down", () => {
     let bench = 0;

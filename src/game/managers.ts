@@ -200,3 +200,130 @@ export function comeback(g: Game, clubId: string): string | null {
     .map(([, m]) => m[0]);
   return free.length ? (free[(n >>> 8) % free.length] ?? null) : null;
 }
+
+/** Invented managers, named for the country they work in: [first names, surnames]. */
+const LOCAL_NAMES: Record<string, [string[], string[]]> = {
+  ESP: [
+    ["Julio", "Rafael", "Emilio", "Paco", "Andoni", "Chema", "Manolo", "Gorka"],
+    ["Arrieta", "Ibarra", "Quintana", "Larrazabal", "Robledo", "Villalonga", "Cascante", "Belmonte"],
+  ],
+  ITA: [
+    ["Marco", "Sandro", "Gianluca", "Ezio", "Renzo", "Fausto"],
+    ["Beltrami", "Corradini", "Fumagalli", "Malvestiti", "Trevisan", "Scarpelli", "Bonacina"],
+  ],
+  GER: [
+    ["Dieter", "Uwe", "Jochen", "Holger", "Rainer", "Volker"],
+    ["Kessler", "Brandstetter", "Althaus", "Pfeiffer", "Wiesinger", "Rademacher", "Steinhauer"],
+  ],
+  FRA: [
+    ["Jean-Marc", "Thierry", "Pascal", "Didier", "Yannick", "Bruno"],
+    ["Dufour", "Lacombe", "Vasseur", "Delattre", "Peyrelade", "Morvan", "Castaing"],
+  ],
+  NED: [
+    ["Wim", "Henk", "Joop", "Arjen", "Sjaak", "Gertjan"],
+    ["de Groot", "van Dijken", "Hoekstra", "Veenstra", "Brouwers", "Schoonhoven"],
+  ],
+  POR: [
+    ["Paulo", "Rui", "Nuno", "Jorge", "Vitor", "Armando"],
+    ["Seixas", "Pacheco", "Barroso", "Figueira", "Sarmento", "Teles", "Lacerda"],
+  ],
+  NOR: [
+    ["Sven", "Kjetil", "Stig", "Morten", "Tore", "Geir"],
+    ["Halvorsen", "Nygaard", "Kristoffersen", "Aasen", "Bakkerud", "Myklebust"],
+  ],
+  SWE: [
+    ["Lars", "Anders", "Magnus", "Jonas", "Mikael", "Stefan"],
+    ["Lindqvist", "Dahlgren", "Engstrom", "Hedlund", "Sjoberg", "Wallin"],
+  ],
+  DEN: [
+    ["Jesper", "Morten", "Henrik", "Flemming", "Kasper", "Brian"],
+    ["Bendtsen", "Kjeldsen", "Overgaard", "Lauritzen", "Thorup", "Mikkelsen"],
+  ],
+  CRO: [
+    ["Zoran", "Dario", "Ivica", "Goran", "Mladen", "Tomislav"],
+    ["Babic", "Peric", "Vukovic", "Maric", "Horvat", "Pavlovic", "Knezevic"],
+  ],
+  CZE: [
+    ["Pavel", "Jiri", "Zdenek", "Miroslav", "Lubos"],
+    ["Dvoracek", "Novotny", "Kratochvil", "Hruska", "Vesely"],
+  ],
+  POL: [
+    ["Marek", "Jacek", "Waldemar", "Tomasz", "Ryszard"],
+    ["Wisniewski", "Kowalczyk", "Zielonka", "Grabowski", "Pietrzak"],
+  ],
+  TUR: [
+    ["Erol", "Hakan", "Mustafa", "Tayfun", "Cengiz", "Bulent"],
+    ["Yildirim", "Aksoy", "Ozkaya", "Sarioglu", "Tekin", "Altintas"],
+  ],
+  GRE: [
+    ["Nikos", "Giorgos", "Takis", "Stelios", "Babis"],
+    ["Papadakis", "Karagiannis", "Vlachos", "Mavridis", "Kontos", "Zafeiriou"],
+  ],
+  ISR: [
+    ["Avi", "Yossi", "Eli", "Moti", "Shlomi", "Ronny"],
+    ["Mizrahi", "Peretz", "Dahan", "Shitrit", "Azoulay", "Golan", "Biton"],
+  ],
+  JPN: [
+    ["Takeshi", "Hiroshi", "Kenji", "Masato", "Yasuhiro"],
+    ["Moriyama", "Kuroda", "Takeda", "Ishikawa", "Nakagawa", "Uchiyama"],
+  ],
+  // Family name first.
+  KOR: [
+    ["Kim", "Park", "Choi", "Hwang", "Jung"],
+    ["Sang-ho", "Dong-won", "Jae-hyun", "Byung-soo", "Tae-wook"],
+  ],
+  USA: [
+    ["Chad", "Brad", "Greg", "Todd", "Kyle"],
+    ["Brennan", "Kowalski", "Vanderhoek", "Mahoney", "Castellano"],
+  ],
+  AUS: [
+    ["Shane", "Craig", "Darren", "Brett", "Wayne"],
+    ["McAllister", "Trimboli", "Hargreaves", "Petrakis", "O'Halloran"],
+  ],
+  SCO: [
+    ["Dougie", "Hamish", "Shuggie", "Callum", "Fraser", "Gordon"],
+    ["McStay", "Calder", "Strachan-Reid", "Dalziel", "Auchterlonie", "McGlashan", "Kirkwood"],
+  ],
+};
+const KIN: Record<string, string> = {
+  ARG: "ESP",
+  BRA: "POR",
+  AUT: "GER",
+  SUI: "GER",
+  BEL: "FRA",
+  CYP: "GRE",
+};
+/** The Gulf hires from all over. */
+const HIRED = ["ESP", "ITA", "POR", "FRA", "NED", "GER", "CRO"];
+/** British dugouts keep the old list. */
+const BRITISH = [
+  "Big Ron Tibbs",
+  "Graham Pickles",
+  "Alan Furlong",
+  "Terry Whitmore",
+  "Phil Scargill",
+  "Neville Cropper",
+  "Keith Bostock",
+  "Tony Mancuso",
+  "Gary Ollerenshaw",
+  "Stuart Pring",
+  "Barry Thackeray",
+  "Colin Shufflebottom",
+];
+
+/** An invented manager whose name fits the country the club plays in. */
+export function localManager(country: string, rng: () => number, not?: string): string {
+  const at = <T>(xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)] as T;
+  for (let i = 0; i < 6; i++) {
+    let name: string;
+    if (country === "ENG") name = at(BRITISH);
+    else {
+      const land =
+        country === "KSA" || country === "QAT" ? at(HIRED) : (KIN[country] ?? country);
+      const pool = LOCAL_NAMES[land];
+      name = pool ? `${at(pool[0])} ${at(pool[1])}` : at(BRITISH);
+    }
+    if (name !== not) return name;
+  }
+  return "Graham Pickles";
+}

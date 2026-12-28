@@ -41,7 +41,16 @@ export function clubTheme(c1: string, c2: string): Record<string, string> {
   const a = toOklch(c1);
   const b = toOklch(c2);
   const vivid = (x: { l: number; c: number }) => x.c >= 0.06 && x.l > 0.18;
-  const main = vivid(a) ? a : vivid(b) ? b : { l: 0.8, c: 0, h: 0 };
+  // A club that plays in white gets a white page with only a breath of its second colour:
+  // Real Madrid is white, not gold.
+  const white = a.l > 0.93 && a.c < 0.03;
+  const main = white
+    ? { l: 0.95, c: vivid(b) ? Math.min(0.022, b.c * 0.15) : 0, h: b.h }
+    : vivid(a)
+      ? a
+      : vivid(b)
+        ? b
+        : { l: 0.8, c: 0, h: 0 };
   const c = main.c;
   const h = f(main.h);
   const ok = (l: number, ch: number, alpha = "") => `oklch(${l} ${f(ch)} ${h}${alpha})`;
@@ -53,7 +62,7 @@ export function clubTheme(c1: string, c2: string): Record<string, string> {
     "--muted-foreground": ok(0.84, Math.min(0.03, c * 0.18)),
     "--accent": ok(0.32, Math.min(0.08, c * 0.5)),
     // Borders keep close to the club's real shade, lifted just enough to show on a dark page.
-    "--club": ok(Math.min(0.74, Math.max(0.56, main.l + 0.08)), Math.min(0.17, c)),
+    "--club": ok(white ? 0.92 : Math.min(0.74, Math.max(0.56, main.l + 0.08)), Math.min(0.17, c)),
     // The glow behind the heading is a deep shade, so pale colours (yellow, sky blue, mint) never
     // wash out the text on top of it.
     "--club-glow": ok(Math.min(0.5, Math.max(0.36, main.l)), Math.min(0.14, c)),

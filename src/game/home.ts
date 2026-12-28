@@ -1442,7 +1442,7 @@ export const CONUNDRUMS: Conundrum[] = [
 
 /** This season's personal decision: something always comes up. */
 const HOME_SCENE =
-  /on your bed|old bedroom|your bedroom|racing car on it|the big shop|drying up|Sunday at your mum's|landlady|function room at the cricket club|tea is at five|seen the payslip/;
+  /on your bed|old bedroom|your bedroom|racing car on it|the big shop|drying up|Sunday at your mum's|landlady|function room at the cricket club|and two hours away|tea is at five|seen the payslip/;
 const homeCache = new WeakMap<CardDef, boolean>();
 /** A story that only works with the family in the next room: not one for a player living abroad. */
 export function needsHome(def: CardDef): boolean {

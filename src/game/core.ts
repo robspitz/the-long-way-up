@@ -92,6 +92,13 @@ export function clubInfo(meta: Game["clubMeta"], id: string): ClubInfo {
   const rating = league.base + league.spread * (3 - tier);
   return { club, league, tier, rating };
 }
+/** Clubs that play in another country's league. */
+const OWN_LAND: Record<string, string> = {
+  "auckland-fc": "New Zealand",
+  "wellington-phoenix": "New Zealand",
+};
+/** The country a club is actually in, for labels. */
+export const landOf = (ci: ClubInfo) => OWN_LAND[ci.club.id] ?? ci.league.countryName;
 export const myClub = (g: Game) => clubInfo(g.clubMeta, g.clubId);
 
 export function rivalOf(g: Game, id: string): Club {

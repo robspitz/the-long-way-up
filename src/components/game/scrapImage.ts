@@ -1,4 +1,5 @@
 import { getClub } from "@/game/core";
+import { NATION_KIT } from "@/game/data";
 import { album, type Sticker } from "@/game/stickers";
 import type { BackPage, Game } from "@/game/types";
 import { DISPLAY, loadBadge, SANS, wrap } from "./legacyImage";
@@ -43,7 +44,8 @@ const light = (hex: string) => {
 };
 
 export function kitOf(st: Sticker): [string, string] {
-  if (st.kind === "intl" || !st.clubId) return ["#005C33", "#f2b632"];
+  // The international sticker wears the national shirt, never a goalkeeper's green.
+  if (st.kind === "intl" || !st.clubId) return NATION_KIT[st.season] ?? ["#1B2A5C", "#FFFFFF"];
   const c = getClub(st.clubId);
   return [c.c1, c.c2];
 }

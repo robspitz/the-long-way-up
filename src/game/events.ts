@@ -358,7 +358,7 @@ export const EVENTS: CardDef[] = [
   {
     id: "nutritionist",
     title: "The Nutritionist",
-    body: "The club has hired a nutritionist, who has seen your food diary and gone quiet. [The phrase 'beige' was used.|She has circled 'Greggs' four times.|He asked whether crisps were 'a regular feature'.]",
+    body: "The club has hired a nutritionist, who has seen your food diary and gone quiet. [The phrase 'beige' was used.|She has circled 'pastry' four times.|He asked whether crisps were 'a regular feature'.]",
     choices: [
       {
         label: "Do the whole plan. Even the beetroot.",
@@ -1654,7 +1654,7 @@ export const SPAIN_EVENTS: CardDef[] = [
     id: "spain_fiesta",
     title: "Fiesta",
     when: inSpain,
-    body: "The whole town has closed for [its patron saint|a festival involving a great many tomatoes|a week-long party nobody can properly explain]. There are fireworks at noon. {mate} is at your door with a neckerchief and says you're coming.",
+    body: "The whole town has closed for [its patron saint|the feast of somebody whose statue is carried round the square twice|a week-long party nobody can properly explain]. There are fireworks at noon. {mate} is at your door with a neckerchief and says you're coming.",
     choices: [
       {
         label: "Go. Obviously.",

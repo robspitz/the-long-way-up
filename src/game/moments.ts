@@ -1,4 +1,4 @@
-import { derbyRival, myClub } from "./core";
+import { clubInfo, derbyRival, myClub } from "./core";
 import { penSave } from "./keeper";
 import type { CardDef, Position } from "./types";
 
@@ -219,7 +219,15 @@ export const MOMENTS: CardDef[] = [
     choices: [
       {
         label: "Pick a corner. Hit it properly.",
-        check: { cat: "tech", diff: 3, bonus: { Professional: 8, Poacher: 10, Technician: 6 } },
+        // About three penalties in four go in, a few more for a man who practises them.
+        check: {
+          cat: "tech",
+          p: (g) =>
+            0.75 +
+            (["Poacher", "Technician"].includes(g.player.trait) ? 0.05 : 0) +
+            (g.player.personality === "Professional" ? 0.03 : 0) +
+            (g.meters.confidence - 50) / 500,
+        },
         win: [
           "Low, hard, side netting. The keeper goes the right way and it doesn't matter. You are underneath nine team-mates within four seconds.",
           { form: 12, fans: 10, trust: 8, star: 1, grow: "ment" },
@@ -231,7 +239,13 @@ export const MOMENTS: CardDef[] = [
       },
       {
         label: "Down the middle. He'll dive.",
-        check: { cat: "ment", bonus: { Maverick: 10, Showman: 8, Leader: 4 } },
+        check: {
+          cat: "ment",
+          p: (g) =>
+            0.62 +
+            (["Maverick", "Showman"].includes(g.player.personality) ? 0.05 : 0) +
+            (g.meters.confidence - 50) / 500,
+        },
         win: [
           "He dives. You don't. The ball goes in at roughly walking pace and the stadium loses its mind. {mgr} has aged visibly.",
           { form: 12, fans: 14, media: 8, star: 1, grow: "ment" },
@@ -903,7 +917,11 @@ export const MOMENTS: CardDef[] = [
   {
     id: "old_club",
     title: "The Return",
-    when: (g) => g.prevClubId !== null && g.clubSeasons <= 1,
+    // Only when the fixture list really sends him back there.
+    when: (g) =>
+      g.prevClubId !== null &&
+      g.clubSeasons <= 1 &&
+      clubInfo(g.clubMeta, g.prevClubId).league.id === myClub(g).league.id,
     body: "First game back at {old}. [The fans who used to sing your name have rewritten the words.|Your old kit man gives you a hug and then a warning.|Someone has left a single flat football in the away dressing room.]",
     choices: [
       {

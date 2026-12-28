@@ -17,6 +17,29 @@ export const MONTHS = [
   "May",
 ];
 
+/** Leagues played inside one calendar year run from spring to the first snow. */
+const SUMMER_MONTHS = [
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const SUMMER_LANDS = new Set(["NOR", "SWE", "KOR", "BRA", "ARG"]);
+export const isSummerLeague = (L: League) => SUMMER_LANDS.has(L.country);
+/** The ten months of a league's season, in the order it plays them. */
+export const monthsOf = (L: League) => (isSummerLeague(L) ? SUMMER_MONTHS : MONTHS);
+export const monthName = (g: Game, m: number) =>
+  monthsOf(myClub(g).league)[m] ?? (g.clubId && isSummerLeague(myClub(g).league) ? "March" : "August");
+/** What the mid-season transfer window is called where he plays. */
+export const midWindow = (g: Game) =>
+  g.clubId && isSummerLeague(myClub(g).league) ? "August" : "January";
+
 /** Where a side of each tier tends to finish: 0 = champions, 1 = bottom. */
 const BANDS: [number, number][] = [
   [0, 0.32],
@@ -243,16 +266,38 @@ export function makeFixtures(g: Game, rng: Rng): void {
       : 99;
   const [lo, hi] = elite <= 3 ? [0, 0.12] : band;
   g.strength = lo + x * (hi - lo);
-  const real = CLUBS.filter(
-    (c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id,
-  ).map((c) => ({ opp: c.id }) as { opp: string; name?: string });
-  const want = Math.min(L.size - 1, Math.ceil(L.games / 2));
-  const extra = (FILLERS[L.id] ?? [])
-    .filter((n) => !CLUBS.some((c) => c.name === n))
-    .slice(0, Math.max(0, want - real.length))
-    .map((name) => ({ opp: "", name }));
+  // The division has exactly as many clubs as its format says: the modelled ones first (the
+  // neighbours and old friends always among them), then real sides who fill out the list.
+  const need = Math.max(1, L.size - 1);
+  const must = new Set(
+    [derbyRival(g)?.id, g.prevClubId, g.people.rival.clubId].filter((x): x is string => !!x),
+  );
+  const inLeague = shuffle(
+    rng,
+    CLUBS.filter((c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id),
+  ).sort((x, y) => Number(must.has(y.id)) - Number(must.has(x.id)));
+  const real = inLeague.slice(0, need).map((c) => ({ opp: c.id }) as { opp: string; name?: string });
+  const names = new Set(CLUBS.map((c) => c.name));
+  const spare: string[] = [];
+  // Its own fillers first; if clubs have gone up or down since, sides from the divisions either side.
+  for (const id of [L.id, L.down, L.up])
+    for (const n of (id && FILLERS[id]) || [])
+      if (!names.has(n) && !spare.includes(n)) spare.push(n);
+  const extra = spare.slice(0, Math.max(0, need - real.length)).map((name) => ({ opp: "", name }));
+  // Still short (clubs have moved divisions over the years): the best of the division below
+  // came up, or the worst of the one above came down. The same ones every year.
+  const short = need - real.length - extra.length;
+  if (short > 0) {
+    const from = (id: string | null, best: boolean) =>
+      CLUBS.filter((c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === id)
+        .map((c) => ({ id: c.id, t: clubInfo(g.clubMeta, c.id).tier }))
+        .sort((x, y) => (best ? x.t - y.t : y.t - x.t) || x.id.localeCompare(y.id));
+    const pool = [...from(L.down, true), ...from(L.up, false)].slice(0, short);
+    real.push(...pool.map((c) => ({ opp: c.id })));
+  }
   const opps = shuffle(rng, [...real, ...extra]);
   if (!opps.length) opps.push({ opp: "", name: "the opposition" });
+  // Whole rounds against everybody, home then away; any games left over go to a few of them.
   const list: { opp: string; name?: string; home: boolean }[] = [];
   let round = 0;
   while (list.length < L.games) {
@@ -368,14 +413,32 @@ export function placeMoment(g: Game, kind: FixKind, target: number, used: Set<nu
         : kind === "them"
           ? g.people.rival.clubId || null
           : null;
-  if (want && want !== g.clubId && f.opp !== want) {
-    const other = g.fixtures.find((x, k) => x.opp === want && k > i && !used.has(k));
+  // A club in another division is not on the fixture list, whatever the story would like.
+  const there =
+    !!want && clubInfo(g.clubMeta, want).league.id === myClub(g).league.id && want !== g.clubId;
+  if (want && there && f.opp !== want) {
+    // The two games swap opponents, so nobody is met more often than the fixture list says.
+    const free = (x: Match, k: number) => x.opp === want && k !== i && !x.done && !used.has(k);
+    const other =
+      g.fixtures.find((x, k) => k > i && free(x, k)) ?? g.fixtures.find((x, k) => free(x, k));
     if (other) {
       other.opp = f.opp;
       if (f.name) other.name = f.name;
+      else delete other.name;
+      f.opp = want;
+      delete f.name;
+    } else if (!g.fixtures.some((x) => x.opp === want)) {
+      f.opp = want;
+      delete f.name;
+    } else {
+      // Every meeting with them is spoken for: the story moves to one of those games instead.
+      const k = g.fixtures.findIndex((x) => x.opp === want && !x.done);
+      if (k >= 0) {
+        used.delete(i);
+        used.add(k);
+        return k;
+      }
     }
-    f.opp = want;
-    delete f.name;
   }
   if (kind === "rival" || kind === "home") f.home = true;
   if (kind === "away") f.home = false;
@@ -437,7 +500,8 @@ export function stakeAt(g: Game, i: number, euroPlaces = 0): Stake | null {
   const pos = prev?.done ? prev.pos : 0;
   if (!pos) return null;
   const left = g.fixtures.length - i;
-  const reach = left <= 1 ? 1 : left <= 4 ? 2 : 3;
+  // In a ten-club league three places is a third of the table: the reach shrinks with the division.
+  const reach = Math.min(left <= 1 ? 1 : left <= 4 ? 2 : 3, Math.max(1, Math.floor(L.size / 6)));
   const trouble = L.size - L.downN - L.rpo + 1;
   if (L.downN + L.rpo > 0 && L.down && pos >= trouble - reach)
     return { kind: "down", text: "stay in the division" };
@@ -582,7 +646,7 @@ export function seasonSoFar(g: Game): SoFar {
     l: done.filter((m) => m.gf < m.ga).length,
     pos: last?.pos ?? 0,
     size: g.clubId ? myClub(g).league.size : 0,
-    month: MONTHS[last?.m ?? 0] ?? "August",
+    month: monthName(g, last?.m ?? 0),
   };
 }
 

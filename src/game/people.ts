@@ -13,8 +13,8 @@ import {
   rnd,
   roundMoney,
 } from "./core";
-import { MANAGERS, SURNAMES } from "./data";
-import { comeback, realAt } from "./managers";
+import { SURNAMES } from "./data";
+import { comeback, localManager, realAt } from "./managers";
 import type { AgentStyle, Game, MgrStyle, People, Report, Rng } from "./types";
 
 /** Surnames for the man he is always compared with: a wide pool, nobody famous, never the same twice. */
@@ -201,10 +201,7 @@ export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string):
  */
 export function setManager(g: Game, rng: Rng, since: number, replace = false): void {
   if (replace) g.flags[`gone:${g.clubId}`] = g.year;
-  let name = pick(
-    rng,
-    MANAGERS.filter((m) => m !== g.manager),
-  );
+  let name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, g.manager);
   const style = pick(rng, MGR_STYLES).id;
   const real = realAt(g, g.clubId);
   const back = real ? null : comeback(g, g.clubId);
@@ -477,8 +474,8 @@ export function seasonPeople(
     if (ahead) r.ahead += 1;
     const mate = r.clubId === g.clubId;
     const where = mate
-      ? `${r.name} ${moved ? `has signed for ${ci.club.name}, your club, to play in your position` : `is still in your dressing room at ${ci.club.name}`}, rated ${his}`
-      : `${r.name}${moved ? ` has moved to ${ci.club.name}` : ` is at ${ci.club.name}`}, rated ${his}`;
+      ? `${r.name} ${moved ? `has signed for ${ci.club.name}, your club, to play in your position` : `is still in your dressing room at ${ci.club.name}`}, ${his} overall`
+      : `${r.name}${moved ? ` has moved to ${ci.club.name}` : ` is at ${ci.club.name}`}, ${his} overall`;
     let line: string;
     if (a >= 34 && (r.ovr < 62 || rng() < 0.3)) {
       r.retired = true;
@@ -492,6 +489,19 @@ export function seasonPeople(
           "His agent has stopped mentioning you in interviews, which is its own kind of mention.",
           "He was asked about you on the radio and talked about the weather.",
           "He has started saying comparisons are 'for the media'.",
+        ],
+        rng,
+      )}`;
+    else if (mine === his)
+      // Level is level: nobody is "narrowly ahead" on the same number.
+      line = `${where}. So are you. ${fresh(
+        g,
+        "rv:level",
+        [
+          "Dead level, which satisfies nobody, least of all the two of you.",
+          "The same number, to the point. The papers have printed it in a box.",
+          "Level. He will have checked twice, and so have you.",
+          "Nothing in it. Your mums have agreed not to discuss it in the supermarket.",
         ],
         rng,
       )}`;

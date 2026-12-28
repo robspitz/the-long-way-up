@@ -963,7 +963,14 @@ export const BIG_MOMENTS: CardDef[] = [
     choices: [
       {
         label: "Pick your corner and don't change your mind.",
-        check: { cat: "ment", bonus: { Professional: 10, Quiet: 8, Leader: 6 } },
+        // Shoot-out penalties go in about three times in four; nerve helps.
+        check: {
+          cat: "ment",
+          p: (g) =>
+            0.74 +
+            (["Professional", "Quiet", "Leader"].includes(g.player.personality) ? 0.05 : 0) +
+            (g.meters.confidence - 50) / 500,
+        },
         win: [
           "{pendeed}. You don't remember the next ten seconds. You remember {mate} landing on you, and the noise, and the cup being heavier than it looks.",
           {
@@ -984,7 +991,13 @@ export const BIG_MOMENTS: CardDef[] = [
       },
       {
         label: "Wait for the keeper to move.",
-        check: { cat: "tech", diff: -2, bonus: { Technician: 12, Poacher: 8, Maverick: 6 } },
+        check: {
+          cat: "tech",
+          p: (g) =>
+            0.63 +
+            (["Technician", "Poacher"].includes(g.player.trait) ? 0.07 : 0) +
+            (g.meters.confidence - 50) / 500,
+        },
         win: [
           "He goes early. You roll it the other way at the speed of a Sunday driver. It is the most insolent thing ever done in the name of {club}, and they will put it on a mug.",
           {

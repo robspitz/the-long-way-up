@@ -1,5 +1,5 @@
 import { CLUBS } from "./clubs";
-import { clubInfo, getClub, isHome, isNW, myClub, overall } from "./core";
+import { clubInfo, getClub, isAbroadNow, isHome, isNW, myClub, overall } from "./core";
 import { SURNAMES } from "./data";
 import type { CardDef, Game, Position, SeasonGoal } from "./types";
 
@@ -729,7 +729,14 @@ export const ARC_EVENTS: CardDef[] = [
   {
     id: "first_flat",
     title: "A Place Of Your Own",
-    when: (g) => g.age >= 18 && g.age <= 22 && g.wage >= 350 && !flag(g, "flat"),
+    // Asked once: a man who says "not yet" is not asked again every summer. Abroad he is in a club flat.
+    when: (g) =>
+      g.age >= 18 &&
+      g.age <= 22 &&
+      g.wage >= 350 &&
+      !flag(g, "flat") &&
+      (g.seen["first_flat"] ?? 0) === 0 &&
+      !isAbroadNow(g),
     body: "You are still in [the club's digs, where the landlady counts the biscuits|your old bedroom, with the football-shaped lampshade|a spare room at {mate}'s, next to the boiler]. {Parent} says there's no rush. {agent} says a professional footballer ought to be able to boil his own egg. There's a one-bed going above [a chip shop|a bookmaker's|a dog groomer's] near the ground.",
     choices: [
       {
@@ -1826,6 +1833,157 @@ export const JANUARY_CARDS: CardDef[] = [
         lose: [
           "There's nothing out there, which {agent} reports as 'a lot of admiration'. {mgr} has heard about the asking, though.",
           { trust: -7, confidence: -5 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "jan_new_face",
+    title: "[The New Face|Competition|A Signing]",
+    when: (g) => g.role === "Starter" || g.role === "Star",
+    body: "{club} have signed somebody in your position, unveiled with a scarf and the phrase 'competition for places'. He is [younger than you and has a haircut that cost money|older than you and has played in two more countries|exactly your age and, the paper says, 'a different profile']. {mgr} says it changes nothing, in the tone of a man for whom it changes something.",
+    choices: [
+      {
+        label: "Show him round. Then make him sit and watch.",
+        check: { cat: "ovr", diff: 1, bonus: { Professional: 10, Leader: 8 } },
+        win: [
+          "You carry his boots to the right peg and then keep the shirt for three months. By March he is a very well-paid substitute and the two of you get on fine.",
+          { trust: 8, form: 6, morale: 4 },
+        ],
+        lose: [
+          "You show him round. He starts on Saturday. You spend ninety minutes in a coat, noticing the things he does that you don't.",
+          { trust: -6, confidence: -6, form: -3 },
+        ],
+      },
+      {
+        label: "Ask {mgr} straight: is it him or me?",
+        check: { cat: "ment", diff: 0, bonus: { Leader: 8, Maverick: 4 } },
+        win: [
+          "'Both,' he says, 'and I'd rather have the problem than not.' He means it. You play, the new man plays, and somebody else's season ends instead.",
+          { trust: 6, confidence: 6 },
+        ],
+        lose: [
+          "He says the best eleven will play, which is what managers say when they haven't decided. You leave less sure than you went in.",
+          { trust: -4, confidence: -5 },
+        ],
+      },
+      {
+        label: "Say nothing. Stay an extra half-hour every day.",
+        win: [
+          "Nobody notices in the first week. The fitness coach notices in the third. Come the spring you are sharper than you have been in two years, and still in the team.",
+          { form: 5, fitness: -2, grow: "phys" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "jan_mate_sold",
+    title: "[The Empty Peg|One Out|Somebody Leaves]",
+    when: (g) => g.role !== "Bench",
+    body: "The window has taken {mate}. [A fee nobody could refuse|A loan with an option, which means he isn't coming back|A deal done so late that his boots are still here]. His peg is empty by Monday and the dressing room is quieter than a dressing room ought to be. {mgr} wants somebody to fill the gap, on the pitch and off it.",
+    choices: [
+      {
+        label: "Take it on. Somebody has to run the group chat.",
+        check: { cat: "ment", diff: 1, bonus: { Leader: 12, Professional: 6 } },
+        win: [
+          "You organise the fines, the music and the Thursday meal, badly at first. Results pick up. {mgr} starts talking to you about the team as if you were on the staff.",
+          { trust: 9, morale: 6, fans: 3 },
+        ],
+        lose: [
+          "You try. The fines system collapses inside a fortnight and the music is worse. It turns out he was doing a lot of things nobody saw.",
+          { morale: -5, trust: -2 },
+        ],
+      },
+      {
+        label: "Ring him. See how the other half lives.",
+        win: [
+          "He says the training ground is nicer and he hasn't spoken to anyone in four days. You talk for an hour. You both feel better, and neither of you says so.",
+          { morale: 5, confidence: 3 },
+        ],
+      },
+      {
+        label: "Keep your head down. People come and go.",
+        win: [
+          "You do your job. The dressing room finds its own level, as dressing rooms do, a little lower than before.",
+          { form: 3, morale: -3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "jan_rumour_rival",
+    title: "[The Rumour|Linked|Sources Say]",
+    when: (g) => g.role === "Starter" || g.role === "Star",
+    body: "A website with a lot of adverts says {rival} are 'monitoring your situation'. You do not have a situation. {agent} says he hasn't spoken to them, and then, after a pause, that he hasn't spoken to them recently. It is on the phone-in by tea-time.",
+    choices: [
+      {
+        label: "Laugh it off in the press room.",
+        check: { cat: "ment", diff: -1, bonus: { Showman: 10, Maverick: 6, Quiet: -4 } },
+        win: [
+          "You say you'd sooner retire, and that you've seen their training ground. It is the back page for two days and a song by the weekend.",
+          { fans: 10, media: 6 },
+        ],
+        lose: [
+          "The joke comes out as a maybe. By the evening it reads as a come-and-get-me. You spend a week explaining what you meant.",
+          { fans: -8, trust: -4, media: 6 },
+        ],
+      },
+      {
+        label: "Have {agent} kill it, properly, today.",
+        win: [
+          "A two-line statement. It is dull, it is final, and it works. {mgr} thanks you for not making it his problem.",
+          { trust: 6, fans: 4, media: -3 },
+        ],
+      },
+      {
+        label: "Let it run. It does no harm to be wanted.",
+        check: { cat: "ment", diff: 0, bonus: { Maverick: 8 } },
+        win: [
+          "It runs for a week and dies. In the meantime the club has remembered what you're worth. There is a conversation about your contract that would not otherwise have happened.",
+          { media: 6, moneyW: 3 },
+        ],
+        lose: [
+          "It runs for a week. Somebody behind the dugout calls you something on Saturday, and he isn't the only one who was thinking it.",
+          { fans: -10, trust: -4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "jan_cold_loan_talk",
+    title: "[A Word|The Corridor|Options]",
+    when: (g) => g.role === "Bench" || g.role === "Rotation",
+    body: "{mgr} stops you in the corridor, which is where the conversations happen that he would rather not have in his office. There might be a loan, he says. Nothing's agreed. He wants to know how you'd feel about it before anybody picks up a phone. [The kit man has stopped whistling to listen|Two of the youth team have slowed down to hear|The physio has found a reason to be standing nearby].",
+    choices: [
+      {
+        label: "Tell him you want to stay and fight for it.",
+        check: { cat: "ovr", diff: 2, bonus: { Professional: 8, Leader: 6 } },
+        win: [
+          "He looks at you for a while and says 'right, then'. You start two of the next four. It turns out he wanted to hear exactly that.",
+          { trust: 10, form: 5, confidence: 5 },
+        ],
+        lose: [
+          "He says he respects it. Nothing changes. You have told him what you want and he has told you, without saying it, what he thinks.",
+          { trust: -2, morale: -6 },
+        ],
+      },
+      {
+        label: "Tell him you just want to play, wherever.",
+        win: [
+          "Nothing comes of it before the window shuts, but he has heard you. From then on you get the cup games and the last twenty minutes, which is more than you had.",
+          { trust: 4, form: 4 },
+        ],
+      },
+      {
+        label: "Ask what you'd have to do to change his mind.",
+        check: { cat: "ment", diff: 0, bonus: { Quiet: 6, Professional: 6 } },
+        win: [
+          "He gives you a list of three things, one of which you can fix by Friday. You fix all three by Easter.",
+          { trust: 6, grow: "ment", form: 3 },
+        ],
+        lose: [
+          "He says 'just keep doing what you're doing', which is what got you here.",
+          { confidence: -5 },
         ],
       },
     ],

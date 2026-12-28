@@ -36,7 +36,7 @@ export const BIG_MATCHES: BigMatch[] = [
       {
         id: "bm_derby_1",
         title: "Derby Day: The First Whistle",
-        body: "{rival}, at home, and everybody you know has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. The first loose ball is rolling between you and their captain, and forty thousand people have already decided what kind of afternoon it is going to be on the strength of it.",
+        body: "{rival}, at home, and everybody you know has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. The first loose ball is rolling between you and their captain, and {crowd} people have already decided what kind of afternoon it is going to be on the strength of it.",
         choices: [
           {
             label: "Win it. Whatever it costs.",
@@ -159,7 +159,7 @@ export const BIG_MATCHES: BigMatch[] = [
               { fans: 6, form: 2, trust: 3 },
             ],
             lose: [
-              "You start so fast you leave the back door open. One long ball and they lead. Nine thousand radios are lowered at once.",
+              "You start so fast you leave the back door open. One long ball and they lead. Every radio in the ground is lowered at once.",
               { form: -2, trust: -3 },
             ],
           },
@@ -211,7 +211,7 @@ export const BIG_MATCHES: BigMatch[] = [
       {
         id: "bm_decider_3",
         title: "The Decider: The Last Chance",
-        body: "Eighty-eight minutes. It's {score}, and a goal either way would change everything. Nobody can feel their legs. {mgr} has stopped shouting and is simply pointing. The ball drops out of a crowd of players towards you, and the whole ground breathes in.",
+        body: "Eighty-eight minutes. It's {score}, and {swing}. Nobody can feel their legs. {mgr} has stopped shouting and is simply pointing. The ball drops out of a crowd of players towards you, and the whole ground breathes in.",
         choices: [
           {
             label: "Hit it. First time.",
@@ -381,7 +381,7 @@ export const BIG_MATCHES: BigMatch[] = [
 /** The same nine parts, from between the posts. */
 export const BIG_GK: Record<string, Telling> = {
   bm_derby_1: {
-    body: "{rival}, at home, and everybody you know has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. Their first attack ends with a cross hung up on your six-yard line and their centre-forward arriving with his elbows out, and forty thousand people are about to decide what kind of afternoon it is.",
+    body: "{rival}, at home, and everybody you know has been unbearable all week. The first twenty minutes of a derby aren't football; they're an argument conducted at a sprint. Their first attack ends with a cross hung up on your six-yard line and their centre-forward arriving with his elbows out, and {crowd} people are about to decide what kind of afternoon it is.",
     choices: [
       {
         label: "Come and take it. Through everybody.",
@@ -480,7 +480,7 @@ export const BIG_GK: Record<string, Telling> = {
           { fans: 6, form: 2, trust: 3 },
         ],
         lose: [
-          "You come for the first cross and it's a foot too far. One header and they lead. Nine thousand radios are lowered at once.",
+          "You come for the first cross and it's a foot too far. One header and they lead. Every radio in the ground is lowered at once.",
           { form: -2, trust: -3 },
         ],
       },
@@ -527,7 +527,7 @@ export const BIG_GK: Record<string, Telling> = {
     ],
   },
   bm_decider_3: {
-    body: "Eighty-eight minutes. It's {score}, and a goal either way would change everything. Nobody can feel their legs. {club} have a corner at the far end, and on the touchline {mgr} has stopped shouting and is simply pointing: at you, and then at their penalty area.",
+    body: "Eighty-eight minutes. It's {score}, and {swing}. Nobody can feel their legs. {club} have a corner at the far end, and on the touchline {mgr} has stopped shouting and is simply pointing: at you, and then at their penalty area.",
     choices: [
       {
         label: "Go up for it.",

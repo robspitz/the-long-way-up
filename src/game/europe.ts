@@ -523,7 +523,7 @@ export const EURO_KNOCKOUTS: CardDef[] = [
   {
     id: "euro_ko_extra",
     title: "Extra Time",
-    body: "{comp} knockout round. Level with {foe2} after two legs and ninety more minutes, and now extra time, in [rain that is coming in sideways|a heat nobody packed for|a silence that sounds like forty thousand people holding their breath]. Your legs went some time ago. {mgr} is asking who still has something left.",
+    body: "{comp} knockout round. Level with {foe2} after two legs and ninety more minutes, and now extra time, in [rain that is coming in sideways|a heat nobody packed for|a silence that sounds like {crowd} people holding their breath]. Your legs went some time ago. {mgr} is asking who still has something left.",
     choices: [
       {
         label: "Say you're fine. You are not fine.",
@@ -557,11 +557,11 @@ export const EURO_FINAL: CardDef = {
       label: "Ask for the ball. Every time.",
       check: { cat: "ovr", p: (g) => finalChance(g) + 0.04 },
       win: [
-        "You want it every time, and in the 86th minute you get it where it matters and {star}. {club} are champions of the lot of them. You are handed a medal by a man you recognise from the news, and a trophy that is much heavier than it looks.",
+        "You want it every time, and in the 86th minute you get it where it matters and {star}. It finishes 2-1. {club} are champions of the lot of them. You are handed a medal by a man you recognise from the news, and a trophy that is much heavier than it looks.",
         { star: 1, euroWon: true, fans: 16, media: 14, confidence: 10, legacy: 2 },
       ],
       lose: [
-        "You want it every time. In the 88th minute it is taken off you, forty yards from your own goal, and that is the final. The medal is silver. You take it off before the bottom of the steps, and the cameras catch that too.",
+        "You want it every time. In the 88th minute it is taken off you, forty yards from your own goal, and that is the final: 2-1 to {foe2}. The medal is silver. You take it off before the bottom of the steps, and the cameras catch that too.",
         { rating: -0.3, morale: -9, confidence: -5, media: 4 },
       ],
     },
@@ -569,11 +569,11 @@ export const EURO_FINAL: CardDef = {
       label: "Do your job. Finals are won by people doing their jobs.",
       check: { cat: "ment", p: (g) => finalChance(g) },
       win: [
-        "You do your job, and so does everybody else, and in extra time that turns out to be enough. {club} win the {comp}. The photograph that goes round the world has you at the edge of it, mid-shout, which {Parent} frames anyway.",
+        "You do your job, and so does everybody else, and in extra time that turns out to be enough: 1-0, after a hundred and twenty minutes. {club} win the {comp}. The photograph that goes round the world has you at the edge of it, mid-shout, which {Parent} frames anyway.",
         { euroWon: true, trust: 8, fans: 12, media: 9, confidence: 6, legacy: 1 },
       ],
       lose: [
-        "You do your job. {foe2} do theirs slightly better, once, from a corner. Runners-up. On the plane home somebody says 'we'll be back', and nobody has the heart to answer.",
+        "You do your job. {foe2} do theirs slightly better, once, from a corner. 1-0 to them. Runners-up. On the plane home somebody says 'we'll be back', and nobody has the heart to answer.",
         { morale: -7, trust: 3 },
       ],
     },

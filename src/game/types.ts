@@ -255,6 +255,8 @@ export interface SeasonRecord {
   trophies: string[];
   /** Arrived in the January window, from this club. */
   janFrom?: string;
+  /** How many of the season's appearances were for the club he left. */
+  janApps?: number;
   /** Goalkeepers only. */
   saves?: number;
   conceded?: number;

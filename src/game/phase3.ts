@@ -176,6 +176,8 @@ export interface DeadlineIn {
   /** His personality, when it is the sort that plays to a camera. */
   showy: string | null;
   english: boolean;
+  /** The move crosses a border: nobody drives it. */
+  cross?: boolean;
   handle: string;
 }
 
@@ -196,38 +198,59 @@ export function deadlineCard(d: DeadlineIn): Card {
     return {
       ...base,
       id: "dd_travel",
-      title: "The Helicopter",
+      title: d.cross ? "The Last Flight" : "The Helicopter",
       body: `${agent} rings at five past six. ${d.club} and ${d.cur} have agreed a fee${d.fee}. The window shuts at eleven. The medical is in one place, the contract is in another, and the only person at ${d.cur} who understands the fax machine went home at five. "Don't pack," he says. "Move."`,
       choices: [
         ch(
-          "Take the helicopter the chairman's friend has offered.",
+          d.cross
+            ? "Take the private jet the chairman's friend has offered."
+            : "Take the helicopter the chairman's friend has offered.",
           0.68,
           [
-            `You have never been in a helicopter. The pilot has, he says, 'done a few of these', and puts you down on ${d.club}'s training pitch inside the hour, flattening a mannequin wall. It is live on the television. Your mum rings to ask if that was you.`,
+            d.cross
+              ? `You have never been on a private jet. There are six seats, a bowl of fruit nobody touches and a pilot who says he has 'done a few of these'. A car meets the steps and you are at ${d.club}'s training ground before the evening news, which is showing the plane. Your mum rings to ask if that was you.`
+              : `You have never been in a helicopter. The pilot has, he says, 'done a few of these', and puts you down on ${d.club}'s training pitch inside the hour, flattening a mannequin wall. It is live on the television. Your mum rings to ask if that was you.`,
             { dd: 0, followers: 0.06 },
           ],
           [
-            `Fog. The pilot sets down in a field ${d.english ? "outside Stoke" : "a long way from anywhere"} 'as a precaution', and the two of you stand in it, in the dark, waiting for a taxi firm that keeps asking for a postcode. A cow watches.`,
+            d.cross
+              ? "Fog. The jet is diverted to an airport two hours from where you need to be 'as a precaution', and you stand at an empty taxi rank in the dark while a man at a desk looks for somebody who can stamp your passport."
+              : `Fog. The pilot sets down in a field ${d.english ? "outside Stoke" : "a long way from anywhere"} 'as a precaution', and the two of you stand in it, in the dark, waiting for a taxi firm that keeps asking for a postcode. A cow watches.`,
             { dd: 80 },
           ],
         ),
         ch(
-          "Drive. Motorways are reliable.",
+          d.cross ? "The last scheduled flight. It leaves in fifty minutes." : "Drive. Motorways are reliable.",
           0.52,
           [
-            `A clear run. You do the whole trip in the outside lane with ${agent} on speaker reading out clauses. Twenty minutes behind the helicopter, and nobody filmed it.`,
+            d.cross
+              ? `You make the gate with four minutes to spare and sit in a middle seat with ${agent} texting clauses. A car is waiting at the other end. Half an hour behind the private jet, and nobody filmed it.`
+              : `A clear run. You do the whole trip in the outside lane with ${agent} on speaker reading out clauses. Twenty minutes behind the helicopter, and nobody filmed it.`,
             { dd: 20 },
           ],
           [
-            "Roadworks. Three lanes into one, a fifty limit and a lorry-load of onions on its side. You crawl past the same reporter doing the same piece to camera, twice.",
+            d.cross
+              ? "Delayed. 'Awaiting an incoming aircraft', says the board, for an hour and a half. You sit at the gate under a television showing a reporter outside the ground you are meant to be in."
+              : "Roadworks. Three lanes into one, a fifty limit and a lorry-load of onions on its side. You crawl past the same reporter doing the same piece to camera, twice.",
             { dd: 90 },
           ],
         ),
-        ch(d.english ? "The train. Change at Crewe." : "The train. Two changes.", null, [
-          "A table seat and a meal deal. The man opposite recognises you and asks, with real concern, whether you shouldn't be in a helicopter. You arrive when the timetable says you will, which is the nicest thing anyone can say about it.",
+        ch(
+          d.cross
+            ? "A scheduled flight with a change. Slower, but it goes whatever the weather."
+            : d.english
+              ? "The train. Change at Crewe."
+              : "The train. Two changes.",
+          null,
+          [
+            d.cross
+              ? "A window seat, a meal deal and forty minutes in a terminal where everything costs nine euros. The man opposite recognises you and asks, with real concern, whether you shouldn't be on a private jet. You land when the timetable says you will, which is the nicest thing anyone can say about it."
+              : "A table seat and a meal deal. The man opposite recognises you and asks, with real concern, whether you shouldn't be in a helicopter. You arrive when the timetable says you will, which is the nicest thing anyone can say about it.",
           {
             dd: 40,
-            post: `${d.handle}: a photo of a train window and half a sandwich. 'On my way.'`,
+            post: d.cross
+              ? `${d.handle}: a photo of a departure board and half a sandwich. 'On my way.'`
+              : `${d.handle}: a photo of a train window and half a sandwich. 'On my way.'`,
           },
         ]),
       ],
@@ -247,7 +270,7 @@ export function deadlineCard(d: DeadlineIn): Card {
           { dd: 0 },
         ],
         [
-          "He stops at the left knee. 'What's this?' It is, you explain, a knee. He wants a second scan and a second opinion, and the second opinion is at a wedding in Harrogate with his phone in a coat.",
+          "He stops at the left knee. 'What's this?' It is, you explain, a knee. He wants a second scan and a second opinion, and the second opinion is at a wedding with his phone in a coat.",
           { dd: 60 },
         ],
       ),
@@ -282,7 +305,7 @@ export function deadlineCard(d: DeadlineIn): Card {
     { ddEnd: "done", morale: 6 },
   ];
   const late: [string, Fx] = [
-    `The page reaches the league at 11:01. A man there, halfway through a sandwich, says he is very sorry. ${d.club} say they will 'revisit it in January'. You drive back to ${d.cur} with a suit bag, to a dressing room that watched the whole thing on television.`,
+    `The page reaches the league at 11:01. A man there, halfway through a sandwich, says he is very sorry. ${d.club} say they will 'revisit it in January'. You go back to ${d.cur} with a suit bag, to a dressing room that watched the whole thing on television.`,
     { ddEnd: "collapse" },
   ];
   const intro = `Everything is signed except the one page the league needs, which has to go by fax, because football. The machine at ${d.cur} is eating it a line at a time. ${clock.left} minutes.`;

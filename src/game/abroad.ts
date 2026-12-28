@@ -677,8 +677,8 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Rosenborg",
       1,
-      "#111111",
       "#FFFFFF",
+      "#111111",
       "A proud club, a loud ground and a manager who has watched the video.",
     ],
     [
@@ -819,7 +819,7 @@ export const ABROAD_CLUBS: Club[] = [
     [
       "Slaven Belupo Koprivnica",
       3,
-      "#D71920",
+      "#1B4F9C",
       "#FFFFFF",
       "A proper football club with a plan, a spreadsheet and a seat for you.",
     ],

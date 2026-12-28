@@ -1,6 +1,6 @@
-import { getClub } from "./core";
+import { clubInfo, getClub } from "./core";
 import { isRealManager } from "./managers";
-import { MONTHS } from "./season";
+import { isSummerLeague, MONTHS } from "./season";
 import type { BackPage, Game, PressKind } from "./types";
 
 /** A small, stable hash: the back pages never touch the career's dice. */
@@ -356,6 +356,20 @@ const TAIL_BAD = [
   "A letter to this newspaper beginning 'Sir, I have followed this club for fifty years' is expected by first post.",
 ];
 
+/** The rest of the back page abroad: no bowls, no whippets, nothing from Thirsk. */
+const INSIDE_ABROAD = [
+  "Handball: cup draw in full, p44",
+  "Cycling: stage results, p47",
+  "Basketball: league round-up, p45",
+  "Chess: regional final adjourned again, p46",
+  "Volleyball: derby postponed, p44",
+  "Athletics: club records fall, p45",
+  "Letters: 'The old ground had a soul', p12",
+  "Youth football: weekend results, p43",
+  "Motor sport: local man, 19, wins hill climb, p46",
+  "Tennis: club championship reaches the semi-finals, p47",
+];
+
 const INSIDE = [
   "Bowls: results in full, p47",
   "Angling: big carp latest, p45",
@@ -394,10 +408,15 @@ export function makePage(g: Game, p: PressIn): BackPage {
     g.pages.map((x) => x.head),
     n,
   );
-  const cal = (p.month + 7) % 12;
+  // A league played inside one calendar year dates its pages from March to December of that year.
+  const land = clubInfo(g.clubMeta, clubId).league;
+  const summer = !p.national && isSummerLeague(land);
+  const cal = summer ? Math.min(11, p.month + 2) : (p.month + 7) % 12;
+  const year = summer ? g.year : p.year;
   const day = 1 + ((n >>> 5) % 27);
-  const d = new Date(Date.UTC(p.year, cal, day));
-  const date = `${DAYS[d.getUTCDay()] ?? "Saturday"} ${day} ${CAL[cal] ?? MONTHS[p.month] ?? "May"} ${p.year}`;
+  const d = new Date(Date.UTC(year, cal, day));
+  const date = `${DAYS[d.getUTCDay()] ?? "Saturday"} ${day} ${CAL[cal] ?? MONTHS[p.month] ?? "May"} ${year}`;
+  const inside = land.country === "ENG" || land.country === "SCO" ? INSIDE : INSIDE_ABROAD;
   const sur = g.player.name.split(" ").slice(-1)[0] ?? g.player.name;
   // A real manager is never given invented quotes in print: the paper says "the manager".
   const mgr = isRealManager(g.people.manager.name) ? "the manager" : g.people.manager.name;
@@ -460,7 +479,7 @@ export function makePage(g: Game, p: PressIn): BackPage {
     ...(p.score ? { score: p.score } : {}),
     paras,
     caption: caption ?? "",
-    inside: [at(INSIDE, n >>> 18) ?? "", at(INSIDE, (n >>> 18) + 3) ?? ""],
+    inside: [at(inside, n >>> 18) ?? "", at(inside, (n >>> 18) + 3) ?? ""],
     weight: WEIGHT[p.kind] + (p.good ? 0.5 : 0),
   };
 }
@@ -468,6 +487,10 @@ export function makePage(g: Game, p: PressIn): BackPage {
 const KEEP = 36;
 /** Pastes a page into the scrapbook. A full scrapbook loses its least important cutting. */
 export function paste(g: Game, page: BackPage): void {
+  // One page a season for each kind of news: nobody is relegated twice in one May.
+  const once: PressKind[] = ["relegation", "promotion", "title", "survival", "ballon"];
+  if (once.includes(page.kind) && g.pages.some((x) => x.seasonNo === page.seasonNo && x.kind === page.kind))
+    return;
   g.pages.push(page);
   if (g.pages.length > KEEP) {
     const least = [...g.pages.slice(0, -1)].sort((a, b) => a.weight - b.weight)[0];
