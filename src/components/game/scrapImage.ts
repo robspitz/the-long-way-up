@@ -38,16 +38,36 @@ const toBlob = (c: HTMLCanvasElement) =>
     c.toBlob((b) => (b ? resolve(b) : reject(new Error("image failed"))), "image/png"),
   );
 
-const light = (hex: string) => {
+export const light = (hex: string) => {
   const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
   return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 150;
 };
 
-export function kitOf(st: Sticker): [string, string] {
-  // The international sticker wears the national shirt, never a goalkeeper's green.
-  if (st.kind === "intl" || !st.clubId) return NATION_KIT[st.season] ?? ["#1B2A5C", "#FFFFFF"];
-  const c = getClub(st.clubId);
-  return [c.c1, c.c2];
+const rgb = (hex: string) => {
+  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const;
+};
+const far = (a: string, b: string) => {
+  const [r1, g1, b1] = rgb(a);
+  const [r2, g2, b2] = rgb(b);
+  return Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1 - b2) > 170;
+};
+/** Goalkeeper shirts: whichever one the outfield players are not wearing. */
+const KEEPER_KITS = ["#2FA84F", "#F28C28", "#E6D32A", "#7A8089"];
+
+export function kitOf(st: Pick<Sticker, "kind" | "clubId" | "season"> & { gk?: boolean }): [
+  string,
+  string,
+] {
+  // The shirt is the club's own, or the country's: an outfield player never wears a keeper's green.
+  const base: [string, string] =
+    st.kind !== "club" && st.kind !== "next"
+      ? (NATION_KIT[st.season] ?? ["#1B2A5C", "#FFFFFF"])
+      : st.clubId
+        ? [getClub(st.clubId).c1, getClub(st.clubId).c2]
+        : ["#1B2A5C", "#FFFFFF"];
+  if (!st.gk) return base;
+  return [KEEPER_KITS.find((k) => far(k, base[0])) ?? "#2FA84F", "#101614"];
 }
 
 /** Head and shoulders in the club's shirt: the same figure the on-screen sticker uses. */
@@ -59,6 +79,7 @@ function bust(
   c1: string,
   c2: string,
   grey = false,
+  shirt = 0,
 ) {
   const u = s / 100;
   o.save();
@@ -87,14 +108,28 @@ function bust(
   o.beginPath();
   o.ellipse(50 * u, 36 * u, 17 * u, 20 * u, 0, 0, Math.PI * 2);
   o.fill();
+  if (shirt > 0 && !grey) {
+    o.fillStyle = light(c1) ? "#101614" : "#ffffff";
+    o.textAlign = "center";
+    o.font = `800 ${20 * u}px ${DISPLAY}`;
+    o.fillText(String(shirt), 50 * u, 97 * u);
+  }
   o.restore();
 }
 
-function foil(o: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+function foil(
+  o: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  gold = false,
+) {
   const gr = o.createLinearGradient(x, y, x + w, y + h);
-  ["#f7d774", "#fff6c8", "#9fe8ff", "#e9a8ff", "#ffd27a", "#f7d774"].forEach((c, i) =>
-    gr.addColorStop(i / 5, c),
-  );
+  (gold
+    ? ["#b8860b", "#ffe9a0", "#f2b632", "#fff8d6", "#c9961a", "#f2b632"]
+    : ["#f7d774", "#fff6c8", "#9fe8ff", "#e9a8ff", "#ffd27a", "#f7d774"]
+  ).forEach((c, i) => gr.addColorStop(i / 5, c));
   return gr;
 }
 
@@ -120,15 +155,21 @@ function drawSticker(
     o.textAlign = "center";
     o.fillStyle = "rgba(255,255,255,.55)";
     o.font = `800 ${w * 0.34}px ${DISPLAY}`;
-    o.fillText(st.no, x + w / 2, y + h * 0.48);
+    o.globalAlpha = 0.35;
+    bust(o, x + w * 0.12, y + h * 0.28, w * 0.76, "#000", "#000", true);
+    o.globalAlpha = 1;
+    o.textAlign = "center";
+    o.fillStyle = "rgba(255,255,255,.7)";
+    o.font = `800 ${w * 0.2}px ${DISPLAY}`;
+    o.fillText(st.no, x + w / 2, y + h * 0.2);
     o.font = `700 ${w * 0.13}px ${DISPLAY}`;
     o.fillStyle = "#f2b632";
-    o.fillText("NEED", x + w / 2, y + h * 0.64);
+    o.fillText(st.kind === "next" ? "SOON" : "NEED", x + w / 2, y + h * 0.93);
     o.restore();
     return;
   }
   const [c1, c2] = kitOf(st);
-  o.fillStyle = st.foil ? foil(o, x, y, w, h) : "#ffffff";
+  o.fillStyle = st.gold ? foil(o, x, y, w, h, true) : st.foil ? foil(o, x, y, w, h) : "#ffffff";
   o.beginPath();
   o.roundRect(x, y, w, h, 14);
   o.fill();
@@ -163,10 +204,10 @@ function drawSticker(
   o.fill();
   o.globalAlpha = 1;
   const bs = iw * 0.86;
-  bust(o, ix + (iw - bs) / 2, iy + ih * 0.72 - bs, bs, c1, c2);
-  if (st.foil) {
-    o.globalAlpha = 0.3;
-    o.fillStyle = foil(o, ix, iy, iw, ih);
+  bust(o, ix + (iw - bs) / 2, iy + ih * 0.72 - bs, bs, c1, c2, false, st.shirt);
+  if (st.foil || st.gold) {
+    o.globalAlpha = st.gold ? 0.42 : 0.3;
+    o.fillStyle = foil(o, ix, iy, iw, ih, st.gold);
     o.fillRect(ix, iy, iw, ih * 0.72);
     o.globalAlpha = 1;
   }
@@ -191,7 +232,7 @@ function drawSticker(
   o.fillStyle = "#f2b632";
   o.font = `700 ${w * 0.075}px ${DISPLAY}`;
   o.fillText(
-    st.kind === "intl" ? st.season.toUpperCase() : `${st.season}${st.loan ? " · LOAN" : ""}`,
+    st.kind !== "club" ? st.season.toUpperCase() : `${st.season}${st.loan ? " · LOAN" : ""}`,
     ix + 8,
     iy + ih * 0.72 + w * 0.305,
   );
@@ -206,7 +247,7 @@ function drawSticker(
   o.fillText(st.no, ix + 6 + w * 0.1, iy + 6 + w * 0.1);
   const bw = w * 0.24;
   if (badge) o.drawImage(badge, ix + iw - bw - 6, iy + 6, bw, bw);
-  else if (st.kind === "intl") {
+  else if (st.kind !== "club") {
     o.fillStyle = "#f2b632";
     o.font = `800 ${w * 0.2}px ${DISPLAY}`;
     o.fillText("★", ix + iw - bw / 2 - 6, iy + 6 + bw * 0.8);
@@ -279,7 +320,11 @@ export async function renderAlbumImage(g: Game): Promise<Blob> {
   o.fillText(g.player.name.toUpperCase(), PAD + 156, 156);
   o.fillStyle = "#9fb3a6";
   o.font = `700 30px ${DISPLAY}`;
-  o.fillText(`GOT ${a.got}  ·  NEED ${a.need}  ·  SWAPS ${a.swaps}`, PAD, 222);
+  o.fillText(
+    `${a.pct}% COMPLETE  ·  GOT ${a.got}  ·  NEED ${a.need}  ·  SWAPS ${a.swaps}`,
+    PAD,
+    222,
+  );
   a.stickers.forEach((st, i) => {
     const x = PAD + (i % COLS) * (sw + GAP);
     const y = top + Math.floor(i / COLS) * sh;

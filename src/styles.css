@@ -390,6 +390,78 @@
   background-size: 260% 260%;
   animation: foil-shift 4.5s ease-in-out infinite alternate;
 }
+/* The rare one: gold leaf, for the Ballon d'Or shortlist. */
+@utility foil-gold {
+  background-image: linear-gradient(
+    115deg,
+    #b8860b,
+    #ffe9a0 20%,
+    #f2b632 40%,
+    #fff8d6 55%,
+    #c9961a 75%,
+    #f2b632
+  );
+  background-size: 260% 260%;
+  animation: foil-shift 3.2s ease-in-out infinite alternate;
+}
+/* Opening a packet: it wobbles, tears across the top, and the stickers are dealt out. */
+@utility pack-wobble {
+  animation: pack-wobble 1.6s ease-in-out infinite;
+}
+@utility pack-top {
+  animation: pack-top 620ms cubic-bezier(0.4, 0, 0.8, 0.4) both;
+  transform-origin: left bottom;
+}
+@utility pack-body {
+  animation: pack-body 700ms 180ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+@utility sticker-deal {
+  animation: sticker-deal 760ms cubic-bezier(0.25, 1.5, 0.45, 1) both;
+}
+@utility shine-sweep {
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 75%) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: shine-sweep 900ms ease-out both;
+}
+@keyframes pack-wobble {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg) scale(1.03);
+  }
+}
+@keyframes pack-top {
+  to {
+    opacity: 0;
+    transform: translate(40%, -140%) rotate(38deg);
+  }
+}
+@keyframes pack-body {
+  to {
+    opacity: 0;
+    transform: translateY(70%) scale(0.92);
+  }
+}
+@keyframes sticker-deal {
+  from {
+    opacity: 0;
+    transform: translateY(45%) scale(0.35) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shine-sweep {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -130% 0;
+  }
+}
 @keyframes foil-shift {
   from {
     background-position: 0% 40%;

@@ -3,6 +3,7 @@ import { capsLine } from "@/game/intl";
 import { challengeResult, seedCode } from "@/game/challenges";
 import { getClub, initials, isNW } from "@/game/core";
 import { careerSummary, curveballsSurvived, famousMoments, trophyLabel } from "@/game/engine";
+import { album } from "@/game/stickers";
 import type { Game } from "@/game/types";
 import { clubShades } from "./theme";
 import { logoSvg } from "./logo";
@@ -248,6 +249,10 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
       para(e.after.title, 30, AMBER, 600);
       y += 40;
     }
+    const al = album(g);
+    label("Sticker album");
+    para(`${al.pct}% complete · got ${al.got} of ${al.total}`, 28, TEXT);
+    y += 40;
     ctx.fillStyle = "rgba(255,255,255,.12)";
     ctx.fillRect(PAD, y, inner, 2);
     y += 46;

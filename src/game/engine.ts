@@ -4531,6 +4531,9 @@ function simulateSeason(g: Game, rng: Rng) {
     const elite = CLUBS.filter(
       (c) => c.id !== g.clubId && c.tier === 1 && getLeague(c.league).base >= 78,
     );
+    // The album keeps the gold sticker: the first time he made the list, and the best he did.
+    if (g.flags["ballonFirst"] === undefined) g.flags["ballonFirst"] = g.history.length;
+    g.flags["ballonBest"] = Math.min(g.flags["ballonBest"] ?? 99, bPlace);
     g.ballon = {
       year: g.year + 1,
       place: bPlace,

@@ -22,7 +22,7 @@ import {
 import { ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { partnerView } from "@/game/home";
-import { FreshPage, SeasonSticker } from "./Scrapbook";
+import { AlbumLine, FreshPage, SeasonSticker } from "./Scrapbook";
 import {
   attrDefs,
   clubInfo,
@@ -1670,6 +1670,7 @@ export function Legacy({
           </Btn>
         </div>
         <WorthPanel g={g} />
+        <AlbumLine g={g} />
         <Panel>
           <div className="label-caps mb-2 flex items-center gap-1.5">
             <ImageIcon className="size-3.5" /> Career card image

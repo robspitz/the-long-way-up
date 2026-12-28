@@ -98,11 +98,11 @@ describe("sticker album", () => {
   it("is always one short until the swap is done, and the swap costs duplicates", () => {
     const g = done.find((x) => x.history.length >= 6) as Game;
     const a = album(g);
-    expect(a.need).toBe(1);
+    expect(a.stickers.filter((s) => s.kind === "club" && !s.got).length).toBe(1);
     expect(a.canSwap).toBe(true);
     expect(a.lines.join(" ")).toMatch(/Need: No\./);
     const after = album(swapSticker(g));
-    expect(after.need).toBe(0);
+    expect(after.stickers.some((s) => s.kind === "club" && !s.got)).toBe(false);
     expect(after.swapped).toBe(true);
     expect(after.swaps).toBe(a.swaps - a.price);
     expect(after.stickers.filter((s) => s.kind === "club").every((s) => s.got)).toBe(true);

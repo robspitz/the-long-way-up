@@ -50,3 +50,4 @@ Open from batch 6:
 ## Rob's playtest, 28 Dec late (done)
 - [x] Shop open all year; only holidays wait for the summer break
 - [x] Personal moment: its own labelled screen, people named, noted in the season report; no longer lost after a mid-season move
+- [x] Collectable sticker album: foil and gold, flip backs, silhouettes with hints, country pages, completion on the legacy card, shirt numbers, packet opening
