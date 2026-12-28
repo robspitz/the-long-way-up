@@ -9,6 +9,7 @@ import {
   currentCard,
   newGame,
   next,
+  leaveJanuary,
   openWindow,
   retire,
   stay,
@@ -64,6 +65,17 @@ export function playCareer(
     } else if (g.phase === "hub") {
       if (g.age >= retireAt && g.age >= 30) g = retire(g);
       else g = openWindow(g);
+    } else if (g.phase === "janNews") {
+      g = leaveJanuary(g);
+    } else if (g.phase === "window" && g.jan) {
+      // January: a sold player goes; otherwise only a clearly better shirt is worth the upheaval.
+      const live = g.offers.filter((o) => !o.gone);
+      const forced = live.find((o) => o.forced);
+      const best = [...live].sort((a, b) => score(b.clubId, b.role) - score(a.clubId, a.role))[0];
+      if (forced) g = acceptOffer(g, forced.id, rng);
+      else if (best && score(best.clubId, best.role) > score(g.clubId, g.role) + 1)
+        g = acceptOffer(g, best.id, rng, true);
+      else g = stay(g, rng);
     } else if (g.phase === "window") {
       onSeason?.(g);
       const best = [...g.offers].sort(

@@ -144,7 +144,7 @@ describe("newspaper back pages", () => {
       for (const p of g.pages) {
         expect(p.head.length).toBeGreaterThan(3);
         expect(p.head).toBe(p.head.toUpperCase());
-        expect(p.paras.join(" ")).not.toMatch(/\{|undefined|(?<!\p{L})[MP](?!\p{L})/u);
+        expect(p.paras.join(" ")).not.toMatch(/\{|undefined|(?<![\p{L}\d])[MP](?!\p{L})/u);
         expect(p.date).toMatch(/\d{4}$/);
       }
       const heads = g.pages.map((p) => p.head);

@@ -122,6 +122,9 @@ export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string):
       married: null,
       kids: [],
       divorced: false,
+      bond: 70,
+      job: "",
+      born: [],
     },
   };
 }

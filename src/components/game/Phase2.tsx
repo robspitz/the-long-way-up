@@ -12,6 +12,7 @@ import { CHALLENGES, parseCode } from "@/game/challenges";
 import { compact, getClub, money } from "@/game/core";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
+import { bondLabel, kidAge, kidStage } from "@/game/home";
 import { ownedList } from "@/game/shop";
 import { AGENT_BLURB, cleanHandle, handleOf, MGR_STYLES } from "@/game/people";
 import { MONTHS, oppName, seasonSoFar } from "@/game/season";
@@ -384,11 +385,20 @@ export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
             {f.parent.replace(/^y/, "Y")}, Row F, seat 12.
           </span>{" "}
           {f.partner
-            ? `${f.married ? "Married to" : "With"} ${f.partner}${f.married ? ` since ${f.married}` : ""}.`
+            ? `${f.married ? "Married to" : "With"} ${f.partner}${f.married ? ` since ${f.married}` : ""}${f.job ? `, ${f.job}` : ""}.`
             : f.divorced
               ? "Divorced."
               : "Single, as far as your mum knows."}{" "}
-          {f.kids.length > 0 && `Kids: ${f.kids.join(", ")}.`}
+          {f.partner && (
+            <span data-testid="home-life">
+              At home: <Chip tone={bondLabel(f.bond).tone}>{bondLabel(f.bond).label}</Chip>{" "}
+            </span>
+          )}
+          {f.kids.length > 0 && (
+            <span data-testid="kids">
+              Kids: {f.kids.map((k, n) => `${k} (${kidStage(kidAge(g, n))})`).join(", ")}.
+            </span>
+          )}
         </div>
       </div>
     </Panel>

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
+import { partnerView } from "@/game/home";
 import { FreshPage, SeasonSticker } from "./Scrapbook";
 import {
   attrDefs,
@@ -104,6 +105,7 @@ function OfferCard({
   const first = g.clubId === "";
   const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
   const talk = o.talk ?? [];
+  const view = partnerView(g, o);
   return (
     <Panel i={i} className={cn(o.gone && "opacity-60", open && "border-primary/50")}>
       <button
@@ -136,7 +138,12 @@ function OfferCard({
       )}
       {open && <p className="mt-2.5 text-sm italic text-muted-foreground">{ci.club.note}</p>}
       <div className={cn("flex flex-wrap gap-1.5", open ? "mt-3" : "mt-2")}>
-        {!first && <Chip tone="amber">{KIND_LABEL[o.kind]}</Chip>}
+        {!first && (
+          <Chip tone="amber">
+            {g.jan && o.kind === "loan" ? "Loan till May" : KIND_LABEL[o.kind]}
+          </Chip>
+        )}
+        {o.forced && <Chip tone="bad">Already agreed</Chip>}
         <Chip tone={o.role === "Star" || o.role === "Starter" ? "pitch" : "muted"}>
           Role: {o.role}
         </Chip>
@@ -185,6 +192,22 @@ function OfferCard({
           <p className="mt-2.5 border-l-2 border-primary pl-3 text-[0.95rem] leading-relaxed">
             {o.reason}
           </p>
+          {view && (
+            <div
+              className="mt-2.5 rounded-xl bg-muted/60 px-3 py-2 text-sm"
+              data-testid="partner-view"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="label-caps">What {g.people.family.partner} thinks</span>
+                <Chip
+                  tone={view.mood === "for" ? "pitch" : view.mood === "against" ? "bad" : "muted"}
+                >
+                  {view.mood === "for" ? "For it" : view.mood === "against" ? "Against" : "Unsure"}
+                </Chip>
+              </div>
+              <p className="mt-1 leading-snug">{view.line}</p>
+            </div>
+          )}
           {talk.length > 0 && (
             <div className="mt-2.5 space-y-1.5" data-testid="haggle-talk">
               <div className="label-caps">Across the table</div>
@@ -253,7 +276,9 @@ function OfferCard({
                   ? "Sign the new deal"
                   : o.kind === "loan"
                     ? "Go on loan"
-                    : `Sign for ${ci.club.name}`}
+                    : o.forced
+                      ? `Go to ${ci.club.name}`
+                      : `Sign for ${ci.club.name}`}
               </Btn>
             )}
           </div>
@@ -267,15 +292,20 @@ export function OffersScreen({
   g,
   onAccept,
   onStay,
+  onRefuse,
   onHaggle,
 }: {
   g: Game;
   onAccept: (o: Offer, request: boolean) => void;
   onStay: () => void;
+  onRefuse: () => void;
   onHaggle: (o: Offer, what: "wage" | "clause") => void;
 }) {
   const first = g.clubId === "";
-  const expired = !first && g.contractYears <= 0;
+  const jan = g.jan !== null;
+  const expired = !first && !jan && g.contractYears <= 0;
+  const sold = jan && g.offers.some((o) => o.forced && !o.gone);
+  const loans = g.offers.length > 0 && g.offers.every((o) => o.kind === "loan");
   // One offer open at a time; a lone offer needs no extra tap.
   const [openId, setOpenId] = useState<string | null>(
     g.offers.length === 1 ? (g.offers[0]?.id ?? null) : null,
@@ -283,18 +313,40 @@ export function OffersScreen({
   return (
     <div>
       <Heading
-        kicker={first ? "Age 16 · First club" : `Summer ${g.year} · Transfer window`}
-        title={first ? "Pick your first club" : expired ? "Out of contract" : "Stay or go?"}
+        kicker={
+          first
+            ? "Age 16 · First club"
+            : jan
+              ? `January ${g.year + 1} · Transfer window`
+              : `Summer ${g.year} · Transfer window`
+        }
+        title={
+          first
+            ? "Pick your first club"
+            : sold
+              ? "You've been sold"
+              : expired
+                ? "Out of contract"
+                : jan && loans
+                  ? "A way out, till May"
+                  : "Stay or go?"
+        }
         age={g.age}
         season={seasonLabel(g.year)}
       >
         {first
           ? "A few clubs have been in touch. Bigger clubs mean better coaching and a longer wait; smaller ones mean football now, in the cold. Tap a club to look closer."
-          : expired
-            ? "Your deal has run out. These are the clubs willing to put a contract in front of you."
-            : g.offers.length
-              ? `${g.people.agent.name} has laid the options out on a pub table. Tap one to look closer.`
-              : `Nobody has rung. ${g.people.agent.name} says this is 'a good sign', without elaborating.`}
+          : sold
+            ? `${g.people.agent.name} rang at seven in the morning, which he has never done. The clause in your contract has been met, and ${myClub(g).club.name} have taken the money. All that's left is your signature.`
+            : jan && loans
+              ? `You have not been getting a game, and it is January. ${g.people.agent.name} has found somewhere that would actually put you on the pitch between now and May.`
+              : jan
+                ? `Half the season gone, and the phone has rung. ${g.people.agent.name} says January is when clubs pay for being in a hurry.`
+                : expired
+                  ? "Your deal has run out. These are the clubs willing to put a contract in front of you."
+                  : g.offers.length
+                    ? `${g.people.agent.name} has laid the options out on a pub table. Tap one to look closer.`
+                    : `Nobody has rung. ${g.people.agent.name} says this is 'a good sign', without elaborating.`}
       </Heading>
       {g.offers.some((o) => !isHome(g, clubInfo(g.clubMeta, o.clubId).league.country)) && (
         <p className="mb-3 text-sm text-muted-foreground" data-testid="abroad-note">
@@ -304,7 +356,21 @@ export function OffersScreen({
         </p>
       )}
       <div className="space-y-3">
-        {!first && !expired && (
+        {sold && (
+          <Panel>
+            <div className="label-caps">Or</div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You can refuse to sign. The buyers may lose patience and walk away, or the club may
+              make staying very uncomfortable indeed.
+            </p>
+            <div className="mt-3" data-testid="refuse-sale">
+              <Btn variant="danger" onClick={onRefuse}>
+                Dig your heels in
+              </Btn>
+            </div>
+          </Panel>
+        )}
+        {!first && !expired && !sold && (
           <Panel pitch>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
               <Crest clubId={g.clubId} size={44} />
@@ -333,6 +399,44 @@ export function OffersScreen({
             onToggle={() => setOpenId(openId === o.id ? null : o.id)}
           />
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** What came of the January window, read before the season picks up again. */
+export function JanuaryNews({ g, onNext }: { g: Game; onNext: () => void }) {
+  const ci = myClub(g);
+  return (
+    <div>
+      <Heading
+        kicker={`January ${g.year + 1} · Window shut`}
+        title={g.parentClubId ? "On loan" : ci.club.name}
+        age={g.age}
+        season={seasonLabel(g.year)}
+      >
+        The window has closed. This is where it left you.
+      </Heading>
+      <Panel pitch>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+          <Crest clubId={g.clubId} size={48} />
+          <div className="min-w-0">
+            <h2 className="truncate text-2xl font-bold">{ci.club.name}</h2>
+            <div className="text-sm text-muted-foreground">
+              {ci.league.name} · {g.role} · {wageText(g.wage)}
+            </div>
+          </div>
+        </div>
+        <ul className="mt-3 space-y-2 text-[0.95rem] leading-relaxed" data-testid="jan-news">
+          {g.news.map((n, i) => (
+            <li key={i} className="border-l-2 border-primary pl-3">
+              {n}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      <div className="mt-4">
+        <Btn onClick={onNext}>Back to the season</Btn>
       </div>
     </div>
   );
@@ -546,6 +650,7 @@ export function Hub({
                         <span className="truncate">
                           {getClub(h.clubId).name}
                           {h.loan ? " (loan)" : ""}
+                          {h.janFrom ? ` · from ${getClub(h.janFrom).name} in January` : ""}
                         </span>
                         {h.trophies.length > 0 && (
                           <Trophy

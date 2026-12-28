@@ -87,6 +87,8 @@ export interface Fx {
   agent?: "new" | "family" | "super";
   /** Years added to the contract. */
   extend?: number;
+  /** Things at home get better or worse. */
+  bond?: number;
   /** A song of his own from the home end, or the loss of it. */
   chant?: "earn" | "lose";
   /** A card that follows later in the same season, by id. */
@@ -231,6 +233,8 @@ export interface Offer {
   note?: string;
   /** The club walked away from the table. */
   gone?: boolean;
+  /** His club has already said yes: the release clause was met. */
+  forced?: boolean;
   /** What was said across the table, line by line. */
   talk?: string[];
 }
@@ -249,6 +253,8 @@ export interface SeasonRecord {
   ovr: number;
   finish: string;
   trophies: string[];
+  /** Arrived in the January window, from this club. */
+  janFrom?: string;
   /** Goalkeepers only. */
   saves?: number;
   conceded?: number;
@@ -345,6 +351,7 @@ export type Phase =
   | "firstOffers"
   | "hub"
   | "window"
+  | "janNews"
   | "training"
   | "cards"
   | "report"
@@ -477,6 +484,12 @@ export interface People {
     married: number | null;
     kids: string[];
     divorced: boolean;
+    /** How things are at home, 0-100. Moves, form and fame wear it down. */
+    bond: number;
+    /** What the partner does for a living. */
+    job: string;
+    /** The year each child was born, in the order of kids. */
+    born: number[];
   };
 }
 
@@ -547,6 +560,8 @@ export interface Game {
   training: string | null;
   cards: Card[];
   cardIndex: number;
+  /** The January window is open: the rest of the season waits here. */
+  jan: { cards: Card[]; index: number; at: number; total: number } | null;
   cardMode: "season" | "tournament" | "deadline" | "ceremony";
   outcome: OutcomeView | null;
   work: SeasonWork;

@@ -13,6 +13,8 @@ import {
 import { challengeById, seedCode, startCareer } from "@/game/challenges";
 import {
   acceptOffer,
+  leaveJanuary,
+  refuseSale,
   buyItem,
   afterReport,
   afterTournament,
@@ -45,6 +47,7 @@ import {
   CardScreen,
   Hub,
   Legacy,
+  JanuaryNews,
   OffersScreen,
   ReportScreen,
   TournamentResult,
@@ -371,10 +374,12 @@ export function Game() {
       <OffersScreen
         g={g}
         onAccept={(o, req) => act((s, rng) => acceptOffer(s, o.id, rng, req))}
-        onStay={() => act(stay)}
+        onStay={() => act((s, rng) => stay(s, rng))}
+        onRefuse={() => act((s, rng) => refuseSale(s, rng))}
         onHaggle={(o, what) => act((s, rng) => negotiate(s, o.id, what, rng))}
       />
     );
+  else if (g.phase === "janNews") body = <JanuaryNews g={g} onNext={() => act(leaveJanuary)} />;
   else if (g.phase === "hub")
     body = (
       <Hub

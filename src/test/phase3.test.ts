@@ -9,9 +9,12 @@ import {
   deadlineDay,
   famousMoments,
   leaveEpilogue,
+  leaveJanuary,
   loadGame,
   next,
+  refuseSale,
   seeEpilogue,
+  stay,
 } from "@/game/engine";
 import { ballonPlace, crisisChance, epilogueKind, type EpilogueIn } from "@/game/phase3";
 import type { Game, Rng } from "@/game/types";
@@ -115,8 +118,14 @@ describe("administration and points deductions", () => {
         const rng = seeded(77);
         let g = chooseTraining(g0, "tech", rng, crisis ? { crisis: "points_deduction" } : {});
         let guard = 0;
-        while (g.phase === "cards" && guard++ < 60)
-          g = g.outcome ? next(g, rng) : choose(g, 0, rng);
+        while (g.phase !== "report" && guard++ < 80) {
+          if (g.phase === "cards") g = g.outcome ? next(g, rng) : choose(g, 0, rng);
+          // January comes round in the middle: he stays where he is.
+          else if (g.phase === "window" && g.jan)
+            g = g.offers.some((o) => o.forced) ? refuseSale(g, rng) : stay(g, rng);
+          else if (g.phase === "janNews") g = leaveJanuary(g);
+          else break;
+        }
         return g;
       };
       const hit = finish(true);
@@ -228,7 +237,8 @@ describe("transfer deadline day", () => {
         if (s.cardMode === "deadline" && last !== "deadline") starts++;
         last = s.cardMode;
       });
-      expect(starts).toBeLessThanOrEqual(1);
+      // One in the summer and, at most, one in January.
+      expect(starts).toBeLessThanOrEqual(2);
     }
   }, 90_000);
 });
