@@ -291,6 +291,107 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
   );
 }
 
+/** Draws the epilogue as a picture: crest, title and the story, in the first club's colours. */
+export async function renderEpilogueImage(g: Game): Promise<Blob> {
+  const ep = g.epilogue;
+  if (!ep) throw new Error("no epilogue");
+  try {
+    await Promise.all([
+      document.fonts.load(`800 80px ${DISPLAY}`),
+      document.fonts.load(`500 30px ${SANS}`),
+    ]);
+  } catch {
+    /* fall back to system fonts */
+  }
+  const logo = new Image();
+  const logoUrl = URL.createObjectURL(new Blob([logoSvg()], { type: "image/svg+xml" }));
+  try {
+    logo.src = logoUrl;
+    await logo.decode();
+  } finally {
+    URL.revokeObjectURL(logoUrl);
+  }
+  const inner = W - PAD * 2;
+  const scratch = document.createElement("canvas").getContext("2d");
+  if (!scratch) throw new Error("no canvas");
+  scratch.font = `800 104px ${DISPLAY}`;
+  const titleLines = wrap(scratch, ep.title.toUpperCase(), inner);
+  scratch.font = `500 33px ${SANS}`;
+  const paras = ep.paras.map((t) => wrap(scratch, t, inner));
+  const LH = 47;
+  const GAP = 26;
+  const top = PAD + 150;
+  const textH = paras.reduce((a, l) => a + l.length * LH + GAP, 0);
+  const H = Math.ceil(top + 70 + titleLines.length * 96 + 70 + textH + 120);
+
+  const out = document.createElement("canvas");
+  out.width = W;
+  out.height = H;
+  const o = out.getContext("2d");
+  if (!o) throw new Error("no canvas");
+  const bg = o.createLinearGradient(0, 0, W, H);
+  try {
+    const club = getClub(ep.clubId);
+    const [a, b] = clubShades(club.c1, club.c2);
+    bg.addColorStop(0, a);
+    bg.addColorStop(1, b);
+  } catch {
+    bg.addColorStop(0, "#163d2b");
+    bg.addColorStop(1, "#0b1712");
+  }
+  o.fillStyle = bg;
+  o.fillRect(0, 0, W, H);
+  o.textBaseline = "alphabetic";
+  o.drawImage(logo, PAD, PAD - 6, 132, 132);
+  o.font = `700 30px ${DISPLAY}`;
+  o.fillStyle = AMBER;
+  o.fillText("THE LONG WAY UP", PAD + 156, PAD + 52);
+  o.fillStyle = MUTED;
+  o.fillText(`EPILOGUE  ·  ${ep.year}`, PAD + 156, PAD + 94);
+  let y = top + 70;
+  o.font = `800 104px ${DISPLAY}`;
+  o.fillStyle = AMBER;
+  for (const line of titleLines) {
+    y += 96;
+    o.fillText(line, PAD, y);
+  }
+  y += 22;
+  o.font = `700 44px ${DISPLAY}`;
+  o.fillStyle = TEXT;
+  y += 44;
+  o.fillText(`${g.player.name.toUpperCase()}  ·  ${g.ending?.title.toUpperCase() ?? ""}`, PAD, y);
+  y += 30;
+  o.font = `500 33px ${SANS}`;
+  o.fillStyle = TEXT;
+  for (const lines of paras) {
+    for (const line of lines) {
+      y += LH;
+      o.fillText(line, PAD, y);
+    }
+    y += GAP;
+  }
+  o.fillStyle = "rgba(255,255,255,.12)";
+  o.fillRect(PAD, H - 96, inner, 2);
+  o.font = `500 26px ${SANS}`;
+  o.fillStyle = MUTED;
+  o.fillText("Built by Rob Spitz Labs · robspitz.com", PAD, H - 50);
+  o.textAlign = "right";
+  o.fillStyle = AMBER;
+  o.font = `700 28px ${DISPLAY}`;
+  o.fillText(`SEED ${seedCode(g)}`, W - PAD, H - 50);
+  o.textAlign = "left";
+  o.strokeStyle = AMBER;
+  o.globalAlpha = 0.6;
+  o.lineWidth = 6;
+  o.beginPath();
+  o.roundRect(18, 18, W - 36, H - 36, 36);
+  o.stroke();
+  o.globalAlpha = 1;
+  return new Promise((resolve, reject) =>
+    out.toBlob((b) => (b ? resolve(b) : reject(new Error("image failed"))), "image/png"),
+  );
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

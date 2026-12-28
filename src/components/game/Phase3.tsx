@@ -1,0 +1,140 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft, Copy, Download, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { getClub } from "@/game/core";
+import type { Epilogue, Game } from "@/game/types";
+import { downloadBlob, renderEpilogueImage } from "./legacyImage";
+import { Logo } from "./Logo";
+import { AgeBadge, Btn, Crest, StickyBar } from "./ui";
+
+const KICKER: Record<Epilogue["kind"], string> = {
+  kid: "The family business",
+  stand: "A name on a stand",
+  street: "A name on a street",
+  academy: "A shirt, asked for",
+  forgotten: "Eight-point type",
+};
+
+/** The last screen of a career: years later, what was left behind. */
+export function EpilogueScreen({
+  g,
+  ep,
+  onBack,
+  onNew,
+}: {
+  g: Game;
+  ep: Epilogue;
+  onBack: () => void;
+  onNew: () => void;
+}) {
+  const [img, setImg] = useState<Blob | null>(null);
+  useEffect(() => {
+    let live = true;
+    renderEpilogueImage(g)
+      .then((b) => live && setImg(b))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // The epilogue is written once; one picture is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const text = [
+    `THE LONG WAY UP - EPILOGUE, ${ep.year}`,
+    `${g.player.name}: ${ep.title}`,
+    "",
+    ...ep.paras,
+    "",
+    "Built by Rob Spitz Labs - https://robspitz.com",
+  ].join("\n");
+  const fileName = `${g.player.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "career"}-epilogue.png`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Epilogue copied.");
+    } catch {
+      toast.error("Couldn't copy. Your browser has said no.");
+    }
+  };
+  const share = async () => {
+    if (img) {
+      const file = new File([img], fileName, { type: "image/png" });
+      if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "The Long Way Up" });
+          return;
+        } catch (err) {
+          if ((err as DOMException).name === "AbortError") return;
+        }
+      }
+    }
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "The Long Way Up", text });
+      } catch {
+        /* cancelled */
+      }
+    } else void copy();
+  };
+  return (
+    <div data-testid="epilogue" data-kind={ep.kind}>
+      <section className="reveal-in crowd overflow-hidden rounded-2xl border border-primary/50 bg-(image:--gradient-pitch) p-5 shadow-(--shadow-glow)">
+        <div className="relative">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <Logo className="size-16" />
+            <div className="min-w-0">
+              <div className="label-caps text-primary">Epilogue · {ep.year}</div>
+              <div className="label-caps mt-0.5">{KICKER[ep.kind]}</div>
+            </div>
+            <AgeBadge age={ep.age} season={`${ep.year}`} small />
+          </div>
+          <h1 className="mt-4 text-5xl font-extrabold text-balance text-primary">{ep.title}</h1>
+          <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5">
+            <Crest clubId={ep.clubId} size={30} />
+            <div className="min-w-0 truncate font-display text-lg font-bold uppercase">
+              {g.player.name} · {getClub(ep.clubId).name}
+            </div>
+          </div>
+          <div className="mt-4 space-y-3.5">
+            {ep.paras.map((p, i) => (
+              <p
+                key={i}
+                className="rise-in text-[1.04rem] leading-relaxed"
+                style={{ animationDelay: `${500 + i * 450}ms` }}
+              >
+                {p}
+              </p>
+            ))}
+          </div>
+          <div className="mt-5 border-t border-border pt-2.5 text-xs text-muted-foreground">
+            Built by Rob Spitz Labs · robspitz.com
+          </div>
+        </div>
+      </section>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Btn
+          variant="ghost"
+          disabled={!img}
+          onClick={() => img && downloadBlob(img, fileName)}
+          className="px-2 text-base"
+        >
+          <Download className="size-4" /> Image
+        </Btn>
+        <Btn variant="ghost" onClick={() => void share()} className="px-2 text-base">
+          <Share2 className="size-4" /> Share
+        </Btn>
+        <Btn variant="ghost" onClick={() => void copy()} className="px-2 text-base">
+          <Copy className="size-4" /> Copy
+        </Btn>
+      </div>
+      <StickyBar>
+        <div className="grid grid-cols-2 gap-2">
+          <Btn variant="ghost" onClick={onBack}>
+            <ArrowLeft className="size-5" /> Career card
+          </Btn>
+          <Btn onClick={onNew}>New career</Btn>
+        </div>
+      </StickyBar>
+    </div>
+  );
+}

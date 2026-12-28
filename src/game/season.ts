@@ -140,6 +140,8 @@ function posAfter(g: Game, upto: number): number {
     pts += m.gf > m.ga ? 3 : m.gf === m.ga ? 1 : 0;
     k++;
   }
+  // Points taken off by the league count from the first day.
+  pts -= g.deduction ?? 0;
   // Early tables lie, so the first few weeks are pulled towards mid-table.
   const prior = 6 * (1 - k / Math.max(1, total));
   const ppg = (pts + 1.38 * prior) / Math.max(1, k + prior);

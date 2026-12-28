@@ -20,12 +20,14 @@ import {
   chooseAfter,
   chooseTraining,
   currentCard,
+  leaveEpilogue,
   loadGame,
   negotiate,
   next,
   openWindow,
   retire,
   SAVE_KEY,
+  seeEpilogue,
   setPace,
   stay,
   step,
@@ -33,6 +35,7 @@ import {
 import type { Game as GameState, Rng } from "@/game/types";
 import { Create } from "./Create";
 import { AfterScreen, ChallengesScreen, SeasonTicker } from "./Phase2";
+import { EpilogueScreen } from "./Phase3";
 import { crowd, play, setSound } from "./sound";
 import {
   CardScreen,
@@ -300,7 +303,11 @@ export function Game() {
     body = <TournamentResult g={g} onNext={() => act((s, rng) => afterTournament(s, rng))} />;
   else if (g.phase === "after")
     body = <AfterScreen g={g} onPick={(id) => act((s) => chooseAfter(s, id))} />;
-  else body = <Legacy g={g} onNew={restart} />;
+  else if (g.phase === "epilogue" && g.epilogue)
+    body = (
+      <EpilogueScreen g={g} ep={g.epilogue} onBack={() => act(leaveEpilogue)} onNew={restart} />
+    );
+  else body = <Legacy g={g} onNew={restart} onEpilogue={() => act(seeEpilogue)} />;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4">
@@ -335,7 +342,7 @@ export function Game() {
           >
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </button>
-          {view === "play" && g && g.phase !== "legacy" && (
+          {view === "play" && g && g.phase !== "legacy" && g.phase !== "epilogue" && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <button

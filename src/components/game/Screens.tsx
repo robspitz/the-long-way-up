@@ -11,6 +11,7 @@ import {
   Plane,
   Share2,
   Snowflake,
+  Timer,
   Trophy,
   X,
 } from "lucide-react";
@@ -637,6 +638,14 @@ export function CardScreen({
   if (!card) return null;
   const out = g.outcome;
   const season = card.kind !== "tournament";
+  const offPitch =
+    card.kind === "event" ||
+    card.kind === "life" ||
+    card.kind === "crisis" ||
+    card.kind === "deadline" ||
+    card.kind === "ceremony";
+  // Real life and prize-givings don't come with odds printed on them.
+  const plain = card.kind === "life" || card.kind === "ceremony";
   return (
     <div>
       {out?.big && <Confetti />}
@@ -664,11 +673,12 @@ export function CardScreen({
         </div>
       )}
       <Panel
-        pitch={card.kind !== "event" && card.kind !== "life"}
+        pitch={!offPitch}
         className={cn(
           "flip-in crowd overflow-hidden",
-          card.kind === "injury" && "border-destructive/40",
-          card.kind === "life" && "border-primary/50",
+          (card.kind === "injury" || card.kind === "crisis") && "border-destructive/40",
+          (card.kind === "life" || card.kind === "deadline" || card.kind === "ceremony") &&
+            "border-primary/50",
         )}
       >
         <div className="relative">
@@ -677,6 +687,7 @@ export function CardScreen({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="label-caps text-primary">{card.stage}</span>
                 {card.curve && <Chip tone="amber">Curveball</Chip>}
+                {card.kind === "crisis" && <Chip tone="bad">Club in crisis</Chip>}
               </div>
               <h1 className="mt-2 text-4xl font-extrabold text-balance">{card.title}</h1>
             </div>
@@ -690,6 +701,37 @@ export function CardScreen({
               score={card.score ?? [0, 0]}
             />
           )}
+          {card.clock && (
+            <div
+              data-testid="deadline-clock"
+              className="mt-2.5 rounded-xl bg-background/55 px-3 py-2"
+              role="img"
+              aria-label={`${card.clock.time}. ${card.clock.left} minutes until the window shuts.`}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-display text-2xl font-extrabold text-primary tabular-nums">
+                  <Timer className="size-5" /> {card.clock.time}
+                </span>
+                <span
+                  className={cn(
+                    "label-caps",
+                    card.clock.left <= 60 ? "text-destructive" : "text-muted-foreground",
+                  )}
+                >
+                  {card.clock.left} min to the deadline
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-[width] duration-700",
+                    card.clock.left <= 60 ? "bg-destructive" : "bg-primary",
+                  )}
+                  style={{ width: `${Math.max(3, Math.min(100, (card.clock.left / 295) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
           <p className="mt-3 text-[1.02rem] leading-relaxed">{card.body}</p>
         </div>
       </Panel>
@@ -697,8 +739,7 @@ export function CardScreen({
       {!out ? (
         <div className="mt-3 space-y-2">
           {card.choices.map((c, i) => {
-            // Real life doesn't come with odds printed on it.
-            const o = c.p !== null && card.kind !== "life" ? odds(c.p) : null;
+            const o = c.p !== null && !plain ? odds(c.p) : null;
             return (
               <button
                 key={i}
@@ -728,11 +769,11 @@ export function CardScreen({
         <div className="slide-in mt-3 space-y-3" data-testid="outcome">
           <Panel
             className={cn(
-              card.kind !== "life" && out.success === true && "border-pitch/50",
-              card.kind !== "life" && out.success === false && "border-destructive/50",
+              !plain && out.success === true && "border-pitch/50",
+              !plain && out.success === false && "border-destructive/50",
             )}
           >
-            {out.success !== null && card.kind !== "life" && (
+            {out.success !== null && !plain && (
               <div
                 className={cn(
                   "mb-2 inline-flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wider",
@@ -995,7 +1036,15 @@ export function TournamentResult({ g, onNext }: { g: Game; onNext: () => void })
   );
 }
 
-export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
+export function Legacy({
+  g,
+  onNew,
+  onEpilogue,
+}: {
+  g: Game;
+  onNew: () => void;
+  onEpilogue: () => void;
+}) {
   const s = careerSummary(g);
   const e = g.ending;
   const ch = challengeResult(g);
@@ -1228,8 +1277,16 @@ export function Legacy({ g, onNew }: { g: Game; onNew: () => void }) {
             </Btn>
           </div>
         </Panel>
-        <Btn onClick={onNew}>New career</Btn>
+        <Btn variant="ghost" onClick={onNew}>
+          New career
+        </Btn>
       </div>
+      <StickyBar>
+        <Btn onClick={onEpilogue}>
+          {g.epilogue ? "Read the epilogue again" : "Years later..."}{" "}
+          <ArrowRight className="size-5" />
+        </Btn>
+      </StickyBar>
     </div>
   );
 }

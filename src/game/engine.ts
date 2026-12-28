@@ -87,6 +87,15 @@ import {
   seasonPeople,
   setManager,
 } from "./people";
+import {
+  ballonPlace,
+  buildEpilogue,
+  ceremonyCards,
+  CRISES,
+  crisisChance,
+  deadlineCard,
+  feeText,
+} from "./phase3";
 import { ABROAD_EVENTS, EVENTS, MONEY_EVENTS, NW_EVENTS, SPAIN_EVENTS } from "./events";
 import { INJURIES, MOMENTS, TOURNAMENT_MOMENTS } from "./moments";
 import type {
@@ -236,6 +245,10 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
     strength: 0.5,
     seen: {},
     parentManager: null,
+    deduction: 0,
+    deadline: null,
+    ballon: null,
+    epilogue: null,
   };
   g.manager = g.people.manager.name;
   g.offers = opts.startClub
@@ -570,10 +583,151 @@ function arriveAt(g: Game, clubId: string, rng: Rng, how: "first" | "move" | "lo
   );
 }
 
+/** How often a big move goes down to the last hours of the window. */
+export const DEADLINE_CHANCE = 0.55;
+
+/** A step up of this size is a big move: the sort that ends in a helicopter. */
+function isBigMove(g: Game, o: Offer): boolean {
+  // Once a career: nobody has two of these in him.
+  if (!g.clubId || o.kind !== "transfer" || g.flags["deadline"]) return false;
+  return clubInfo(g.clubMeta, o.clubId).rating >= myClub(g).rating + 3;
+}
+
 export function acceptOffer(g0: Game, offerId: string, rng: Rng, request = false): Game {
   const g = clone(g0);
   const o = g.offers.find((x) => x.id === offerId);
   if (!o || o.gone) return g;
+  if (isBigMove(g, o) && rng() < DEADLINE_CHANCE) beginDeadline(g, o, rng, request);
+  else signOffer(g, o, rng, request);
+  return g;
+}
+
+/** Starts deadline day for an offer, whatever the dice would have said. */
+export function deadlineDay(g0: Game, offerId: string, rng: Rng, request = false): Game {
+  const g = clone(g0);
+  const o = g.offers.find((x) => x.id === offerId);
+  if (!o || o.gone || !g.clubId || o.kind !== "transfer") return g;
+  beginDeadline(g, o, rng, request);
+  return g;
+}
+
+function ddCard(g: Game): Card {
+  const dd = g.deadline;
+  if (!dd) throw new Error("no deadline day");
+  const pers = g.player.personality;
+  return deadlineCard({
+    step: dd.step,
+    lost: dd.lost,
+    club: getClub(dd.offer.clubId).name,
+    cur: getClub(g.clubId).name,
+    agent: g.people.agent.name,
+    fee: feeText(dd.offer.fee),
+    wage: money(dd.offer.wage),
+    hijack: dd.hijack ? getClub(dd.hijack.clubId).name : null,
+    hijackWage: dd.hijack ? money(dd.hijack.wage) : "",
+    fitness: g.meters.fitness,
+    prone: g.prone,
+    showy: pers === "Showman" || pers === "Maverick" ? pers : null,
+    english: myClub(g).league.country === "ENG",
+    handle: handleOf(g),
+  });
+}
+
+function beginDeadline(g: Game, o: Offer, rng: Rng, request: boolean) {
+  const target = clubInfo(g.clubMeta, o.clubId);
+  const nw = isNW(g);
+  const ovr = overall(g);
+  const pool = CLUBS.filter((c) => c.id !== g.clubId && c.id !== o.clubId && (!nw || c.nw))
+    .map((c) => clubInfo(g.clubMeta, c.id))
+    .filter(
+      (ci) =>
+        !ci.league.money && Math.abs(ci.rating - target.rating) <= 3 && ovr - ci.rating >= -10,
+    );
+  let hijack: Offer | null = null;
+  if (pool.length && rng() < 0.75) {
+    const hj = pick(rng, pool);
+    hijack = mkOffer(g, hj.club.id, "transfer", rng);
+    hijack.stance = "open";
+    hijack.wage = Math.min(
+      roundMoney(Math.max(hijack.wage, o.wage) * 1.2),
+      roundMoney(wageBand(hj)[1] * youthWage(g.age)),
+    );
+    // A hijack with less money is just a phone call.
+    if (hijack.wage < o.wage * 1.05) hijack = null;
+  }
+  g.deadline = { offer: clone(o), hijack, lost: 0, step: 0, request, result: null };
+  g.flags["deadline"] = g.year;
+  g.offers = [];
+  g.cards = [ddCard(g)];
+  g.cardIndex = 0;
+  g.cardMode = "deadline";
+  g.outcome = null;
+  g.phase = "cards";
+}
+
+/** The next step of deadline day or, once it is settled, what came of it. */
+function advanceDeadline(g: Game, rng: Rng) {
+  const dd = g.deadline;
+  if (dd && dd.result === null && dd.step < 2) {
+    dd.step += 1;
+    g.cards.push(ddCard(g));
+    g.cardIndex = g.cards.length - 1;
+    return;
+  }
+  g.deadline = null;
+  g.cardMode = "season";
+  g.cards = [];
+  g.cardIndex = 0;
+  if (!dd) {
+    g.phase = "training";
+    return;
+  }
+  const wanted = getClub(dd.offer.clubId).name;
+  const from = g.clubId;
+  if (dd.result === "hijack" && dd.hijack) {
+    signOffer(g, dd.hijack, rng, false);
+    g.news.push(
+      `${wanted} had a press conference booked for nine the next morning. They held it anyway, to announce a new catering partner.`,
+    );
+    g.memories.push({
+      year: g.year,
+      text: `Was on his way to sign for ${wanted} on deadline day when ${getClub(dd.hijack.clubId).name} rang. Signed for them instead.`,
+      kind: "life",
+      clubId: from,
+      good: true,
+    });
+  } else if (dd.result === "collapse") {
+    g.offers = [];
+    g.flags["collapsed"] = g.year;
+    g.meters.morale = clamp(g.meters.morale - 10, 0, 100);
+    g.meters.trust = clamp(g.meters.trust - 6, 0, 100);
+    g.meters.fans = clamp(g.meters.fans - 3, 0, 100);
+    g.news = [
+      `The move to ${wanted} collapsed on deadline day. You are still a ${getClub(g.clubId).name} player. ${g.manager} says he 'never doubted your commitment', having watched you leave in a helicopter.`,
+    ];
+    g.memories.push({
+      year: g.year,
+      text: `The move to ${wanted} that died in a fax machine at one minute past eleven.`,
+      kind: "life",
+      clubId: g.clubId,
+      good: false,
+    });
+    g.phase = "training";
+  } else {
+    signOffer(g, dd.offer, rng, dd.request);
+    if (dd.lost >= 80)
+      g.memories.push({
+        year: g.year,
+        text: `Signed for ${wanted} with minutes of deadline day to spare.`,
+        kind: "life",
+        clubId: g.clubId,
+        good: true,
+      });
+  }
+}
+
+/** Puts pen to paper: the move, loan or new deal actually happens. */
+function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
   const first = g.clubId === "";
   if (o.kind === "renewal") {
     g.wage = o.wage;
@@ -634,7 +788,6 @@ export function acceptOffer(g0: Game, offerId: string, rng: Rng, request = false
     );
   }
   g.phase = first ? "hub" : "training";
-  return g;
 }
 
 /** Sends the agent back in for more money or a release clause. One go per offer. */
@@ -902,6 +1055,8 @@ const HINTS: [keyof Fx, string][] = [
   ["partner", "Family"],
   ["kid", "Family"],
   ["legacy", "Legacy"],
+  ["deduct", "League table"],
+  ["jump", "Your club"],
 ];
 /** What a choice touches, without giving the numbers away. */
 function hintFor(win: Fx, lose: Fx | undefined, gk: boolean): string {
@@ -1158,7 +1313,12 @@ export function trainingOptions(g: Game): TrainingDef[] {
   return out;
 }
 
-export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
+export function chooseTraining(
+  g0: Game,
+  id: string,
+  rng: Rng,
+  opts: { crisis?: string } = {},
+): Game {
   const g = clone(g0);
   const plan = TRAINING.find((t) => t.id === id);
   g.training = id;
@@ -1170,9 +1330,17 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
     20,
     80,
   );
+  // Second place in Paris is a long winter of proving a point.
+  if (g.flags["robbed"] === g.year - 1) g.form = clamp(g.form + 8, 0, 100);
   g.report = null;
   g.streak = 0;
+  g.deduction = 0;
+  buildSeason(g, rng, opts);
+  return g;
+}
 
+/** Deals the season's cards and puts each one at its place among the league games. */
+function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } = {}) {
   const quick = g.pace === "quick";
   const nE = quick ? 1 : 2;
   const nM = quick ? 1 : 3;
@@ -1225,6 +1393,15 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
     }
   }
 
+  // Now and then it is the club, not the player, that is in trouble.
+  let crisis: CardDef | undefined;
+  if (opts.crisis) crisis = CRISES.find((d) => d.id === opts.crisis);
+  else if (!opts.lead) {
+    const pc = crisisChance(g, L.base, L.money);
+    if (pc > 0 && rng() < pc) crisis = pick(rng, CRISES);
+  }
+  if (crisis) g.flags["crisis"] = g.year;
+
   const forced: CardDef[] = [];
   const need = (id2: string) => {
     const d = MOMENTS.find((m) => m.id === id2);
@@ -1263,6 +1440,7 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
     label?: string;
   }
   const slots: Slot[] = [];
+  if (crisis) slots.push({ def: crisis, kind: "crisis", at: 0 });
   const ePos = quick ? [0.3] : [0.12, 0.5];
   evs.forEach((d, i) =>
     slots.push({ def: d, kind: "event", at: d.summer ? 0 : Math.round((ePos[i] ?? 0.5) * total) }),
@@ -1297,27 +1475,32 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
     moment: 2,
     injury: 3,
     tournament: 4,
+    crisis: -1,
+    deadline: 5,
+    ceremony: 6,
   };
   slots.sort((a, b) => a.at - b.at || order[a.kind] - order[b.kind]);
 
   const injChance =
     0.07 + Math.max(0, g.age - 29) * 0.012 + (g.meters.fitness < 45 ? 0.08 : 0) + g.prone * 0.03;
   const injAt = rng() < injChance ? rint(rng, 1, Math.min(2, nM)) : -1;
-  const cards: Card[] = [];
+  const cards: Card[] = opts.lead ? [opts.lead] : [];
   let mi = 0;
   for (const sl of slots) {
     const month = monthAt(sl.at);
     const f = sl.fix !== undefined ? g.fixtures[sl.fix] : undefined;
     const stage =
-      sl.kind === "event"
-        ? sl.def.summer
-          ? "Pre-season"
-          : month
-        : sl.kind === "life"
-          ? `Real life · ${month}`
-          : f
-            ? `${month} · ${f.home ? "Home" : "Away"} v ${oppName(f)}`
-            : `${month} · ${sl.label ?? "Match"}`;
+      sl.kind === "crisis"
+        ? `Club crisis · ${month}`
+        : sl.kind === "event"
+          ? sl.def.summer
+            ? "Pre-season"
+            : month
+          : sl.kind === "life"
+            ? `Real life · ${month}`
+            : f
+              ? `${month} · ${f.home ? "Home" : "Away"} v ${oppName(f)}`
+              : `${month} · ${sl.label ?? "Match"}`;
     const oldMgr = g.manager;
     if (sl.def.id === "new_manager") setManager(g, rng, g.year);
     // Same story, different telling: a card never comes up word for word twice in a career.
@@ -1357,7 +1540,31 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
   g.outcome = null;
   g.phase = "cards";
   playTo(g, cards[0]?.at ?? 0, rng);
-  return g;
+}
+
+/** Walks out on a club in crisis: a new club the same week, and the season dealt again there. */
+function jumpShip(g: Game, card: Card, rng: Rng): string {
+  const nw = isNW(g);
+  const ovr = overall(g);
+  const all = CLUBS.filter((c) => c.id !== g.clubId && (!nw || c.nw))
+    .map((c) => clubInfo(g.clubMeta, c.id))
+    .filter((ci) => !ci.league.money);
+  const near = all.filter((ci) => ovr - ci.rating >= -4 && ovr - ci.rating <= 9);
+  const ci = weightedPick(rng, near.length ? near : all, (c) => {
+    const w = Math.exp(-Math.abs(ovr - c.rating - 1) / 5);
+    return isHome(g, c.league.country) ? w * 1.8 : w;
+  });
+  if (!ci) return "";
+  // Loose ends from the season that was dealt at the old club go back in the pile.
+  const loose = g.cards.filter((c) => FOLLOW_UPS.some((d) => d.id === c.id)).map((c) => c.id);
+  g.queue.unshift(...loose);
+  g.curveballs = g.curveballs.filter((c) => c.label || c.year !== g.year);
+  const o = mkOffer(g, ci.club.id, "free", rng);
+  signOffer(g, o, rng, false);
+  g.deduction = 0;
+  card.at = 0;
+  buildSeason(g, rng, { lead: card });
+  return `${ci.club.name} took you the same afternoon: ${money(o.wage)} a week, ${o.years} year${o.years > 1 ? "s" : ""}, and nobody in a grey suit in the car park.`;
 }
 
 function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; good: boolean }[] {
@@ -1500,6 +1707,39 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
     d.push({ label: "Release clause", amount: money(g.releaseClause), good: true });
   }
   if (fx.trophy) g.work.cupWon = true;
+  if (fx.deduct) {
+    g.deduction = fx.deduct;
+    // The best players are sold to keep the lights on.
+    g.strength = clamp(g.strength + 0.08, 0, 1);
+    d.push({ label: "League table", amount: `-${fx.deduct} points`, good: false });
+  }
+  const dd = g.deadline;
+  if (dd) {
+    if (fx.dd !== undefined) {
+      dd.lost += fx.dd;
+      d.push(
+        fx.dd >= 30
+          ? { label: "Clock", amount: `${fx.dd} minutes lost`, good: false }
+          : {
+              label: "Clock",
+              amount: fx.dd ? `only ${fx.dd} minutes lost` : "no time lost",
+              good: true,
+            },
+      );
+    }
+    if (fx.ddWage) {
+      dd.offer.wage = roundMoney(dd.offer.wage * (1 + fx.ddWage));
+      d.push({ label: "Wage offer", amount: `+${Math.round(fx.ddWage * 100)}%`, good: true });
+    }
+    if (fx.ddEnd) {
+      dd.result = fx.ddEnd;
+      d.push({
+        label: "Transfer",
+        amount: fx.ddEnd === "done" ? "done" : fx.ddEnd === "hijack" ? "hijacked" : "collapsed",
+        good: fx.ddEnd !== "collapse",
+      });
+    }
+  }
   return d;
 }
 
@@ -1523,6 +1763,28 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   let text = out.text;
   if (out.fx.agent === "new") text += ` ${newAgent(g, rng)}`;
   let bigMoment = false;
+  if (out.fx.jump) {
+    const landed = jumpShip(g, card, rng);
+    if (landed) text += ` ${landed}`;
+  }
+  if (out.fx.ddEnd === "done" || out.fx.ddEnd === "hijack") bigMoment = true;
+  const bd = g.ballon;
+  if (out.fx.ballon && bd) {
+    const won = bd.place === 1;
+    if (won) {
+      g.trophies.push({ year: bd.year, name: "Ballon d'Or" });
+      bigMoment = true;
+    }
+    g.memories.push({
+      year: bd.year,
+      text: won
+        ? "the Ballon d'Or: for one year, the best footballer on earth"
+        : `finishing ${bd.place === 2 ? "second" : "third"} in the Ballon d'Or, behind ${bd.winner}, and being very dignified about it`,
+      kind: "moment",
+      clubId: g.clubId,
+      good: true,
+    });
+  }
   if (g.cardMode === "season" && g.fixtures.length) {
     // The result of the game goes into the season as it was told.
     const nextUp = g.fixtures[Math.min(card.at ?? 0, g.fixtures.length - 1)];
@@ -1601,7 +1863,13 @@ export function next(g0: Game, rng: Rng): Game {
     return g;
   }
   if (g.cardMode === "tournament") finishTournament(g, rng);
-  else simulateSeason(g, rng);
+  else if (g.cardMode === "deadline") advanceDeadline(g, rng);
+  else if (g.cardMode === "ceremony") {
+    g.cardMode = "season";
+    g.cards = [];
+    g.cardIndex = 0;
+    summerOrTournament(g, rng);
+  } else simulateSeason(g, rng);
   return g;
 }
 
@@ -1868,6 +2136,40 @@ function simulateSeason(g: Game, rng: Rng) {
     if (medal) trophies.push("Champions League");
     finishNotes.push(`${ci.club.name} won the Champions League. This is not a typo.`);
   }
+  if (g.deduction > 0) {
+    const stood = g.flags["stood"] === g.year;
+    const club = ci.club.name;
+    if (leagueMove === "down") {
+      finishNotes.push(
+        `The ${g.deduction}-point deduction did for ${club} in the end. They would have had a chance without it.`,
+      );
+      if (stood) {
+        g.legacyPts += 1;
+        g.memories.push({
+          year: g.year + 1,
+          text: `Went down with ${club} rather than leave them to it.`,
+          kind: "life",
+          clubId: g.clubId,
+          good: true,
+        });
+      }
+    } else {
+      finishNotes.push(
+        `${club} finished ${ordinal(place)} having started the season ${g.deduction} points behind everybody else. The administrators have framed the final table.`,
+      );
+      if (stood) {
+        g.legacyPts += 2;
+        g.meters.fans = clamp(g.meters.fans + 10, 0, 100);
+        g.memories.push({
+          year: g.year + 1,
+          text: `the season ${club} stayed up from minus ${g.deduction}`,
+          kind: "moment",
+          clubId: g.clubId,
+          good: true,
+        });
+      }
+    }
+  }
   for (const t of trophies) g.trophies.push({ year: g.year + 1, name: t });
   if (leagueMove === "up" && L.up) g.clubMeta[g.clubId] = { league: L.up, tier: 4 };
   if (leagueMove === "down" && L.down)
@@ -1974,6 +2276,44 @@ function simulateSeason(g: Game, rng: Rng) {
     } else {
       intlText = `${nat.name}: in the conversation, not in the squad. Chance this year was about ${Math.round(intlChance * 100)}%.`;
     }
+  }
+
+  // The Ballon d'Or: only for the very best, at the very top, in a very good year.
+  g.ballon = null;
+  const bPlace = ballonPlace(
+    {
+      leagueBase: L.base,
+      moneyLeague: L.money,
+      ovr: ovr1,
+      rating,
+      share,
+      apps,
+      goals,
+      majors: trophies.filter((t) => MAJOR.test(t)).length,
+      cups: trophies.filter((t) => !MAJOR.test(t)).length,
+    },
+    rng,
+  );
+  if (bPlace !== null) {
+    const rv = g.people.rival;
+    const rivalWins = bPlace !== 1 && !rv.retired && rv.ovr >= 85 && rv.clubId !== "";
+    const elite = CLUBS.filter(
+      (c) => c.id !== g.clubId && c.tier === 1 && getLeague(c.league).base >= 78,
+    );
+    g.ballon = {
+      year: g.year + 1,
+      place: bPlace,
+      winner: rivalWins ? rv.name : `${pick(rng, FIRST_NAMES)} ${pick(rng, SURNAMES)}`,
+      winnerClub: rivalWins
+        ? getClub(rv.clubId).name
+        : elite.length
+          ? pick(rng, elite).name
+          : "somewhere warm",
+      shown: false,
+    };
+    around.notes.push(
+      `You are on the thirty-man shortlist for the Ballon d'Or. ${g.people.family.parent.replace(/^y/, "Y")} has looked up how to pronounce it and bought a hat.`,
+    );
   }
 
   const valueTo = valueOf(ovr1, g.age + 1, rating);
@@ -2198,6 +2538,39 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
 
 export function afterReport(g0: Game, rng: Rng): Game {
   const g = clone(g0);
+  const b = g.ballon;
+  if (b && !b.shown) {
+    // Paris first; the summer can wait.
+    b.shown = true;
+    const pers = g.player.personality;
+    g.cards = ceremonyCards({
+      place: b.place,
+      year: b.year,
+      winner: b.winner,
+      winnerClub: b.winnerClub,
+      club: getClub(g.clubId).name,
+      parent: g.people.family.parent,
+      agent: g.people.agent.name,
+      mgr: g.manager,
+      mentor: g.people.mentor.name,
+      handle: handleOf(g),
+      showy: pers === "Showman" || pers === "Maverick" ? pers : null,
+      times: g.flags["ballons"] ?? 0,
+      hadRow: (g.flags["robbedRow"] ?? 0) > 0,
+    });
+    g.flags["ballons"] = (g.flags["ballons"] ?? 0) + 1;
+    if (g.cards.length > 1) g.flags["robbedRow"] = g.year;
+    g.cardIndex = 0;
+    g.cardMode = "ceremony";
+    g.outcome = null;
+    g.phase = "cards";
+    return g;
+  }
+  summerOrTournament(g, rng);
+  return g;
+}
+
+function summerOrTournament(g: Game, rng: Rng) {
   const endYear = g.year + 1;
   if (endYear % 2 === 0 && g.intlActive) {
     const nat = nationOf(g);
@@ -2221,7 +2594,7 @@ export function afterReport(g0: Game, rng: Rng): Game {
       g.cardMode = "tournament";
       g.outcome = null;
       g.phase = "cards";
-      return g;
+      return;
     }
     startSummer(g, rng);
     g.news.unshift(
@@ -2231,10 +2604,9 @@ export function afterReport(g0: Game, rng: Rng): Game {
         `Qualification for the ${name} came down to the last night. ${nat.name} needed a win and got a draw. The whole country went to bed early.`,
       ]),
     );
-    return g;
+    return;
   }
   startSummer(g, rng);
-  return g;
 }
 
 function finishTournament(g: Game, rng: Rng) {
@@ -2364,6 +2736,10 @@ function startSummer(g: Game, rng: Rng) {
     );
     if (m.good && m.clubId === g.clubId) g.meters.fans = clamp(g.meters.fans + 2, 0, 100);
   }
+  if (g.flags["robbed"] === g.year - 1)
+    g.news.push(
+      "You have watched the Ballon d'Or ceremony back four times. You are not angry. You have said so to several people.",
+    );
   g.phase = "hub";
 }
 
@@ -2412,7 +2788,10 @@ const famous = (g: Game) => g.memories.filter((m) => m.kind === "moment" && m.go
 
 /** The moments supporters still bring up, best first. */
 export function famousMoments(g: Game): string[] {
-  const ms = g.memories.filter((m) => m.kind === "moment");
+  const all = g.memories.filter((m) => m.kind === "moment");
+  // The Ballon d'Or goes at the top of any list it is on.
+  const gold = (m: { text: string }) => m.text.includes("Ballon d'Or");
+  const ms = [...all.filter(gold), ...all.filter((m) => !gold(m))];
   return [...ms.filter((m) => m.good), ...ms.filter((m) => !m.good)]
     .slice(0, 4)
     .map((m) => `${m.text} (${getClub(m.clubId).name}, ${m.year})`);
@@ -2436,8 +2815,9 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
   const low = g.history.filter((r) => LOW.includes(r.leagueName)).length;
   const majors = s.trophies.filter((t) => MAJOR.test(t.name)).length;
   const wc = s.trophies.some((t) => t.name === "World Cup");
+  const golden = s.trophies.some((t) => t.name === "Ballon d'Or");
   if (isNW(g)) {
-    if (s.peak >= 86 || majors >= 3)
+    if (s.peak >= 86 || majors >= 3 || golden)
       return {
         title: "King of the North West",
         blurb:
@@ -2473,7 +2853,7 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
         "London rang. Madrid rang. You were at your nan's. A whole career without once changing your accent.",
     };
   }
-  if (s.peak >= 88 || (s.peak >= 86 && majors >= 6) || (wc && s.peak >= 85))
+  if (golden || s.peak >= 88 || (s.peak >= 86 && majors >= 6) || (wc && s.peak >= 85))
     return {
       title: "World Beater",
       blurb:
@@ -2590,6 +2970,46 @@ export function chooseAfter(g0: Game, id: string): Game {
   return g;
 }
 
+/** Years later: what he left behind. Written once, then kept. */
+export function seeEpilogue(g0: Game, rng: Rng): Game {
+  const g = clone(g0);
+  if (!g.ending || (g.phase !== "legacy" && g.phase !== "epilogue")) return g;
+  if (!g.epilogue) {
+    const s = careerSummary(g);
+    const firstClub = g.history[0]?.clubId ?? g.clubId;
+    const count = (id: string) => g.history.filter((r) => r.clubId === id).length;
+    const mainClub = [...s.clubs].sort((a, b) => count(b) - count(a))[0] ?? firstClub;
+    const song = g.memories.find((m) => m.good && m.kind === "moment" && m.clubId === firstClub);
+    g.epilogue = buildEpilogue(
+      g,
+      {
+        title: g.ending.title,
+        firstClub,
+        firstSeasons: count(firstClub),
+        mainClub,
+        mainSeasons: count(mainClub),
+        seasons: s.seasons,
+        apps: s.apps,
+        goals: s.goals,
+        peak: s.peak,
+        majors: s.trophies.filter((t) => MAJOR.test(t.name)).length,
+        trophies: s.trophies.length,
+        famous: famous(g),
+        song: song?.text ?? null,
+        after: g.ending.after?.id ?? null,
+      },
+      rng,
+    );
+  }
+  g.phase = "epilogue";
+  return g;
+}
+export function leaveEpilogue(g0: Game): Game {
+  const g = clone(g0);
+  if (g.phase === "epilogue") g.phase = "legacy";
+  return g;
+}
+
 export function canRetire(g: Game): boolean {
   return g.age >= 30 && g.phase === "hub";
 }
@@ -2618,6 +3038,7 @@ export function shareText(g: Game, extra: string[] = []): string {
     moments.length ? `Remembered for: ${moments.slice(0, 3).join("; ")}` : ``,
     curves.length ? `Life happened: ${curves.join("; ")}` : ``,
     g.ending?.after ? `Afterwards: ${g.ending.after.title}` : ``,
+    g.epilogue ? `Years later: ${g.epilogue.title}` : ``,
     ...extra,
     `Built by Rob Spitz Labs - https://robspitz.com`,
   ];
@@ -2673,6 +3094,10 @@ function migrate(g: Game): Game {
   def("strength", 0.5);
   def("seen", {});
   def("parentManager", null);
+  def("deduction", 0);
+  def("deadline", null);
+  def("ballon", null);
+  def("epilogue", null);
   if (g.report) {
     const r = g.report as unknown as Record<string, unknown>;
     if (r["notes"] === undefined) r["notes"] = [];

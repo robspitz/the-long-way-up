@@ -121,7 +121,9 @@ export function SeasonStrip({ g }: { g: Game }) {
         <span className="label-caps text-primary">
           {done.length
             ? `${sf.month} · ${sf.played} of ${sf.total} played`
-            : "Before a ball is kicked"}
+            : g.deduction > 0
+              ? `Before a ball is kicked · minus ${g.deduction} points`
+              : "Before a ball is kicked"}
         </span>
         {done.length > 0 && (
           <span className="flex items-center gap-1.5 font-display text-lg font-bold">
@@ -137,6 +139,12 @@ export function SeasonStrip({ g }: { g: Game }) {
         <>
           <div className="mt-1 text-xs text-muted-foreground">
             Won {sf.w} · Drawn {sf.d} · Lost {sf.l}
+            {g.deduction > 0 && (
+              <span className="text-destructive" data-testid="deduction">
+                {" "}
+                · {g.deduction} points deducted
+              </span>
+            )}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {fresh.map((m, i) => (

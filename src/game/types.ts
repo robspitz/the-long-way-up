@@ -81,6 +81,18 @@ export interface Fx {
   clause?: number;
   /** The club wins the cup, whatever the dice say. */
   trophy?: boolean;
+  /** League points taken off the club this season. */
+  deduct?: number;
+  /** Leave the club today for whoever will have you. */
+  jump?: boolean;
+  /** Deadline day: minutes lost. */
+  dd?: number;
+  /** Deadline day: how it ends. */
+  ddEnd?: "done" | "hijack" | "collapse";
+  /** Deadline day: fractional change to the wage on the table. */
+  ddWage?: number;
+  /** The Ballon d'Or result is read out. */
+  ballon?: boolean;
 }
 
 export interface ChoiceDef {
@@ -123,7 +135,8 @@ export interface Choice {
   /** What the choice touches, in plain words. */
   hint?: string;
 }
-export type CardKind = "event" | "moment" | "injury" | "tournament" | "life";
+export type CardKind =
+  "event" | "moment" | "injury" | "tournament" | "life" | "crisis" | "deadline" | "ceremony";
 export interface Card {
   id: string;
   kind: CardKind;
@@ -139,6 +152,8 @@ export interface Card {
   minute?: number;
   /** Score when the moment arrives: [yours, theirs]. */
   score?: [number, number];
+  /** Deadline day: the time, and minutes left before the window shuts. */
+  clock?: { time: string; left: number };
 }
 
 /** One league game of the season. */
@@ -290,7 +305,8 @@ export type Phase =
   | "report"
   | "tournamentResult"
   | "after"
-  | "legacy";
+  | "legacy"
+  | "epilogue";
 
 export interface Ending {
   kind: "retired" | "forced";
@@ -298,6 +314,38 @@ export interface Ending {
   title: string;
   blurb: string;
   after?: { id: string; title: string; text: string } | null;
+}
+
+/** A big move being finished against the clock. */
+export interface Deadline {
+  offer: Offer;
+  /** The club trying to steal the deal. */
+  hijack: Offer | null;
+  /** Minutes lost so far. */
+  lost: number;
+  step: number;
+  request: boolean;
+  result: "done" | "hijack" | "collapse" | null;
+}
+
+export interface Ballon {
+  year: number;
+  /** Finishing position, 1 to 30. */
+  place: number;
+  winner: string;
+  winnerClub: string;
+  shown: boolean;
+}
+
+export type EpilogueKind = "kid" | "academy" | "stand" | "street" | "forgotten";
+/** The last screen: years later. */
+export interface Epilogue {
+  kind: EpilogueKind;
+  year: number;
+  age: number;
+  title: string;
+  paras: string[];
+  clubId: string;
 }
 
 export interface Memory {
@@ -377,7 +425,7 @@ export interface Game {
   training: string | null;
   cards: Card[];
   cardIndex: number;
-  cardMode: "season" | "tournament";
+  cardMode: "season" | "tournament" | "deadline" | "ceremony";
   outcome: OutcomeView | null;
   work: SeasonWork;
   report: Report | null;
@@ -409,4 +457,9 @@ export interface Game {
   seen: Record<string, number>;
   /** The manager waiting at your parent club while you are out on loan. */
   parentManager: People["manager"] | null;
+  /** League points the club has had taken off this season. */
+  deduction: number;
+  deadline: Deadline | null;
+  ballon: Ballon | null;
+  epilogue: Epilogue | null;
 }
