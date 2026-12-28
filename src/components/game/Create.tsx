@@ -7,7 +7,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BACKGROUNDS, MODES, NATIONS, PACES, PERSONALITIES, POSITIONS, TRAITS } from "@/game/data";
+import {
+  BACKGROUNDS,
+  MODES,
+  NATIONS,
+  PACES,
+  PERSONALITIES,
+  POSITIONS,
+  traitsFor,
+} from "@/game/data";
 import type { Challenge } from "@/game/challenges";
 import type { PlayerSetup } from "@/game/types";
 import { cn } from "@/lib/utils";
@@ -86,14 +94,21 @@ export function Create({
     pace: "full",
   });
   const set = <K extends keyof PlayerSetup>(k: K, v: PlayerSetup[K]) =>
-    setP((o) => ({ ...o, [k]: v }));
+    setP((o) => {
+      const n = { ...o, [k]: v };
+      // Goalkeepers have their own traits: changing position never leaves the wrong kind chosen.
+      const ok = traitsFor(n.position);
+      if (!ok.some((t) => t.id === n.trait)) n.trait = ok[0]?.id ?? n.trait;
+      return n;
+    });
   const named = p.name.trim().length > 0;
   // Fills in everything but the name and goes straight to the last question.
   const surprise = () => {
+    const position = any(POSITIONS).id;
     setP((o) => ({
       ...o,
-      position: any(POSITIONS).id,
-      trait: any(TRAITS).id,
+      position,
+      trait: any(traitsFor(position)).id,
       personality: any(PERSONALITIES).id,
       background: any(BACKGROUNDS).id,
       foot: any(["Left", "Right", "Right", "Both"] as const),
@@ -235,7 +250,7 @@ export function Create({
           <div>
             <div className="label-caps mb-1.5">Your thing</div>
             <div className="grid grid-cols-2 gap-2">
-              {TRAITS.map((t) => (
+              {traitsFor(p.position).map((t) => (
                 <Option
                   key={t.id}
                   small

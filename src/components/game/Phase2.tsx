@@ -11,6 +11,7 @@ import {
 import { CHALLENGES, parseCode } from "@/game/challenges";
 import { compact, getClub, money } from "@/game/core";
 import { AFTER_OPTIONS } from "@/game/life";
+import { mgrStanding } from "@/game/arcs";
 import { AGENT_BLURB, handleOf, MGR_STYLES } from "@/game/people";
 import { MONTHS, oppName, seasonSoFar } from "@/game/season";
 import type { Game, Match, Report } from "@/game/types";
@@ -135,6 +136,12 @@ export function SeasonStrip({ g }: { g: Game }) {
           </span>
         )}
       </div>
+      {g.goal && (
+        <div className="mt-1 text-xs text-foreground/85" data-testid="season-goal">
+          <span className="label-caps mr-1">Season goal</span>
+          {g.goal.text}
+        </div>
+      )}
       {done.length > 0 && (
         <>
           <div className="mt-1 text-xs text-muted-foreground">
@@ -297,6 +304,7 @@ export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
   const pp = g.people;
   const f = pp.family;
   const style = MGR_STYLES.find((m) => m.id === pp.manager.style);
+  const stand = mgrStanding(g.meters.trust);
   const row = "grid grid-cols-[5.2rem_minmax(0,1fr)] gap-3 border-t border-border py-2.5";
   return (
     <Panel i={i}>
@@ -311,6 +319,18 @@ export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
           </div>
           <div className="text-sm text-muted-foreground">
             {style?.blurb} In charge since {pp.manager.since}.
+          </div>
+          <div className="mt-1.5" data-testid="mgr-standing">
+            <div className="flex items-center justify-between gap-2">
+              <Chip tone={stand.tone}>{stand.label}</Chip>
+              <span className="font-display text-sm font-bold tabular-nums">
+                {Math.round(g.meters.trust)}
+              </span>
+            </div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="meter-fill" style={{ width: `${Math.round(g.meters.trust)}%` }} />
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{stand.line}</p>
           </div>
         </div>
       </div>
@@ -374,10 +394,36 @@ export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
   );
 }
 
+/** A post, laid out the way posts are: handle, name, what was said, and who liked it. */
+export function Post({ g, text }: { g: Game; text: string }) {
+  const m = /^(@\S+): ([\s\S]*?)(?: \(([\d.,]+[km]?) likes\))?$/.exec(text);
+  const handle = m?.[1] ?? handleOf(g);
+  const body = (m?.[2] ?? text).replace(/^'([\s\S]*)'$/, "$1");
+  const likes = m?.[3];
+  return (
+    <div className="rounded-xl bg-muted/60 px-3 py-2 text-sm" data-testid="post">
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="font-semibold text-primary" data-testid="post-handle">
+          {handle}
+        </span>
+        <span className="text-muted-foreground">{g.player.name}</span>
+      </div>
+      <p className="mt-0.5 leading-snug">{body}</p>
+      {likes && (
+        <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+          <Heart className="size-3" /> {likes}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LifePanel({ g }: { g: Game }) {
   const followers = useCountUp(g.followers);
   const things = [
+    g.flags["flat"] && !g.flags["house"] ? "First flat" : null,
     g.flags["house"] ? "House" : null,
+    g.flags["entourage"] ? "Entourage" : null,
     g.flags["cars"] ? "Daft car" : null,
     g.flags["foundation"] ? "Foundation" : null,
     g.flags["home_paid"] ? "Mum's mortgage: paid" : null,
@@ -394,8 +440,21 @@ export function LifePanel({ g }: { g: Game }) {
           {compact(followers)} <span className="label-caps">followers</span>
         </span>
       </div>
-      <div className="mt-1 text-sm text-muted-foreground">{handleOf(g)}</div>
-      {g.posts[0] && <p className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">{g.posts[0]}</p>}
+      {g.chant && (
+        <p className="mt-2 text-sm" data-testid="chant">
+          <span className="label-caps mr-1">They sing</span>
+          <span className="italic">{g.chant.text}</span>
+          <span className="text-muted-foreground"> · {getClub(g.chant.clubId).name}</span>
+        </p>
+      )}
+      {g.posts.length === 0 && (
+        <div className="mt-1 text-sm text-muted-foreground">{handleOf(g)}</div>
+      )}
+      <div className="mt-2 space-y-1.5" data-testid="feed">
+        {g.posts.slice(0, 3).map((p, i) => (
+          <Post key={`${i}${p}`} g={g} text={p} />
+        ))}
+      </div>
       {things.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {things.map((t) => (

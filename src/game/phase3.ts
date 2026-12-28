@@ -134,7 +134,8 @@ export const CRISES: CardDef[] = [
 /** Chance, each season, that the club he is at hits the wall. Higher down the leagues. */
 export function crisisChance(g: Game, leagueBase: number, moneyLeague: boolean): number {
   if (moneyLeague || g.seasonNo < 1 || g.age < 18 || g.parentClubId) return 0;
-  const p = leagueBase <= 52 ? 0.025 : leagueBase <= 63 ? 0.016 : leagueBase <= 70 ? 0.008 : 0.003;
+  // Rare on purpose: about one career in ten ever sees its club go to the wall.
+  const p = leagueBase <= 52 ? 0.013 : leagueBase <= 63 ? 0.008 : leagueBase <= 70 ? 0.004 : 0.0015;
   return g.flags["crisis"] ? p * 0.2 : p;
 }
 

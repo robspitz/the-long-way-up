@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { RotateCcw, Volume2, VolumeX } from "lucide-react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -21,6 +20,7 @@ import {
   chooseTraining,
   currentCard,
   leaveEpilogue,
+  leaveStory,
   loadGame,
   negotiate,
   next,
@@ -28,6 +28,7 @@ import {
   retire,
   SAVE_KEY,
   seeEpilogue,
+  seeStory,
   setPace,
   stay,
   step,
@@ -35,7 +36,7 @@ import {
 import type { Game as GameState, Rng } from "@/game/types";
 import { Create } from "./Create";
 import { AfterScreen, ChallengesScreen, SeasonTicker } from "./Phase2";
-import { EpilogueScreen } from "./Phase3";
+import { EpilogueScreen, StoryScreen } from "./Phase3";
 import { crowd, play, setSound } from "./sound";
 import {
   CardScreen,
@@ -53,13 +54,79 @@ import { Logo } from "./Logo";
 
 const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
 
+/**
+ * Abandoning a career: staying is the bright button, leaving is the quiet one, and leaving
+ * has to be asked for twice.
+ */
+function RestartDialog({
+  name,
+  onConfirm,
+  children,
+}: {
+  name: string;
+  onConfirm: () => void;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setSure(false);
+      }}
+    >
+      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Abandon this career?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {name} will vanish without so much as a testimonial. The whole career is deleted from
+            this device and can't be brought back.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:flex-col-reverse sm:space-x-0">
+          <button
+            type="button"
+            data-testid="restart-delete"
+            onClick={() => {
+              if (!sure) return setSure(true);
+              setOpen(false);
+              setSure(false);
+              onConfirm();
+            }}
+            className={
+              sure
+                ? "min-h-10 rounded-lg border border-destructive/60 bg-destructive/10 px-3 text-sm font-medium text-destructive"
+                : "min-h-10 rounded-lg px-3 text-sm text-muted-foreground underline-offset-4 hover:underline"
+            }
+          >
+            {sure
+              ? "Tap again to delete this career for good"
+              : "Delete this career and start again"}
+          </button>
+          <AlertDialogCancel
+            data-testid="restart-keep"
+            className="mt-0 min-h-12 border-0 bg-(image:--gradient-amber) font-display text-lg font-bold uppercase tracking-wider text-primary-foreground shadow-(--shadow-glow) hover:brightness-110 hover:text-primary-foreground"
+          >
+            Keep playing
+          </AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 function Title({
   hasSave,
+  saveName,
   onNew,
   onContinue,
   onChallenges,
 }: {
   hasSave: boolean;
+  saveName: string;
   onNew: () => void;
   onContinue: () => void;
   onChallenges: () => void;
@@ -98,9 +165,18 @@ function Title({
       </div>
       <div className="rise-in mt-8 space-y-2.5" style={{ animationDelay: "250ms" }}>
         {hasSave && <Btn onClick={onContinue}>Continue career</Btn>}
-        <Btn variant={hasSave ? "ghost" : "primary"} onClick={onNew}>
-          {hasSave ? "Start a new career" : "Start a career"}
-        </Btn>
+        {hasSave ? (
+          <RestartDialog name={saveName} onConfirm={onNew}>
+            <button
+              type="button"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-input bg-secondary/60 px-5 font-display text-lg font-bold uppercase tracking-wider text-foreground transition duration-200 hover:bg-accent"
+            >
+              Start a new career
+            </button>
+          </RestartDialog>
+        ) : (
+          <Btn onClick={onNew}>Start a career</Btn>
+        )}
         <Btn variant="ghost" onClick={onChallenges}>
           Challenges and seed codes
         </Btn>
@@ -241,6 +317,7 @@ export function Game() {
     body = (
       <Title
         hasSave={g !== null}
+        saveName={g?.player.name ?? "He"}
         onContinue={() => setView("play")}
         onNew={() => (g ? restart() : setView("create"))}
         onChallenges={() => setView("challenges")}
@@ -313,7 +390,17 @@ export function Game() {
     body = (
       <EpilogueScreen g={g} ep={g.epilogue} onBack={() => act(leaveEpilogue)} onNew={restart} />
     );
-  else body = <Legacy g={g} onNew={restart} onEpilogue={() => act(seeEpilogue)} />;
+  else if (g.phase === "story" && g.story)
+    body = <StoryScreen g={g} story={g.story} onBack={() => act(leaveStory)} onNew={restart} />;
+  else
+    body = (
+      <Legacy
+        g={g}
+        onNew={restart}
+        onEpilogue={() => act(seeEpilogue)}
+        onStory={() => act(seeStory)}
+      />
+    );
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4">
@@ -348,31 +435,20 @@ export function Game() {
           >
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </button>
-          {view === "play" && g && g.phase !== "legacy" && g.phase !== "epilogue" && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+          {view === "play" &&
+            g &&
+            g.phase !== "legacy" &&
+            g.phase !== "epilogue" &&
+            g.phase !== "story" && (
+              <RestartDialog name={g.player.name} onConfirm={restart}>
                 <button
                   type="button"
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
                 >
                   <RotateCcw className="size-4" /> New career
                 </button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Abandon this career?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {g.player.name} will vanish without so much as a testimonial. This can't be
-                    undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep playing</AlertDialogCancel>
-                  <AlertDialogAction onClick={restart}>Start again</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+              </RestartDialog>
+            )}
         </div>
       </header>
       <main

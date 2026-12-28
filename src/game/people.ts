@@ -4,6 +4,7 @@ import {
   clamp,
   clubInfo,
   compact,
+  fresh,
   getClub,
   money,
   myClub,
@@ -275,15 +276,23 @@ export function seasonPeople(
       const fancied =
         rng() < clamp(0.55 + (s.rating > 0 ? (s.rating - 6.8) * 0.4 : -0.2), 0.15, 0.9);
       g.flags["sackings"] = (g.flags["sackings"] ?? 0) + 1;
+      // A new man starts everybody from scratch: favourites and outcasts alike.
+      const was = g.meters.trust;
+      const reset =
+        was >= 75
+          ? " Everything you had built with the old man counts for nothing now; you are a name on a list again."
+          : was <= 35
+            ? " Whatever the old man thought of you went out of the door with him. A clean slate."
+            : "";
       if (fancied) {
-        g.meters.trust = clamp(Math.max(g.meters.trust, 58), 0, 100);
+        g.meters.trust = clamp(56 + (s.rating > 0 ? (s.rating - 6.8) * 10 : 0), 50, 64);
         notes.push(
-          `${old} has ${left ? "left for a bigger job, as successful men do" : "been sacked, with the club's 'sincere thanks'"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)} He has asked the staff about you and nodded at the answers.`,
+          `${old} has ${left ? "left for a bigger job, as successful men do" : "been sacked, with the club's 'sincere thanks'"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)} He has asked the staff about you and nodded at the answers.${reset}`,
         );
       } else {
-        g.meters.trust = clamp(g.meters.trust - 18, 12, 45);
+        g.meters.trust = clamp(38 + (s.rating > 0 ? (s.rating - 6.8) * 8 : -4), 26, 44);
         notes.push(
-          `${old} has ${left ? "left for a bigger job" : "been sacked. He cleared his office in a carrier bag"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)} He does not obviously fancy you, and called you by the wrong name twice in one meeting.`,
+          `${old} has ${left ? "left for a bigger job" : "been sacked. He cleared his office in a carrier bag"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)} He does not obviously fancy you, and called you by the wrong name twice in one meeting.${reset}`,
         );
       }
     }
@@ -310,24 +319,77 @@ export function seasonPeople(
     const cur = r.clubId ? clubInfo(g.clubMeta, r.clubId) : null;
     let moved = false;
     if (!cur || Math.abs(cur.rating - r.ovr) > 5 || rng() < 0.12) moved = placeRival(g, rng);
+    // Every so often the club that signs him is yours.
+    if (
+      moved &&
+      !g.parentClubId &&
+      g.clubSeasons >= 1 &&
+      !g.flags["rv_mate"] &&
+      Math.abs(myClub(g).rating - r.ovr) <= 4 &&
+      rng() < 0.2
+    )
+      r.clubId = g.clubId;
     const ci = clubInfo(g.clubMeta, r.clubId);
     if (rng() < (ci.tier === 1 ? 0.14 : 0.03)) r.trophies += 1;
     const his = Math.round(r.ovr);
     const ahead = mine >= his;
     if (ahead) r.ahead += 1;
-    const where = `${r.name}${moved ? ` has moved to ${ci.club.name}` : ` is at ${ci.club.name}`}, rated ${his}`;
+    const mate = r.clubId === g.clubId;
+    const where = mate
+      ? `${r.name} ${moved ? `has signed for ${ci.club.name}, your club, to play in your position` : `is still in your dressing room at ${ci.club.name}`}, rated ${his}`
+      : `${r.name}${moved ? ` has moved to ${ci.club.name}` : ` is at ${ci.club.name}`}, rated ${his}`;
     let line: string;
     if (a >= 34 && (r.ovr < 62 || rng() < 0.3)) {
       r.retired = true;
       line = `${r.name} has retired at ${a}, and will now explain football on the television - to you, specifically, it will feel.`;
     } else if (mine - his >= 4)
-      line = `${where}. You are ${mine}. He has stopped liking your posts.`;
+      line = `${where}. You are ${mine}. ${fresh(
+        g,
+        "rv:far",
+        [
+          "He has stopped liking your posts.",
+          "His agent has stopped mentioning you in interviews, which is its own kind of mention.",
+          "He was asked about you on the radio and talked about the weather.",
+          "He has started saying comparisons are 'for the media'.",
+        ],
+        rng,
+      )}`;
     else if (ahead)
-      line = `${where}. You are ${mine}: a nose in front. He will have noticed. He notices everything.`;
+      line = `${where}. You are ${mine}: ${fresh(
+        g,
+        "rv:nose",
+        [
+          "a nose in front. He will have noticed. He notices everything.",
+          "just ahead. He knows the numbers as well as you do, and checks them as often.",
+          "in front by a whisker, and he has hired a new fitness coach.",
+          "ahead, narrowly. Neither of you would ever admit to looking.",
+        ],
+        rng,
+      )}`;
     else if (his - mine >= 4)
-      line = `${where}. You are ${mine}. In his documentary you are 'a lad I came through with'.`;
+      line = `${where}. You are ${mine}. ${fresh(
+        g,
+        "rv:behind",
+        [
+          "In his documentary you are 'a lad I came through with'.",
+          "He was asked about you last month and needed the surname repeating.",
+          "His boot deal is worth more than your contract. Somebody has made a graphic.",
+          "He sent a signed shirt to your old youth club. It is in a frame. You have seen the frame.",
+        ],
+        rng,
+      )}`;
     else
-      line = `${where} to your ${mine}. ${g.people.family.parent === "your mum" ? "Your mum" : "Your dad"} says it isn't a competition. It is.`;
+      line = `${where} to your ${mine}. ${fresh(
+        g,
+        "rv:close",
+        [
+          `${g.people.family.parent === "your mum" ? "Your mum" : "Your dad"} says it isn't a competition. It is.`,
+          "Level, near enough, for another year. It is exhausting for both of you.",
+          "The papers have run the comparison table again. You have both pretended not to read it.",
+          "He is one good month from going past you, and knows it.",
+        ],
+        rng,
+      )}`;
     rival = { name: r.name, clubId: r.clubId, ovr: his, line, ahead };
   }
 

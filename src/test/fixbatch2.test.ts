@@ -208,8 +208,15 @@ describe("match moments", () => {
           seeded(seed * 10 + yr),
         );
         const moments = s.cards.filter((c) => c.kind === "moment");
+        // One game: a single moment, or one big match told in three parts.
+        if (moments[0]?.act) {
+          expect(moments.length).toBe(3);
+          expect(new Set(moments.map((m) => m.fix ?? m.opp)).size).toBe(1);
+          continue;
+        }
         expect(moments.length).toBe(1);
-        expect(big).toContain(moments[0]?.id);
+        if (moments[0]?.rare) continue;
+        expect([...big, "rival_h2h"]).toContain(moments[0]?.id);
         if (moments[0]?.id !== "debut" && moments[0]?.at !== undefined)
           expect(moments[0].at).toBeGreaterThan(s.fixtures.length * 0.5);
       }

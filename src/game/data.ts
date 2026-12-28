@@ -550,7 +550,8 @@ export const TRAINING: TrainingDef[] = [
   {
     id: "gk_distribution",
     name: "Distribution work",
-    blurb: "Sixty-yard passes at a traffic cone, which makes fewer runs than your winger but holds its position.",
+    blurb:
+      "Sixty-yard passes at a traffic cone, which makes fewer runs than your winger but holds its position.",
     effect: "Technical attributes grow, Confidence up",
     cat: "tech",
     fx: { confidence: 4 },
@@ -568,7 +569,8 @@ export const TRAINING: TrainingDef[] = [
   {
     id: "gk_crosses",
     name: "Claiming crosses",
-    blurb: "A bag of balls, a wide man, and three academy centre-halves paid in sandwiches to get in your way.",
+    blurb:
+      "A bag of balls, a wide man, and three academy centre-halves paid in sandwiches to get in your way.",
     effect: "Mental attributes grow (Command, Positioning), Manager Trust up",
     cat: "ment",
     fx: { trust: 3 },

@@ -1890,6 +1890,12 @@ export const AFTER_OPTIONS: { id: string; title: string; blurb: string }[] = [
     blurb: "Cones, cold mornings and thirty eleven-year-olds who've never heard of you.",
   },
   {
+    id: "business",
+    title: "Go into business",
+    blurb:
+      "Your name over a door, a ledger, and a great many opinions from people who used to cheer.",
+  },
+  {
     id: "beach",
     title: "Disappear to a beach in Spain",
     blurb: "No phone. A bar with the football on. Lunch at three.",

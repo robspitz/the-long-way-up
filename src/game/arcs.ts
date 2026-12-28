@@ -1,7 +1,6 @@
 import { CLUBS } from "./clubs";
 import { clubInfo, getClub, isHome, isNW, myClub, overall } from "./core";
 import { SURNAMES } from "./data";
-import { penSave } from "./keeper";
 import type { CardDef, Game, Position, SeasonGoal } from "./types";
 
 /**
@@ -76,6 +75,7 @@ export function arcCtx(g: Game): Record<string, string> {
     suitor: sc?.club.name ?? "a club abroad",
     suitorLand: sc?.league.countryName ?? "abroad",
     chant: g.chant?.text ?? "",
+    feudYears: String(Math.max(2, g.year - flag(g, "rival_feud"))),
     stake:
       myClub(g).tier >= 3 ? "stay in the division" : "finish where the season has been heading",
     mirror: young
@@ -779,7 +779,6 @@ export const ARC_EVENTS: CardDef[] = [
       {
         label: "Put them all on the payroll of your foundation and make them work.",
         only: ["Leader", "Professional", "Cross Claimer"],
-        when: undefined,
         win: [
           "The man who carried your phone turns out to be good with eight-year-olds. The barber actually is a barber. Tricky runs the minibus. It is the best signing you ever make.",
           { moneyW: -4, morale: 8, fans: 6, legacy: 2, flag: "no_entourage" },
@@ -1658,5 +1657,3 @@ export function judgeGoal(goal: SeasonGoal, s: GoalStats): { met: boolean; resul
       return { met: s.starter, result: s.starter ? "still a starter" : "lost your place" };
   }
 }
-
-export { penSave };

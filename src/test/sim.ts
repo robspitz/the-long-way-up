@@ -13,7 +13,7 @@ import {
   retire,
   stay,
 } from "@/game/engine";
-import { BACKGROUNDS, NATIONS, POSITIONS, PERSONALITIES, TRAITS } from "@/game/data";
+import { BACKGROUNDS, NATIONS, POSITIONS, PERSONALITIES, traitsFor } from "@/game/data";
 import { ROLE_RANK } from "@/game/core";
 import type { Game, Mode, Rng } from "@/game/types";
 
@@ -31,13 +31,15 @@ export function playCareer(
 ): Game {
   const rng: Rng = seeded(seed);
   const at = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)] as T;
+  const nat = nation ?? at(NATIONS).name;
+  const position = at(POSITIONS).id;
   let g = newGame(
     {
       name: "Test Player",
-      nation: nation ?? at(NATIONS).name,
-      position: at(POSITIONS).id,
+      nation: nat,
+      position,
       foot: "Right",
-      trait: at(TRAITS).id,
+      trait: at(traitsFor(position)).id,
       personality: at(PERSONALITIES).id,
       background: at(BACKGROUNDS).id,
       mode,
@@ -97,7 +99,7 @@ export function playCareer(
       onSeason?.(g);
       g = afterReport(g, rng);
     } else if (g.phase === "after") {
-      g = chooseAfter(g, at(["pundit", "manager", "coach", "beach"]));
+      g = chooseAfter(g, at(["pundit", "manager", "coach", "beach", "business"]));
     } else if (g.phase === "tournamentResult") {
       onSeason?.(g);
       g = afterTournament(g, rng);

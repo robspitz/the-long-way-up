@@ -310,10 +310,27 @@ export function playTo(g: Game, upTo: number, rng: Rng): void {
     m.ga = ga;
     m.done = true;
     m.pos = posAfter(g, i);
+    // Results rub off: a good month lifts him, a bad one drags, a little more with each game.
+    const pts = gf > ga ? 3 : gf === ga ? 1 : 0;
+    const d = (pts - (3 * win + 0.24)) * 0.55;
+    g.form = clamp(g.form + d, 0, 100);
+    g.meters.confidence = clamp(g.meters.confidence + d * 0.45, 0, 100);
   }
 }
 
-export type FixKind = "any" | "rival" | "old" | "away" | "home" | "first" | "last";
+/** Writes in the result of a game that was told in several parts. */
+export function settle(g: Game, i: number, gf: number, ga: number, mine: number): void {
+  const m = g.fixtures[i];
+  if (!m) return;
+  m.gf = gf;
+  m.ga = ga;
+  m.mine = Math.min(gf, mine);
+  m.done = true;
+  m.star = true;
+  m.pos = posAfter(g, i);
+}
+
+export type FixKind = "any" | "rival" | "old" | "away" | "home" | "first" | "last" | "them";
 
 /** Finds the league game a match moment belongs to, and makes the opponent fit the story. */
 export function placeMoment(g: Game, kind: FixKind, target: number, used: Set<number>): number {
@@ -325,7 +342,13 @@ export function placeMoment(g: Game, kind: FixKind, target: number, used: Set<nu
   const f = g.fixtures[i];
   if (!f) return i;
   const want =
-    kind === "rival" ? (derbyRival(g)?.id ?? null) : kind === "old" ? g.prevClubId : null;
+    kind === "rival"
+      ? (derbyRival(g)?.id ?? null)
+      : kind === "old"
+        ? g.prevClubId
+        : kind === "them"
+          ? g.people.rival.clubId || null
+          : null;
   if (want && want !== g.clubId && f.opp !== want) {
     const other = g.fixtures.find((x, k) => x.opp === want && k > i && !used.has(k));
     if (other) {

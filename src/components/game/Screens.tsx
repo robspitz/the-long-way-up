@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  BookOpen,
   Check,
   ChevronDown,
   Copy,
@@ -12,6 +13,7 @@ import {
   Plane,
   Share2,
   Snowflake,
+  Target,
   Timer,
   Trophy,
   X,
@@ -51,7 +53,7 @@ import { oppName } from "@/game/season";
 import type { AttrChange, Game, Offer, Pace } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { downloadBlob, renderLegacyImage } from "./legacyImage";
-import { Confetti, LifePanel, PeoplePanel, SeasonStrip } from "./Phase2";
+import { Confetti, LifePanel, PeoplePanel, Post, SeasonStrip } from "./Phase2";
 import {
   AgeBadge,
   Btn,
@@ -345,6 +347,7 @@ export function Hub({
   const ci = myClub(g);
   const defs = attrDefs(g.player.position);
   const showCs = g.history.some((h) => h.cs !== null);
+  const gk = g.player.position === "GK";
   const expired = g.contractYears <= 0;
   const [confirm, setConfirm] = useState(false);
   return (
@@ -485,9 +488,19 @@ export function Hub({
                   <th className="w-[2.9rem] py-1.5 font-semibold">Year</th>
                   <th className="font-semibold">Club</th>
                   <th className="w-7 text-right font-semibold">Ap</th>
-                  <th className="w-6 text-right font-semibold">G</th>
-                  <th className="w-6 text-right font-semibold">A</th>
-                  {showCs && <th className="w-6 text-right font-semibold">CS</th>}
+                  {gk ? (
+                    <>
+                      <th className="w-6 text-right font-semibold">CS</th>
+                      <th className="w-8 text-right font-semibold">Sv</th>
+                      <th className="w-7 text-right font-semibold">GA</th>
+                    </>
+                  ) : (
+                    <>
+                      <th className="w-6 text-right font-semibold">G</th>
+                      <th className="w-6 text-right font-semibold">A</th>
+                      {showCs && <th className="w-6 text-right font-semibold">CS</th>}
+                    </>
+                  )}
                   <th className="w-9 text-right font-semibold">Rtg</th>
                   <th className="w-8 text-right font-semibold">Ovr</th>
                 </tr>
@@ -512,9 +525,19 @@ export function Hub({
                       </span>
                     </td>
                     <td className="text-right">{h.apps}</td>
-                    <td className="text-right">{h.goals}</td>
-                    <td className="text-right">{h.assists}</td>
-                    {showCs && <td className="text-right">{h.cs ?? "-"}</td>}
+                    {gk ? (
+                      <>
+                        <td className="text-right">{h.cs ?? "-"}</td>
+                        <td className="text-right">{h.saves ?? "-"}</td>
+                        <td className="text-right">{h.conceded ?? "-"}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="text-right">{h.goals}</td>
+                        <td className="text-right">{h.assists}</td>
+                        {showCs && <td className="text-right">{h.cs ?? "-"}</td>}
+                      </>
+                    )}
                     <td className="text-right">{h.rating ? h.rating.toFixed(1) : "-"}</td>
                     <td className="text-right font-bold text-primary">{h.ovr}</td>
                   </tr>
@@ -637,9 +660,11 @@ function odds(p: number): { text: string; tone: "pitch" | "amber" | "bad" } {
   return { text: `${word} · ${pct}%`, tone: pct >= 56 ? "pitch" : pct >= 45 ? "amber" : "bad" };
 }
 
-function Scoreboard({ g, minute, score, fix }: Scoreline & { g: Game }) {
-  const f = g.fixtures[fix];
-  if (!f) return null;
+function Scoreboard({ g, minute, score, fix, opp: other }: Scoreline & { g: Game }) {
+  const real = fix !== undefined ? g.fixtures[fix] : undefined;
+  if (!real && !other) return null;
+  // A cup final is not one of the league games: it has an opponent and nothing else.
+  const f = real ?? { home: true, done: false, gf: 0, ga: 0, opp: "", name: other ?? "" };
   const me = myClub(g).club.name;
   const opp = oppName(f);
   const [a, b] = f.done ? [f.gf, f.ga] : score;
@@ -673,7 +698,8 @@ function Scoreboard({ g, minute, score, fix }: Scoreline & { g: Game }) {
 interface Scoreline {
   minute: number;
   score: [number, number];
-  fix: number;
+  fix?: number | undefined;
+  opp?: string | undefined;
 }
 
 export function CardScreen({
@@ -738,16 +764,25 @@ export function CardScreen({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="label-caps text-primary">{card.stage}</span>
                 {card.curve && <Chip tone="amber">Curveball</Chip>}
+                {card.rare && <Chip tone="amber">Once in a blue moon</Chip>}
+                {card.act && (
+                  <span data-testid="act">
+                    <Chip tone="pitch">
+                      Big match · part {card.act.n} of {card.act.of}
+                    </Chip>
+                  </span>
+                )}
                 {card.kind === "crisis" && <Chip tone="bad">Club in crisis</Chip>}
               </div>
               <h1 className="mt-2 text-4xl font-extrabold text-balance">{card.title}</h1>
             </div>
             <AgeBadge age={g.age} season={seasonLabel(g.year)} small />
           </div>
-          {card.fix !== undefined && (
+          {(card.fix !== undefined || card.opp) && (
             <Scoreboard
               g={g}
               fix={card.fix}
+              opp={card.opp}
               minute={card.minute ?? 60}
               score={card.score ?? [0, 0]}
             />
@@ -846,9 +881,9 @@ export function CardScreen({
               </div>
             )}
             {out.post && (
-              <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-sm" data-testid="post">
-                {out.post}
-              </p>
+              <div className="mt-3">
+                <Post g={g} text={out.post} />
+              </div>
             )}
           </Panel>
           <StickyBar className="mt-0">
@@ -901,16 +936,47 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
           )}
           <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
         </Panel>
-        <div className="rise-in grid grid-cols-4 gap-2" style={{ animationDelay: "80ms" }}>
-          <Stat label="Apps" value={r.apps} sub={r.games ? `of ${r.games} games` : undefined} />
-          <Stat label="Goals" value={r.goals} />
-          <Stat label="Assists" value={r.assists} />
-          <Stat
-            label={r.cs !== null ? "Cl. sheets" : "Rating"}
-            value={r.cs !== null ? r.cs : r.rating ? r.rating.toFixed(2) : "-"}
-          />
-        </div>
-        {r.cs !== null && (
+        {r.goal && (
+          <Panel
+            className={cn(r.goal.met ? "border-pitch/50" : "border-destructive/30")}
+            data-testid="goal-result"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="label-caps flex items-center gap-1.5">
+                <Target className="size-3.5" /> This season's goal
+              </span>
+              <Chip tone={r.goal.met ? "pitch" : "bad"}>{r.goal.met ? "Done" : "Missed"}</Chip>
+            </div>
+            <p className="mt-1 text-[0.95rem]">
+              {r.goal.text}. <span className="text-muted-foreground">You: {r.goal.result}.</span>
+            </p>
+          </Panel>
+        )}
+        {r.gk ? (
+          <div
+            className="rise-in grid grid-cols-3 gap-2"
+            style={{ animationDelay: "80ms" }}
+            data-testid="gk-stats"
+          >
+            <Stat label="Apps" value={r.apps} sub={r.games ? `of ${r.games} games` : undefined} />
+            <Stat label="Cl. sheets" value={r.cs ?? 0} />
+            <Stat label="Saves" value={r.gk.saves} />
+            <Stat label="Conceded" value={r.gk.conceded} />
+            <Stat label="Errors" value={r.gk.errors} sub="leading to goals" />
+            <Stat label="Rating" value={r.rating ? r.rating.toFixed(2) : "-"} />
+          </div>
+        ) : (
+          <div className="rise-in grid grid-cols-4 gap-2" style={{ animationDelay: "80ms" }}>
+            <Stat label="Apps" value={r.apps} sub={r.games ? `of ${r.games} games` : undefined} />
+            <Stat label="Goals" value={r.goals} />
+            <Stat label="Assists" value={r.assists} />
+            <Stat
+              label={r.cs !== null ? "Cl. sheets" : "Rating"}
+              value={r.cs !== null ? r.cs : r.rating ? r.rating.toFixed(2) : "-"}
+            />
+          </div>
+        )}
+        {r.cs !== null && !r.gk && (
           <div className="rise-in">
             <Stat label="Average rating" value={r.rating ? r.rating.toFixed(2) : "-"} />
           </div>
@@ -1091,12 +1157,16 @@ export function Legacy({
   g,
   onNew,
   onEpilogue,
+  onStory,
 }: {
   g: Game;
   onNew: () => void;
   onEpilogue: () => void;
+  onStory: () => void;
 }) {
   const s = careerSummary(g);
+  const gk = g.player.position === "GK";
+  const saves = g.history.reduce((a, h) => a + (h.saves ?? 0), 0);
   const e = g.ending;
   const ch = challengeResult(g);
   const code = seedCode(g);
@@ -1219,9 +1289,22 @@ export function Legacy({
             <div className="mt-4 grid grid-cols-3 gap-2">
               <Stat label="Peak" value={peak} />
               <Stat label="Apps" value={s.apps} />
-              <Stat label="Goals" value={s.goals} />
-              <Stat label="Assists" value={s.assists} />
-              <Stat label={showCs ? "Cl. sheets" : "Seasons"} value={showCs ? s.cs : s.seasons} />
+              {gk ? (
+                <>
+                  <Stat label="Cl. sheets" value={s.cs} />
+                  <Stat label="Saves" value={saves} />
+                  <Stat label="Seasons" value={s.seasons} />
+                </>
+              ) : (
+                <>
+                  <Stat label="Goals" value={s.goals} />
+                  <Stat label="Assists" value={s.assists} />
+                  <Stat
+                    label={showCs ? "Cl. sheets" : "Seasons"}
+                    value={showCs ? s.cs : s.seasons}
+                  />
+                </>
+              )}
               <Stat label="Caps" value={s.caps} />
             </div>
             <div className="label-caps mt-4 mb-2">Clubs ({s.clubs.length})</div>
@@ -1333,10 +1416,14 @@ export function Legacy({
         </Btn>
       </div>
       <StickyBar>
-        <Btn onClick={onEpilogue}>
-          {g.epilogue ? "Read the epilogue again" : "Years later..."}{" "}
-          <ArrowRight className="size-5" />
-        </Btn>
+        <div className="grid grid-cols-2 gap-2">
+          <Btn variant="ghost" onClick={onStory} className="px-2 text-base">
+            <BookOpen className="size-5" /> The story
+          </Btn>
+          <Btn onClick={onEpilogue} className="px-2 text-base">
+            {g.epilogue ? "Epilogue" : "Years later..."} <ArrowRight className="size-5" />
+          </Btn>
+        </div>
       </StickyBar>
     </div>
   );

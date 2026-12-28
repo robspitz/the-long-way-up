@@ -8,6 +8,7 @@ import {
   compact,
   derbyRival,
   fill,
+  fresh,
   getClub,
   getLeague,
   isAbroadNow,
@@ -41,10 +42,12 @@ import {
   ATTRS,
   BACKGROUNDS,
   CONTINENTAL,
+  GK_TRAIT_FOR,
   MANAGERS,
   POS_NAME,
   SURNAMES,
   TRAINING,
+  TRAIT_KIN,
   TRAITS,
   type TrainingDef,
 } from "./data";
@@ -56,6 +59,7 @@ import {
   playTo,
   resolveMoment,
   scoreIn,
+  settle,
   spreadGoals,
   stateIn,
   tableView,
@@ -99,6 +103,27 @@ import {
   feeText,
 } from "./phase3";
 import { NONLEAGUE_IDS, dropLeague } from "./nonleague";
+import { GK_MEMORY, GK_MOMENTS, GK_OVERRIDES, GK_SKIP } from "./keeper";
+import {
+  ARC_EVENTS,
+  ARC_FOLLOW,
+  ARC_GK,
+  ARC_MEMORY,
+  arcCtx,
+  chantFor,
+  cousinOf,
+  ECHOES,
+  judgeGoal,
+  pickGoal,
+  RARE_CHANCE,
+  RARE_EVENTS,
+  RARE_MOMENTS,
+  RIVAL_MOMENTS,
+  suitorOf,
+  TOURNAMENT_EXTRA,
+} from "./arcs";
+import { BIG_GK, BIG_MATCHES, type BigMatch } from "./bigmatch";
+import { buildStory } from "./story";
 import {
   ABROAD_EVENTS,
   EVENTS,
@@ -115,6 +140,7 @@ import type {
   Card,
   CardDef,
   CardKind,
+  ChoiceDef,
   Cat,
   Choice,
   Fx,
@@ -128,6 +154,7 @@ import type {
   Role,
   SeasonWork,
   Stance,
+  Trait,
 } from "./types";
 
 export const SAVE_KEY = "the-long-way-up:v1";
@@ -158,7 +185,16 @@ const METERS: MeterKey[] = ["morale", "fitness", "trust", "fans", "media", "conf
 
 /* ---------------------------------------------------------------- creation */
 
+/** Keepers have keepers' traits and nobody else does: anything else is swapped for its nearest. */
+function traitFor(pos: PlayerSetup["position"], trait: Trait): Trait {
+  const def = TRAITS.find((t) => t.id === trait);
+  if (pos === "GK") return def?.gk ? trait : (GK_TRAIT_FOR[trait] ?? "Shot-Stopper");
+  if (!def?.gk) return trait;
+  return (Object.keys(GK_TRAIT_FOR) as Trait[]).find((k) => GK_TRAIT_FOR[k] === trait) ?? "Engine";
+}
+
 export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | null } = {}): Game {
+  p = { ...p, trait: traitFor(p.position, p.trait) };
   const bg = BACKGROUNDS.find((b) => b.id === p.background);
   const trait = TRAITS.find((t) => t.id === p.trait);
   if (!bg || !trait) throw new Error("bad setup");
@@ -261,6 +297,10 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
     deadline: null,
     ballon: null,
     epilogue: null,
+    goal: null,
+    chant: null,
+    story: null,
+    notes: {},
   };
   g.manager = g.people.manager.name;
   g.offers = opts.startClub
@@ -609,7 +649,9 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
       (rng() < 0.5 ? 1 : 0) +
       (g.meters.media > 70 ? 1 : 0) -
       (g.lastRating > 0 && g.lastRating < 6.4 ? 1 : 0);
-  if (g.flags["listed"]) {
+  // Asking to be sold rather than loaned again puts his name about.
+  const escaping = g.flags["escape"] === g.year - 1;
+  if (g.flags["listed"] || escaping) {
     n += 2;
     delete g.flags["listed"];
   }
@@ -707,6 +749,46 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
     const pickFrom = lowest.slice(0, 6);
     const ci = pickFrom.length ? pick(rng, pickFrom) : null;
     if (ci) out.push(mkOffer(g, ci.club.id, "free", rng, "last"));
+  }
+  const have = (id: string) => out.some((o) => o.clubId === id);
+  // The loan club that wants to keep him.
+  const prev = g.prevClubId;
+  if (
+    escaping &&
+    !expired &&
+    prev &&
+    prev !== g.clubId &&
+    !have(prev) &&
+    (!nw || getClub(prev).nw)
+  ) {
+    const o = mkOffer(g, prev, "transfer", rng);
+    o.note = "They had you on loan and want to make it permanent. You asked for this.";
+    out.unshift(o);
+  }
+  // A pre-contract signed in January is waiting for him in July.
+  const suitor = g.notes["suitor"];
+  if (g.flags["bosman"] === g.year - 1 && suitor && suitor !== g.clubId && !have(suitor)) {
+    const o = mkOffer(g, suitor, "free", rng);
+    o.wage = roundMoney(o.wage * 1.3);
+    o.years = Math.max(o.years, 3);
+    o.note =
+      "The pre-contract you signed in January. The signing-on fee is yours, not your old club's.";
+    out.unshift(o);
+  }
+  delete g.notes["suitor"];
+  // Now and then a club is choosing between him and the man he is always compared with.
+  delete g.notes["race"];
+  const rv = g.people.rival;
+  const race = out.find(
+    (o) =>
+      o.kind === "transfer" &&
+      !o.note &&
+      o.clubId !== rv.clubId &&
+      clubInfo(g.clubMeta, o.clubId).rating >= cur.rating + 2,
+  );
+  if (race && !rv.retired && rv.clubId && ((g.seed >>> 0) + g.seasonNo * 13) % 3 === 0) {
+    race.note = `${rv.name} is their other choice for the shirt. Turn it down and he gets the move.`;
+    g.notes["race"] = race.clubId;
   }
   return out.slice(0, 5);
 }
@@ -887,6 +969,9 @@ function advanceDeadline(g: Game, rng: Rng) {
 /** Puts pen to paper: the move, loan or new deal actually happens. */
 function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
   const first = g.clubId === "";
+  const oldClub = g.clubId;
+  const raceClub = g.notes["race"];
+  delete g.notes["race"];
   if (o.kind === "renewal") {
     g.wage = o.wage;
     g.contractYears = o.years;
@@ -898,6 +983,7 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     ];
   } else if (o.kind === "loan") {
     g.news = [];
+    g.flags["loanRun"] = (g.flags["loanRun"] ?? 0) + 1;
     g.parentClubId = g.clubId;
     g.parentFans = g.meters.fans;
     g.clubId = o.clubId;
@@ -912,6 +998,8 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     );
   } else {
     g.news = [];
+    delete g.flags["loanRun"];
+    delete g.flags["rv_mate"];
     const before = g.history.filter((h) => h.clubId === o.clubId);
     const lastHere = before[before.length - 1];
     if (!first) g.prevClubId = g.clubId;
@@ -950,10 +1038,45 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     } else
       g.news.unshift(
         first
-          ? `You have signed for ${getClub(o.clubId).name}. Your mum has bought four copies of the local paper.`
-          : `Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}. You held the shirt up and squinted, as is tradition.`,
+          ? `You have signed for ${getClub(o.clubId).name}. ${pick(rng, [
+              "Your mum has bought four copies of the local paper.",
+              "Your dad has told the man at the garage, the postman and a lady at a bus stop.",
+              "Your nan has put the photograph in the window, facing out.",
+              "Your old PE teacher has claimed full credit in the staff room.",
+              "Your mum cried, then asked whether they'd be washing your kit or she would.",
+            ])}`
+          : `Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}. ${fresh(
+              g,
+              "signed",
+              [
+                "You held the shirt up and squinted, as is tradition.",
+                "The photograph was taken in front of a sponsor board by a man who kept saying 'thumbs up'.",
+                "They gave you a scarf to hold above your head, in July.",
+                "The announcement video had drone footage of a retail park. You watched it nine times.",
+                "The chairman shook your hand for the camera for slightly longer than either of you wanted.",
+              ],
+              rng,
+            )}`,
+      );
+    // Leaving badly costs a man his song.
+    const badly =
+      (request && o.stance === "blocked") ||
+      g.flags["bosman"] === g.year - 1 ||
+      g.flags["rundown"] === g.year - 1;
+    if (g.chant && g.chant.clubId === oldClub && badly) {
+      g.news.push(
+        `They have changed the words to your song at ${getClub(oldClub).name}. The new version doesn't scan, but it gets its point across.`,
+      );
+      g.chant = null;
+      g.flags["chant_lost"] = g.year;
+    }
+    const rv = g.people.rival;
+    if (!first && !rv.retired && rv.clubId === o.clubId)
+      g.news.push(
+        `${rv.name} is already at ${getClub(o.clubId).name}. Same position. The kit man has given you the peg next to his, and thinks this is very funny.`,
       );
   }
+  if (raceClub) settleRace(g, raceClub, o.clubId === raceClub && o.kind !== "loan");
   g.offers = [];
   if (first) {
     placeRival(g, rng);
@@ -965,6 +1088,23 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     );
   }
   g.phase = first ? "hub" : "training";
+}
+
+/** A club was choosing between him and his rival: one of them gets the move. */
+function settleRace(g: Game, clubId: string, won: boolean): void {
+  const rv = g.people.rival;
+  const club = getClub(clubId).name;
+  if (won) {
+    g.news.push(
+      `${club} had ${rv.name} on the same shortlist and chose you. He has congratulated you publicly and unfollowed you privately.`,
+    );
+    g.meters.confidence = clamp(g.meters.confidence + 5, 0, 100);
+    g.flags["race_won"] = g.year;
+  } else {
+    rv.clubId = clubId;
+    g.notes["raceNews"] =
+      `${rv.name} got the move to ${club} that you turned down last summer. He mentioned in his first interview that he was 'always their first choice'.`;
+  }
 }
 
 /** Sends the agent back in for more money or a release clause. One go per offer. */
@@ -1102,6 +1242,10 @@ export function stay(g0: Game): Game {
       good: true,
     });
   }
+  if (!g.parentClubId) delete g.flags["loanRun"];
+  const raceClub = g.notes["race"];
+  delete g.notes["race"];
+  if (raceClub) settleRace(g, raceClub, false);
   g.offers = [];
   g.phase = "training";
   return g;
@@ -1111,7 +1255,7 @@ export function stay(g0: Game): Game {
 
 function starPhrase(g: Game): string {
   const p = g.player.position;
-  if (p === "GK") return "pull off the save of the season at the death";
+  if (p === "GK") return "pull off the save of the season";
   if (p === "CB" || p === "FB") return "head in the winner from a corner";
   if (p === "DM" || p === "CM") return "arrive late in the box and score the winner";
   return "score the winner";
@@ -1195,16 +1339,6 @@ const LOCAL_OTHER = {
   bore: ["air conditioning", "cardamom coffee"],
 };
 
-/** One of several ways of saying it: whichever this career has heard least. */
-function fresh(g: Game, key: string, opts: string[], rng: Rng): string {
-  const count = (i: number) => g.seen[`${key}:${i}`] ?? 0;
-  const least = Math.min(...opts.map((_, i) => count(i)));
-  const idxs = opts.map((_, i) => i).filter((i) => count(i) === least);
-  const i = pick(rng, idxs);
-  g.seen[`${key}:${i}`] = count(i) + 1;
-  return opts[i] ?? "";
-}
-
 /** The year something in the season happened: autumn belongs to the year the season began. */
 function yearOf(g: Game, card: Card | null): number {
   if (!card || g.cardMode !== "season" || !g.fixtures.length) return g.year + 1;
@@ -1244,6 +1378,7 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     mate: pick(rng, SURNAMES),
     minnow: cupSide(g, true),
     giant: cupSide(g, false),
+    finalOpp: cupSide(g, false),
     old: g.prevClubId ? getClub(g.prevClubId).name : "your old club",
     from: g.prevClubId ? clubInfo(g.clubMeta, g.prevClubId).league.countryName : "England",
     parent: g.parentClubId ? getClub(g.parentClubId).name : ci.club.name,
@@ -1258,6 +1393,7 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
         : "bottom corner, keeper nowhere",
     tournament: g.tournament?.name ?? "tournament",
     cost: money(g.wage),
+    ...arcCtx(g),
     ...peopleCtx(g, rng),
   };
 }
@@ -1322,6 +1458,8 @@ const HINTS: [keyof Fx, string][] = [
   ["partner", "Family"],
   ["kid", "Family"],
   ["legacy", "Legacy"],
+  ["extend", "Contract"],
+  ["chant", "Fan Love"],
   ["deduct", "League table"],
   ["jump", "Your club"],
 ];
@@ -1354,6 +1492,8 @@ const MOMENT_FIX: Record<string, FixKind | "cup" | "none"> = {
   new_shirt_c: "away",
   back_again: "first",
   reserves: "none",
+  rival_h2h: "them",
+  gk_record: "home",
 };
 const MOMENT_MIN: Record<string, number> = {
   pen90: 90,
@@ -1361,6 +1501,13 @@ const MOMENT_MIN: Record<string, number> = {
   survival_day: 88,
   sub10: 80,
   half_time: 45,
+  gk_howler: 12,
+  gk_corner: 90,
+  gk_cross: 90,
+  comeback: 4,
+  rare_in_goal: 71,
+  rare_floodlights: 63,
+  rare_walkout: 45,
   debut: 0,
   new_shirt: 0,
   new_shirt_b: 0,
@@ -1386,6 +1533,13 @@ const BIG_GAMES = [
 const LATE = ["sixpointer", "run_in"];
 const FIRST_GAMES = ["new_shirt", "new_shirt_b", "new_shirt_c"];
 
+/** A story as a goalkeeper lives it, where it differs. */
+function gkTelling(id: string): Partial<Pick<CardDef, "title" | "body" | "choices">> | undefined {
+  return GK_OVERRIDES[id] ?? ARC_GK[id] ?? BIG_GK[id];
+}
+const memoryText = (id: string): [string, string] | undefined =>
+  MEMORY_TEXT[id] ?? GK_MEMORY[id] ?? ARC_MEMORY[id];
+
 function buildCard(
   def: CardDef,
   g: Game,
@@ -1394,8 +1548,15 @@ function buildCard(
   rng: Rng,
   level: number,
 ): Card {
+  const told = g.player.position === "GK" ? gkTelling(def.id) : undefined;
+  if (told) def = { ...def, ...told };
   const ctx = ctxFor(g, rng);
-  const gates: string[] = [g.player.trait, g.player.personality];
+  // A keeper's trait opens the doors its outfield cousin would.
+  const gates: string[] = [
+    g.player.trait,
+    g.player.personality,
+    ...(TRAIT_KIN[g.player.trait] ?? []),
+  ];
   let defs = def.choices.filter((c) => !c.only || c.only.some((o) => gates.includes(o)));
   const affordable = defs.filter(
     (c) =>
@@ -1446,7 +1607,11 @@ function buildCard(
             0.92,
           );
     }
-    const tag = c.only ? (c.only.find((o) => gates.includes(o)) ?? null) : null;
+    const own: string[] = [g.player.trait, g.player.personality];
+    const tag = c.only
+      ? (c.only.find((o) => own.includes(o)) ??
+        (c.only.some((o) => gates.includes(o)) ? g.player.trait : null))
+      : null;
     const hint = def.curve ? "" : hintFor(c.win[1], c.lose?.[1], g.player.position === "GK");
     return {
       label: fill(c.label, cctx, rng),
@@ -1481,7 +1646,10 @@ function drawDefs(
 ): CardDef[] {
   const ok = pool.filter(
     (d) =>
-      !taken.has(d.id) && (!d.pos || d.pos.includes(g.player.position)) && (!d.when || d.when(g)),
+      !taken.has(d.id) &&
+      (!d.pos || d.pos.includes(g.player.position)) &&
+      !(g.player.position === "GK" && GK_SKIP.includes(d.id)) &&
+      (!d.when || d.when(g)),
   );
   let fresh = ok.filter((d) => !recent.includes(d.id));
   if (fresh.length < n) fresh = ok;
@@ -1546,7 +1714,13 @@ function injuryCard(g: Game, rng: Rng): Card {
       lose: null,
     },
   ];
-  if (g.wage >= 1500 && g.savings >= -priceOf(g, -8)) {
+  // A bad one is not over when the plaster comes off.
+  if (serious)
+    for (const c of choices) {
+      c.win.fx.then = "rehab";
+      if (c.lose) c.lose.fx.then = "rehab";
+    }
+  if (!serious && g.wage >= 1500 && g.savings >= -priceOf(g, -8)) {
     choices.push({
       label: `See the specialist in ${pick(rng, ["Barcelona", "Munich", "Colorado"])}, at your own expense (${money(-priceOf(g, -8))}).`,
       tag: null,
@@ -1629,6 +1803,8 @@ export function chooseTraining(
   g.deduction = 0;
   g.flags["wage0"] = g.wage;
   if (g.wage >= 600 && !g.flags["waged"]) g.flags["waged"] = g.year;
+  g.goal = pickGoal(g);
+  g.flags["goalsSet"] = (g.flags["goalsSet"] ?? 0) + 1;
   buildSeason(g, rng, opts);
   return g;
 }
@@ -1650,6 +1826,35 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   if (euro && inEurope(g)) {
     evs.push(euro);
     taken.add(euro.id);
+  }
+  // Stories whose time has come: an arc starts when the career reaches the right place.
+  const arcOk = ARC_EVENTS.filter(
+    (d) => (g.seen[d.id] ?? 0) === 0 || d.id === "standoff" || d.id === "loan_army",
+  );
+  if (evs.length < nE) {
+    const arc = drawDefs(arcOk, g, [], 1, rng, taken);
+    const d = arc[0];
+    if (d && rng() < 0.75) evs.push(d);
+    else if (d) taken.delete(d.id);
+  }
+  // Once in a blue moon.
+  let rare: CardDef | undefined;
+  if (g.seasonNo >= 2 && (g.flags["rares"] ?? 0) < 2 && rng() < RARE_CHANCE) {
+    const pool = drawDefs(
+      [...RARE_MOMENTS, ...RARE_EVENTS].filter((d) => (g.seen[d.id] ?? 0) === 0),
+      g,
+      [],
+      1,
+      rng,
+      taken,
+    );
+    rare = pool[0];
+    if (rare) g.flags["rares"] = (g.flags["rares"] ?? 0) + 1;
+  }
+  const rareEvent = rare && RARE_EVENTS.includes(rare) ? rare : undefined;
+  if (rareEvent) {
+    if (evs.length >= nE) evs.pop();
+    evs.push(rareEvent);
   }
   if (evs.length >= nE) {
     // The season's stories are already spoken for.
@@ -1686,8 +1891,10 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   // Real life: last year's loose ends, and - rarely - a curveball.
   const life: CardDef[] = [];
   const due = g.queue.shift();
-  const follow = due ? FOLLOW_UPS.find((d) => d.id === due) : undefined;
-  if (follow) life.push(follow);
+  const follow = due ? [...FOLLOW_UPS, ...ARC_FOLLOW].find((d) => d.id === due) : undefined;
+  // A first game back that didn't fit into last season is a match, not a letter.
+  const dueMoment = follow?.id === "comeback" ? follow : undefined;
+  if (follow && !dueMoment) life.push(follow);
   const seenCurves = g.curveballs.length;
   const pCurve =
     g.age < 19 || follow ? 0 : seenCurves === 0 ? CURVE_CHANCE : seenCurves === 1 ? 0.003 : 0;
@@ -1702,6 +1909,14 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
     }
   }
 
+  // Old choices come back, years on, when he has stopped expecting them.
+  if (!life.length) {
+    const echo = ECHOES.find(
+      (d) => (g.seen[d.id] ?? 0) === 0 && (!d.when || d.when(g)) && !gkSkipsEcho(g, d.id),
+    );
+    if (echo && rng() < 0.6) life.push(echo);
+  }
+
   // Now and then it is the club, not the player, that is in trouble.
   let crisis: CardDef | undefined;
   if (opts.crisis) crisis = CRISES.find((d) => d.id === opts.crisis);
@@ -1712,9 +1927,17 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   if (crisis) g.flags["crisis"] = g.year;
 
   const forced: CardDef[] = [];
+  const allMoments = [...MOMENTS, ...BIG_MOMENTS, ...GK_MOMENTS];
+  const gk = g.player.position === "GK";
   const need = (id2: string) => {
-    const d = MOMENTS.find((m) => m.id === id2);
-    if (d && (!d.when || d.when(g)) && !g.recentMoments.slice(-3).includes(id2)) {
+    const d = [...allMoments, ...RIVAL_MOMENTS].find((m) => m.id === id2);
+    if (
+      d &&
+      (!d.when || d.when(g)) &&
+      (!d.pos || d.pos.includes(g.player.position)) &&
+      !(gk && GK_SKIP.includes(id2)) &&
+      !g.recentMoments.slice(-3).includes(id2)
+    ) {
       forced.push(d);
       taken.add(id2);
     }
@@ -1737,11 +1960,17 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
     if (nwDerby) need("derby");
     if (g.contractYears === 1 && !g.parentClubId) need("contract_year");
   }
-  const allMoments = [...MOMENTS, ...BIG_MOMENTS];
+  if (dueMoment) forced.unshift(dueMoment);
+  if (rare && !rareEvent) forced.push(rare);
+  // The man he is always compared with, in the same division: sooner or later they meet.
+  if (!debut && forced.length < nM && RIVAL_MOMENTS[0]?.when?.(g) && rng() < 0.45)
+    need("rival_h2h");
+  // A young keeper's first penalty comes once, and early.
+  if (gk && !debut && forced.length < nM && g.age <= 19 && !g.flags["pen_first"]) need("pen_first");
   // A Quick season has one match moment, so unless it is the debut it is a game that matters.
   const bigOnes = quick && !debut ? allMoments.filter((d) => BIG_GAMES.includes(d.id)) : [];
   const drawn = bigOnes.length ? drawDefs(bigOnes, g, g.recentMoments, nM, rng, taken) : [];
-  const moms = [
+  let moms = [
     ...forced,
     ...drawn,
     ...drawDefs(
@@ -1753,6 +1982,29 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
       taken,
     ),
   ].slice(0, nM);
+  // Some games are too big for one decision: a derby, a decider or a final is told in three.
+  let big: BigMatch | undefined;
+  if (!debut && !dueMoment && !rare && (g.flags["bigmatch"] ?? 0) < g.year - 1) {
+    const okB = BIG_MATCHES.filter((b) => b.when(g));
+    if (okB.length && rng() < (quick ? 0.22 : 0.32)) {
+      const least = Math.min(...okB.map((b) => g.seen[b.id] ?? 0));
+      big = pick(
+        rng,
+        okB.filter((b) => (g.seen[b.id] ?? 0) === least),
+      );
+    }
+  }
+  if (big) {
+    const clash: Record<BigMatch["where"], string[]> = {
+      rival: ["derby"],
+      last: ["final_day", "survival_day", "sixpointer", "run_in"],
+      cup: ["cup_final_pen"],
+    };
+    const out = clash[big.where];
+    moms = moms.filter((d) => !out.includes(d.id)).slice(0, nM - 1);
+    g.flags["bigmatch"] = g.year;
+    g.seen[big.id] = (g.seen[big.id] ?? 0) + 1;
+  }
 
   // The season, in order: every card sits at its place among the league games.
   makeFixtures(g, rng);
@@ -1765,6 +2017,7 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
     at: number;
     fix?: number;
     label?: string;
+    act?: number;
   }
   const slots: Slot[] = [];
   if (crisis) slots.push({ def: crisis, kind: "crisis", at: 0 });
@@ -1798,6 +2051,22 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
         slots.push({ def: d, kind: "moment", at: fix, fix });
       }
     });
+  if (big) {
+    const b = big;
+    if (b.where === "cup")
+      b.acts.forEach((d, i) =>
+        slots.push({ def: d, kind: "moment", at: total - 1, label: `${L.cup} final`, act: i + 1 }),
+      );
+    else {
+      const fix = placeMoment(
+        g,
+        b.where === "rival" ? "rival" : "last",
+        Math.round(0.7 * total),
+        used,
+      );
+      b.acts.forEach((d, i) => slots.push({ def: d, kind: "moment", at: fix, fix, act: i + 1 }));
+    }
+  }
   const order: Record<CardKind, number> = {
     event: 0,
     life: 1,
@@ -1844,8 +2113,21 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
       card.body = `${card.body.replace("The old manager has left", `${oldMgr} has left`)} ${nm.name} is a ${nm.style}. ${mgrBlurb(nm.style)}`;
     }
     card.at = sl.at;
+    if (sl.def === rare) card.rare = true;
     cards.push(card);
     if (sl.kind !== "moment") continue;
+    if (sl.act && big) {
+      card.act = { n: sl.act, of: big.acts.length, id: big.id };
+      card.minute =
+        (big.where === "cup" ? [12, 45, 80] : big.where === "last" ? [0, 60, 88] : [8, 60, 90])[
+          sl.act - 1
+        ] ?? 60;
+      card.score = [0, 0];
+      if (sl.fix !== undefined) card.fix = sl.fix;
+      else card.opp = cupSide(g, false);
+      if (sl.act === 1) g.flags["bmStars"] = 0;
+      continue;
+    }
     card.minute = MOMENT_MIN[sl.def.id] ?? rint(rng, 56, 87);
     const told = card.choices.some(
       (c) => scoreIn(c.win.text) !== null || (c.lose !== null && scoreIn(c.lose.text) !== null),
@@ -1876,6 +2158,136 @@ function buildSeason(g: Game, rng: Rng, opts: { crisis?: string; lead?: Card } =
   playTo(g, cards[0]?.at ?? 0, rng);
 }
 
+/** An echo written for outfield players that has no keeper's telling is skipped for keepers. */
+function gkSkipsEcho(g: Game, id: string): boolean {
+  return g.player.position === "GK" && id === "echo_clattered" && !ARC_GK[id];
+}
+
+/** Deals a card that follows from a choice into what is left of the season. */
+function insertFollow(g: Game, id: string, from: Card, rng: Rng): void {
+  const def = ARC_FOLLOW.find((d) => d.id === id);
+  if (!def || g.cardMode !== "season" || !g.fixtures.length) {
+    if (def) g.queue.push(id);
+    return;
+  }
+  const total = g.fixtures.length;
+  const cur = from.at ?? 0;
+  const level = myClub(g).league.base;
+  const monthAt = (i: number) => MONTHS[g.fixtures[clamp(i, 0, total - 1)]?.m ?? 0] ?? "May";
+  let card: Card;
+  if (id === "comeback") {
+    const taken = new Set(g.cards.map((c) => c.fix).filter((x): x is number => x !== undefined));
+    const from0 = cur + Math.max(2, Math.round(Math.max(0.12, g.work.missed - 0.1) * total));
+    let fix = -1;
+    for (let i = from0; i < total; i++)
+      if (!taken.has(i) && !g.fixtures[i]?.done) {
+        fix = i;
+        break;
+      }
+    if (fix < 0) {
+      // No games left this season: it will be the first story of the next one.
+      g.queue.unshift(id);
+      return;
+    }
+    const f = g.fixtures[fix];
+    card = buildCard(
+      def,
+      g,
+      "moment",
+      `${monthAt(fix)} · ${f?.home ? "Home" : "Away"} v ${f ? oppName(f) : "the opposition"}`,
+      rng,
+      level,
+    );
+    card.at = fix;
+    card.fix = fix;
+    card.minute = MOMENT_MIN[id] ?? 4;
+    card.score = [0, 0];
+  } else {
+    const at =
+      id === "precontract"
+        ? clamp(Math.max(cur + 1, Math.round(0.52 * total)), 0, total)
+        : clamp(cur + Math.max(2, Math.round(0.12 * total)), 0, total);
+    card = buildCard(
+      def,
+      g,
+      "life",
+      id === "rehab" ? `Rehab · ${monthAt(at)}` : `Real life · ${monthAt(at)}`,
+      rng,
+      level,
+    );
+    card.at = at;
+  }
+  g.seen[id] = (g.seen[id] ?? 0) + 1;
+  let j = g.cardIndex + 1;
+  while (j < g.cards.length && (g.cards[j]?.at ?? 0) <= (card.at ?? 0)) j++;
+  g.cards.splice(j, 0, card);
+}
+
+const scoreWords = (g: Game, sc: [number, number], opp: string) =>
+  sc[0] === sc[1]
+    ? `${sc[0]}-${sc[1]}`
+    : sc[0] > sc[1]
+      ? `${sc[0]}-${sc[1]} to ${myClub(g).club.name}`
+      : `${sc[1]}-${sc[0]} to ${opp}`;
+
+/** One part of a big match: moves the score on, and at the end settles the game. */
+function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng): string {
+  const act = card.act;
+  if (!act) return "";
+  const [a, b] = card.score ?? [0, 0];
+  const sc: [number, number] =
+    success === true ? [a + 1, b] : success === false ? [a, b + 1] : [a, b];
+  const f = card.fix !== undefined ? g.fixtures[card.fix] : undefined;
+  const opp = f ? oppName(f) : (card.opp ?? "the opposition");
+  if (fx.star && g.player.position !== "GK")
+    g.flags["bmStars"] = (g.flags["bmStars"] ?? 0) + fx.star;
+  card.score = sc;
+  if (act.n < act.of) {
+    const nx = g.cards[g.cardIndex + 1];
+    if (nx?.act) {
+      nx.score = sc;
+      nx.body = nx.body.replace("{score}", scoreWords(g, sc, opp));
+    }
+    return ` It's ${scoreWords(g, sc, opp)}.`;
+  }
+  const big = BIG_MATCHES.find((x) => x.id === act.id);
+  const club = myClub(g).club.name;
+  let res: "W" | "D" | "L" = sc[0] > sc[1] ? "W" : sc[0] < sc[1] ? "L" : "D";
+  let tail = ` Full time: ${club} ${sc[0]}-${sc[1]} ${opp}.`;
+  if (card.fix !== undefined) settle(g, card.fix, sc[0], sc[1], g.flags["bmStars"] ?? 0);
+  else if (res === "D") {
+    // A final has to end somehow.
+    res = rng() < 0.5 ? "W" : "L";
+    tail = ` ${sc[0]}-${sc[1]} after extra time, and ${res === "W" ? `${club} win it 5-4 on penalties` : `${opp} win it 5-4 on penalties`}.`;
+  }
+  delete g.flags["bmStars"];
+  const ctx = ctxFor(g, rng);
+  if (res === "W") {
+    g.meters.fans = clamp(g.meters.fans + 6, 0, 100);
+    g.meters.morale = clamp(g.meters.morale + 5, 0, 100);
+    g.form = clamp(g.form + 4, 0, 100);
+    g.work.highlight = card.title.split(":")[0] ?? card.title;
+    if (card.fix === undefined) {
+      g.work.cupWon = true;
+      g.work.cup += 1;
+    }
+  } else if (res === "L") {
+    g.meters.fans = clamp(g.meters.fans - 3, 0, 100);
+    g.meters.morale = clamp(g.meters.morale - 5, 0, 100);
+    if (success === false) g.work.lowlight = card.title.split(":")[0] ?? card.title;
+  }
+  g.maxFans = Math.max(g.maxFans, g.meters.fans);
+  if (big && (res === "W" || (res === "L" && success === false)))
+    g.memories.push({
+      year: yearOf(g, card),
+      text: fill(big.memory[res === "W" ? 0 : 1], ctx, rng),
+      kind: "moment",
+      clubId: g.clubId,
+      good: res === "W",
+    });
+  return `${tail} ${big ? fill(big.end[res], ctx, rng) : ""}`.trimEnd();
+}
+
 /** Walks out on a club in crisis: a new club the same week, and the season dealt again there. */
 function jumpShip(g: Game, card: Card, rng: Rng): string {
   const nw = isNW(g);
@@ -1894,7 +2306,12 @@ function jumpShip(g: Game, card: Card, rng: Rng): string {
   g.queue.unshift(...loose);
   g.curveballs = g.curveballs.filter((c) => c.label || c.year !== g.year);
   const o = mkOffer(g, ci.club.id, "free", rng);
+  const sung = g.chant && g.chant.clubId === g.clubId;
   signOffer(g, o, rng, false);
+  if (sung) {
+    g.chant = null;
+    g.flags["chant_lost"] = g.year;
+  }
   g.deduction = 0;
   card.at = 0;
   buildSeason(g, rng, { lead: card });
@@ -1995,8 +2412,27 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
     });
   }
   if (fx.legacy) g.legacyPts += fx.legacy;
-  if (fx.flag) g.flags[fx.flag] = g.year;
+  if (fx.flag) {
+    g.flags[fx.flag] = g.year;
+    // Where it happened and who was in charge, for when it comes back.
+    g.notes[fx.flag] = g.clubId;
+    g.notes[`${fx.flag}:mgr`] = g.manager;
+    if (fx.flag === "bosman") g.notes["suitor"] = suitorOf(g);
+  }
   if (fx.unflag) delete g.flags[fx.unflag];
+  if (fx.extend) {
+    g.contractYears += fx.extend;
+    d.push({
+      label: "Contract",
+      amount: `+${fx.extend} year${fx.extend === 1 ? "" : "s"}`,
+      good: true,
+    });
+  }
+  if (fx.chant === "earn" && !g.chant) {
+    g.chant = { text: chantFor(g), clubId: g.clubId, year: g.year };
+    g.legacyPts += 1;
+    d.push({ label: "A song of your own", amount: g.chant.text, good: true });
+  } else if (fx.chant === "lose") g.chant = null;
   if (fx.queue) g.queue.push(fx.queue);
   const f = g.people.family;
   if (fx.partner === "meet") {
@@ -2095,13 +2531,37 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   const success = ch.p === null || !ch.lose ? null : rng() < ch.p;
   const out = success === false && ch.lose ? ch.lose : ch.win;
   const deltas = applyFx(g, out.fx, rng);
-  if (card.kind === "moment") {
+  if (card.kind === "moment" && !card.act) {
     if (success === true && (out.fx.star || (out.fx.form ?? 0) >= 10))
       g.work.highlight = card.title;
     if (success === false && (out.fx.form ?? 0) <= -8) g.work.lowlight = card.title;
   }
+  // A keeper's bad afternoons are counted.
+  if (
+    g.player.position === "GK" &&
+    card.kind === "moment" &&
+    success === false &&
+    (out.fx.form ?? 0) <= -6
+  )
+    g.work.errors = (g.work.errors ?? 0) + 1;
   let text = out.text;
   if (out.fx.agent === "new") text += ` ${newAgent(g, rng)}`;
+  else if (out.fx.agent === "family") {
+    const c = cousinOf(g);
+    g.people.agent = {
+      name: c.replace(/^your (\w)/, (_, x: string) => x.toUpperCase()),
+      style: "Family Friend",
+    };
+    text += ` Your agent is now ${c}. Family Friend, in the fullest sense. ${AGENT_BLURB["Family Friend"]}`;
+  } else if (out.fx.agent === "super") {
+    const old = g.people.agent.name;
+    g.people.agent = {
+      name: fresh(g, "superagent", ["Jorge", "Mino", "Pini", "Kia"], rng),
+      style: "Shark",
+    };
+    text += ` ${old} found out from the newspaper. Your agent is now ${g.people.agent.name}: one name, like a footballer. ${AGENT_BLURB.Shark}`;
+  }
+  if (out.fx.then) insertFollow(g, out.fx.then, card, rng);
   let bigMoment = false;
   if (out.fx.jump) {
     const landed = jumpShip(g, card, rng);
@@ -2128,14 +2588,19 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   if (g.cardMode === "season" && g.fixtures.length) {
     // The result of the game goes into the season as it was told.
     const nextUp = g.fixtures[Math.min(card.at ?? 0, g.fixtures.length - 1)];
-    if (card.kind === "moment" && card.fix !== undefined)
+    if (card.act) {
+      text += playAct(g, card, success, out.fx, rng);
+      if (card.act.n === card.act.of && card.score && card.score[0] > card.score[1])
+        bigMoment = true;
+    } else if (card.kind === "moment" && card.fix !== undefined)
       resolveMoment(g, card, success, out.text, out.fx);
     else if (card.kind === "moment" && nextUp) nextUp.note = card.title;
     else if (card.kind === "injury" && nextUp && g.work.injury)
       nextUp.note = `Injured: ${g.work.injury}`;
   }
   let post: string | null = out.fx.post ?? null;
-  if ((card.kind === "moment" || card.kind === "tournament") && success !== null) {
+  const counts = !card.act || card.act.n === card.act.of;
+  if ((card.kind === "moment" || card.kind === "tournament") && success !== null && counts) {
     // Streaks and confidence: it comes off, and then everything comes off.
     g.streak = success ? Math.max(1, g.streak + 1) : Math.min(-1, g.streak - 1);
     const run = Math.min(4, Math.abs(g.streak));
@@ -2159,7 +2624,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     const big = success
       ? !!out.fx.star || !!out.fx.trophy || (out.fx.form ?? 0) >= 10
       : (out.fx.form ?? 0) <= -10;
-    const mt = MEMORY_TEXT[card.id];
+    const mt = memoryText(card.id);
     if (big && mt) {
       const text = fill(mt[success ? 0 : 1], ctxFor(g, rng), rng);
       g.memories.push({
@@ -2713,7 +3178,18 @@ function simulateSeason(g: Game, rng: Rng) {
       g.caps += add;
       intlCalled = true;
       intlChance = 1;
-      intlText = `${add} more caps for ${nat.name}, taking you to ${g.caps}. You know all the words to the anthem by now.`;
+      intlText = `${add} more caps for ${nat.name}, taking you to ${g.caps}. ${fresh(
+        g,
+        "caps",
+        [
+          "You know all the words to the anthem by now.",
+          "The kit man has stopped asking your shirt size.",
+          "You have a regular seat on the coach, and views about who sits near it.",
+          "The hotel receptionist greets you by name, and asks after your knee.",
+          "Somebody younger has started carrying the balls.",
+        ],
+        rng,
+      )}`;
     }
   } else {
     const baseC = clamp((ovr1 - (nat.lvl - 4)) / 8, 0, 0.9) * (share > 0.4 ? 1 : 0.4);
@@ -2772,6 +3248,49 @@ function simulateSeason(g: Game, rng: Rng) {
     );
   }
 
+  const raceNews = g.notes["raceNews"];
+  if (raceNews) {
+    around.notes.unshift(raceNews);
+    delete g.notes["raceNews"];
+  }
+  // A goalkeeper is judged on what he kept out, what he let in and what he gave away.
+  let gkStats: { saves: number; conceded: number; errors: number } | null = null;
+  if (pos === "GK" && apps > 0) {
+    const lg = g.fixtures.length || 1;
+    const perGame = g.fixtures.reduce((a, m) => a + m.ga, 0) / lg;
+    const conceded = Math.max(apps - (cs ?? 0), Math.round(apps * perGame));
+    const saves = Math.max(
+      apps,
+      Math.round(conceded * clamp(2.3 + (rating - 6.6) * 1.2, 1.5, 4.2)),
+    );
+    const errors =
+      (w.errors ?? 0) + Math.round(apps * clamp(0.09 - (rating - 6.5) * 0.07, 0.01, 0.15));
+    gkStats = { saves, conceded, errors };
+  }
+  // The season's one goal.
+  let goalOut: { text: string; met: boolean; result: string } | null = null;
+  if (g.goal) {
+    const j = judgeGoal(g.goal, {
+      apps,
+      goals,
+      assists,
+      cs,
+      rating,
+      ovr: Math.round(ovr1),
+      rivalOvr: Math.round(g.people.rival.ovr),
+      fans: g.meters.fans,
+      starter: ROLE_RANK[g.role] >= 2,
+    });
+    goalOut = { text: g.goal.text, ...j };
+    if (j.met) {
+      g.flags["goalsMet"] = (g.flags["goalsMet"] ?? 0) + 1;
+      g.meters.confidence = clamp(g.meters.confidence + 5, 0, 100);
+      g.meters.morale = clamp(g.meters.morale + 4, 0, 100);
+      g.meters.trust = clamp(g.meters.trust + 3, 0, 100);
+    } else g.meters.confidence = clamp(g.meters.confidence - 3, 0, 100);
+    g.goal = null;
+  }
+
   const valueTo = valueOf(ovr1, g.age + 1, rating);
   g.lastRating = rating;
   const verdict = verdictFor({
@@ -2804,6 +3323,7 @@ function simulateSeason(g: Game, rng: Rng) {
     ovr: Math.round(ovr1),
     finish,
     trophies,
+    ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
   };
   g.history.push(rec);
   g.report = {
@@ -2864,6 +3384,8 @@ function simulateSeason(g: Game, rng: Rng) {
     table: tableView(L, place),
     matches: clone(g.fixtures),
     seenTo,
+    ...(gkStats ? { gk: gkStats } : {}),
+    ...(goalOut ? { goal: goalOut } : {}),
   };
   g.phase = "report";
 }
@@ -2952,6 +3474,14 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
       parts.push(`${s.goals} goals, which at any level is a lot of goals.`);
     else if (pos === "ST" && s.goals <= 4 && s.share > 0.5)
       parts.push(`${s.goals} goals from a striker is a number best said quickly.`);
+    else if (pos === "GK" && s.cs !== null && s.share >= 0.5)
+      parts.push(
+        s.cs >= 14
+          ? `${s.cs} clean sheets, each one celebrated by the back four like a small birth.`
+          : s.cs <= 5
+            ? `${s.cs} clean sheets, which is a number a goalkeeper says quickly.`
+            : `${s.cs} clean sheets, and a back four who have started buying him a drink.`,
+      );
     else if (s.cs !== null && s.cs >= 14)
       parts.push(`${s.cs} clean sheets, each one celebrated by the back line like a small birth.`);
     else if (s.assists >= 10)
@@ -2959,19 +3489,56 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
   }
   if (g.work.injury)
     parts.push(
-      `There was the small matter of ${g.work.injury}, and a long acquaintance with the physio's radio station of choice.`,
+      fresh(
+        g,
+        "st:inj",
+        [
+          `There was the small matter of ${g.work.injury}, and a long acquaintance with the physio's radio station of choice.`,
+          `${g.work.injury.replace(/^a /, "A ").replace(/^an /, "An ")} took a chunk out of the year, most of it spent on an exercise bike facing a wall.`,
+          `He also learned more than he wanted to about ${g.work.injury.replace(/^an? /, "")}, from a surgeon who drew it for him on a napkin.`,
+        ],
+        rng,
+      ),
     );
   if (g.work.highlight)
     parts.push(
-      `The high point was the day now filed under "${g.work.highlight}", which will be mentioned at family gatherings for years.`,
+      fresh(
+        g,
+        "st:hi",
+        [
+          `The high point was the day now filed under "${g.work.highlight}", which will be mentioned at family gatherings for years.`,
+          `If the season is remembered for one afternoon it will be "${g.work.highlight}". He has the match ball, or says he has.`,
+          `"${g.work.highlight}" was the day of the year, and the clip has been sent to him by everyone he has ever met.`,
+          `The best of it was "${g.work.highlight}", already improving in the retelling.`,
+        ],
+        rng,
+      ),
     );
   else if (g.work.lowlight)
     parts.push(
-      `The less said about "${g.work.lowlight}", the better - so naturally everyone talked about it.`,
+      fresh(
+        g,
+        "st:lo",
+        [
+          `The less said about "${g.work.lowlight}", the better - so naturally everyone talked about it.`,
+          `"${g.work.lowlight}" is the day he would hand back. The phone-in went on for an hour.`,
+          `There was also "${g.work.lowlight}", which a kind man would leave out.`,
+        ],
+        rng,
+      ),
     );
   if (s.trophies.length)
     parts.push(
-      `And there is silverware: ${s.trophies.join(" and ")}. An actual medal, in an actual box.`,
+      fresh(
+        g,
+        "st:pot",
+        [
+          `And there is silverware: ${s.trophies.join(" and ")}. An actual medal, in an actual box.`,
+          `And there is a medal: ${s.trophies.join(" and ")}. It's heavier than he expected and he keeps checking it's still in the bag.`,
+          `Above all there is ${s.trophies.join(" and ")}, and a photograph in which everyone is shouting.`,
+        ],
+        rng,
+      ),
     );
   else if (s.leagueMove === "up")
     parts.push(`${club} went up, and the town has not been entirely sober since.`);
@@ -2982,7 +3549,22 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
     parts.push(
       `${club} finished ${ordinal(s.place)}, surviving in the way one survives a long-haul flight.`,
     );
-  else parts.push(`${club} finished ${ordinal(s.place)}, which is to say they finished.`);
+  else
+    parts.push(
+      fresh(
+        g,
+        "st:mid",
+        [
+          `${club} finished ${ordinal(s.place)}, which is to say they finished.`,
+          `${club} finished ${ordinal(s.place)}. Nobody went up, nobody went down, and the chairman called it 'a platform'.`,
+          `${club} came ${ordinal(s.place)}, safe by March and on the beach, in spirit, by April.`,
+          `${ordinal(s.place)} for ${club}: too good to go down, and never in danger of anything else.`,
+          `${club} ended up ${ordinal(s.place)}, a season the supporters will struggle to describe and won't be asked to.`,
+          `${club} finished ${ordinal(s.place)}. The end-of-season video is four minutes long and two of them are the credits.`,
+        ],
+        rng,
+      ),
+    );
   const d = Math.round(s.ovr1) - Math.round(s.ovr0);
   if (d >= 3) parts.push("He is plainly a better player than he was in August.");
   else if (d <= -2)
@@ -3048,7 +3630,7 @@ function summerOrTournament(g: Game, rng: Rng) {
       g.flags["tournaments"] = been + 1;
       const opener = TOURNAMENT_MOMENTS[0];
       const others = drawDefs(
-        TOURNAMENT_MOMENTS.slice(1),
+        [...TOURNAMENT_MOMENTS.slice(1), ...TOURNAMENT_EXTRA],
         g,
         [],
         been === 0 && opener ? 1 : 2,
@@ -3180,7 +3762,22 @@ function startSummer(g: Game, rng: Rng) {
     g.meters.fans = g.parentFans;
     g.clubSeasons = 1;
     g.news.push(
-      `Back at ${ci.club.name} after the loan at ${loanClub}. Your locker has someone else's name on it. They've said they'll sort it.`,
+      `Back at ${ci.club.name} after the loan at ${loanClub}. ${fresh(
+        g,
+        (g.flags["loanRun"] ?? 0) >= 3 ? "loanback3" : "loanback",
+        (g.flags["loanRun"] ?? 0) >= 3
+          ? [
+              "The man on the gate asked for your name, then asked you to spell it.",
+              "Your squad number has been given to a nineteen-year-old. So has your parking space, and he can't drive.",
+              "The club website lists you under 'Out on loan'. You are standing in the car park.",
+            ]
+          : [
+              "Your locker has someone else's name on it. They've said they'll sort it.",
+              "The kit man has kept your boots, he says, 'somewhere safe', and is still looking.",
+              "There is a new canteen, a new physio and a new code for the gate, which nobody has told you.",
+            ],
+        rng,
+      )}`,
     );
     const pm = g.parentManager;
     g.parentManager = null;
@@ -3458,6 +4055,18 @@ export function chooseAfter(g0: Game, id: string): Game {
   } else if (id === "coach") {
     text = `${first} takes the under-12s at ${g.flags["foundation"] ? "the pitch he bought back for them" : "his old club's academy"}. On his first cold morning he hears himself shout 'watch the man, not the ball'. ${pp.mentor.name} would be unbearable about it.`;
     text += " None of the children have heard of him. One of them is going to be very good.";
+  } else if (id === "business") {
+    text = g.flags["foundation"]
+      ? `${first} turns the foundation into a proper going concern: three pitches, a minibus and a waiting list. He is in the office by eight, in a fleece with a logo on it, arguing with the council about floodlights.`
+      : g.flags["entourage"]
+        ? `${first} goes into business with the people who used to carry his phone. There is a clothing line, a vodka and a restaurant where everything arrives on a slate. One of the three is still trading, and it's the one he had least to do with.`
+        : g.savings >= 400000
+          ? `${first} buys a share in a gym, then a car wash, then the pub opposite the ground, where his photograph is behind the bar and he is not allowed to pull pints after the incident with the barrel.`
+          : `${first} opens a sports shop two streets from the ground, with his name over the door in the club's colours. He sells more laces than boots. On match days the queue goes round the corner, mostly to talk.`;
+    text +=
+      pp.agent.style === "Family Friend"
+        ? ` ${pp.agent.name} does the books, by hand, in a ledger.`
+        : ` ${pp.mentor.name} comes in on Fridays to tell him what he's doing wrong.`;
   } else {
     text =
       g.savings >= 1500000
@@ -3518,6 +4127,37 @@ export function leaveEpilogue(g0: Game): Game {
   return g;
 }
 
+/** The career as one page. Written once, then kept. */
+export function seeStory(g0: Game): Game {
+  const g = clone(g0);
+  if (!g.ending || (g.phase !== "legacy" && g.phase !== "story")) return g;
+  if (!g.story) {
+    const s = careerSummary(g);
+    g.story = buildStory(g, {
+      title: g.ending.title,
+      apps: s.apps,
+      goals: s.goals,
+      cs: s.cs,
+      peak: s.peak,
+      caps: s.caps,
+      trophies: s.trophies.map(trophyLabel),
+      clubs: s.clubs,
+      startYear: START_YEAR,
+      abroad: g.history.filter((h) => {
+        const c = CLUBS.find((x) => x.id === h.clubId);
+        return c ? !isHome(g, getLeague(c.league).country) : false;
+      }).length,
+    });
+  }
+  g.phase = "story";
+  return g;
+}
+export function leaveStory(g0: Game): Game {
+  const g = clone(g0);
+  if (g.phase === "story") g.phase = "legacy";
+  return g;
+}
+
 export function canRetire(g: Game): boolean {
   return g.age >= 30 && g.phase === "hub";
 }
@@ -3547,6 +4187,7 @@ export function shareText(g: Game, extra: string[] = []): string {
     curves.length ? `Life happened: ${curves.join("; ")}` : ``,
     g.ending?.after ? `Afterwards: ${g.ending.after.title}` : ``,
     g.epilogue ? `Years later: ${g.epilogue.title}` : ``,
+    g.chant ? `They still sing: ${g.chant.text}` : ``,
     ...extra,
     `Built by Rob Spitz Labs - https://robspitz.com`,
   ];
@@ -3606,6 +4247,12 @@ function migrate(g: Game): Game {
   def("deadline", null);
   def("ballon", null);
   def("epilogue", null);
+  def("goal", null);
+  def("chant", null);
+  def("story", null);
+  def("notes", {});
+  // Goalkeepers saved before keepers had traits of their own get the nearest one.
+  g.player.trait = traitFor(g.player.position, g.player.trait);
   // Anyone already earning a proper wage has had his first pay packet.
   if (g.wage >= 600 && g.seasonNo > 0 && !g.flags["waged"]) g.flags["waged"] = g.year - 1;
   if (g.report) {

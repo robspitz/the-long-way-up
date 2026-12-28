@@ -1,4 +1,5 @@
 import { derbyRival, myClub } from "./core";
+import { penSave } from "./keeper";
 import type { CardDef, Position } from "./types";
 
 const OUTFIELD: Position[] = ["CB", "FB", "DM", "CM", "AM", "W", "ST"];
@@ -257,32 +258,35 @@ export const MOMENTS: CardDef[] = [
     choices: [
       {
         label: "Stay big. Stand up as long as you can.",
-        check: { cat: "ment", bonus: { Professional: 8, Quiet: 8, "Brick Wall": 8 } },
+        check: { cat: "ment", p: (g) => penSave(g, g.player.personality === "Quiet" ? 0.03 : 0) },
         win: [
           "He waits for you to move. You don't. He panics and hits it straight at your shins. It counts.",
           { form: 12, fans: 12, trust: 10, star: 1, grow: "ment" },
         ],
         lose: [
-          "You stand up beautifully. He rolls it into the corner you were not standing in.",
-          { form: -5, morale: -4 },
+          "You stand up beautifully. He rolls it into the corner you were not standing in. Nobody blames the keeper for a penalty.",
+          { form: -2, morale: -2 },
         ],
       },
       {
         label: "You've done the homework. Go early, go left.",
-        check: { cat: "phys", bonus: { Professional: 10, "Pace Merchant": 6 } },
+        check: {
+          cat: "phys",
+          p: (g) => penSave(g, g.player.personality === "Professional" ? 0.04 : 0.01),
+        },
         win: [
           "Left it is. Full stretch, fingertips, round the post. You are buried under ten outfield players, one of whom is crying.",
           { form: 14, fans: 12, trust: 8, star: 1, grow: "phys" },
         ],
         lose: [
           "He goes right. The homework, it turns out, was from last season.",
-          { form: -5, morale: -4 },
+          { form: -2, morale: -2 },
         ],
       },
       {
         label: "Do the wobbly legs.",
         only: ["Showman", "Maverick"],
-        check: { cat: "ment", diff: -2 },
+        check: { cat: "ment", p: (g) => penSave(g, -0.02) },
         win: [
           "You do the wobbly legs. He blazes it into the upper tier. You will be shown this clip at your own wedding.",
           { form: 12, fans: 16, media: 14, star: 1 },
@@ -938,7 +942,7 @@ export const MOMENTS: CardDef[] = [
   {
     id: "telly",
     title: "Live on the Telly",
-    body: "{club}'s game has been moved to [Sunday at noon|Monday night|Thursday at 8.15, for reasons nobody can explain] for television. [Your nan has told the whole street.|A former pro in the gantry has already mispronounced your name twice.|The pundits have picked you as 'one to watch', the kiss of death.]",
+    body: "{club}'s game has been moved to [Sunday at noon|Monday night|a quarter past eight on a Thursday] for television, for reasons nobody can explain. [Your nan has told the whole street.|A former pro in the gantry has already mispronounced your name twice.|The pundits have picked you as 'one to watch', the kiss of death.]",
     choices: [
       {
         label: "Do the simple things well.",

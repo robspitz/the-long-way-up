@@ -161,8 +161,15 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
     const stats: [string, string][] = [
       ["Peak", String(s.peak)],
       ["Apps", String(s.apps)],
-      ["Goals", String(s.goals)],
-      ["Assists", String(s.assists)],
+      ...(g.player.position === "GK"
+        ? ([
+            ["Clean sheets", String(s.cs)],
+            ["Saves", String(g.history.reduce((a, h) => a + (h.saves ?? 0), 0))],
+          ] as [string, string][])
+        : ([
+            ["Goals", String(s.goals)],
+            ["Assists", String(s.assists)],
+          ] as [string, string][])),
       ["Caps", String(s.caps)],
       ["Trophies", String(s.trophies.length)],
     ];
@@ -294,10 +301,40 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
   );
 }
 
+interface Page {
+  kicker: string;
+  title: string;
+  clubId: string;
+  /** Paragraphs, each with an optional small heading above it. */
+  paras: { head?: string; text: string }[];
+}
+
 /** Draws the epilogue as a picture: crest, title and the story, in the first club's colours. */
-export async function renderEpilogueImage(g: Game): Promise<Blob> {
+export function renderEpilogueImage(g: Game): Promise<Blob> {
   const ep = g.epilogue;
-  if (!ep) throw new Error("no epilogue");
+  if (!ep) return Promise.reject(new Error("no epilogue"));
+  return renderPage(g, {
+    kicker: `EPILOGUE  ·  ${ep.year}`,
+    title: ep.title,
+    clubId: ep.clubId,
+    paras: ep.paras.map((text) => ({ text })),
+  });
+}
+
+/** Draws the one-page career story as a picture. */
+export function renderStoryImage(g: Game): Promise<Blob> {
+  const st = g.story;
+  if (!st) return Promise.reject(new Error("no story"));
+  const main = g.history[g.history.length - 1]?.clubId ?? g.clubId;
+  return renderPage(g, {
+    kicker: "THE CAREER, ON ONE PAGE",
+    title: g.ending?.title ?? "The story",
+    clubId: main,
+    paras: st.paras,
+  });
+}
+
+async function renderPage(g: Game, ep: Page): Promise<Blob> {
   try {
     await Promise.all([
       document.fonts.load(`800 80px ${DISPLAY}`),
@@ -320,11 +357,12 @@ export async function renderEpilogueImage(g: Game): Promise<Blob> {
   scratch.font = `800 104px ${DISPLAY}`;
   const titleLines = wrap(scratch, ep.title.toUpperCase(), inner);
   scratch.font = `500 33px ${SANS}`;
-  const paras = ep.paras.map((t) => wrap(scratch, t, inner));
+  const paras = ep.paras.map((t) => ({ head: t.head, lines: wrap(scratch, t.text, inner) }));
   const LH = 47;
   const GAP = 26;
+  const HEAD = 44;
   const top = PAD + 150;
-  const textH = paras.reduce((a, l) => a + l.length * LH + GAP, 0);
+  const textH = paras.reduce((a, l) => a + l.lines.length * LH + GAP + (l.head ? HEAD : 0), 0);
   const H = Math.ceil(top + 70 + titleLines.length * 96 + 70 + textH + 120);
 
   const out = document.createElement("canvas");
@@ -350,7 +388,7 @@ export async function renderEpilogueImage(g: Game): Promise<Blob> {
   o.fillStyle = AMBER;
   o.fillText("THE LONG WAY UP", PAD + 156, PAD + 52);
   o.fillStyle = MUTED;
-  o.fillText(`EPILOGUE  ·  ${ep.year}`, PAD + 156, PAD + 94);
+  o.fillText(ep.kicker, PAD + 156, PAD + 94);
   let y = top + 70;
   o.font = `800 104px ${DISPLAY}`;
   o.fillStyle = AMBER;
@@ -366,8 +404,16 @@ export async function renderEpilogueImage(g: Game): Promise<Blob> {
   y += 30;
   o.font = `500 33px ${SANS}`;
   o.fillStyle = TEXT;
-  for (const lines of paras) {
-    for (const line of lines) {
+  for (const para of paras) {
+    if (para.head) {
+      y += HEAD;
+      o.font = `700 28px ${DISPLAY}`;
+      o.fillStyle = AMBER;
+      o.fillText(para.head.toUpperCase(), PAD, y);
+      o.font = `500 33px ${SANS}`;
+      o.fillStyle = TEXT;
+    }
+    for (const line of para.lines) {
       y += LH;
       o.fillText(line, PAD, y);
     }

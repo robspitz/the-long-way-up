@@ -220,3 +220,13 @@ export function fill(text: string, ctx: Record<string, string>, r: Rng): string 
     .replace(/\[([^[\]]*\|[^[\]]*)\]/g, (_, body: string) => pick(r, body.split("|")))
     .replace(/\{(\w+)\}/g, (m, k: string) => ctx[k] ?? m);
 }
+
+/** One of several ways of saying it: whichever this career has heard least. */
+export function fresh(g: Game, key: string, opts: string[], rng: Rng): string {
+  const count = (i: number) => g.seen[`${key}:${i}`] ?? 0;
+  const least = Math.min(...opts.map((_, i) => count(i)));
+  const idxs = opts.map((_, i) => i).filter((i) => count(i) === least);
+  const i = pick(rng, idxs);
+  g.seen[`${key}:${i}`] = count(i) + 1;
+  return opts[i] ?? "";
+}

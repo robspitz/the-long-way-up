@@ -1387,13 +1387,13 @@ export const EVENTS: CardDef[] = [
   {
     id: "superfan",
     title: "The Superfan",
-    body: "A supporter called [Big Trev|Jean, 82|a lad known only as 'Sausage'] hasn't missed a {club} game since [1974|decimalisation|before you were born]. He has decided you're his favourite. He's waiting by the players' entrance again.",
+    body: "{fanIntro} hasn't missed a {club} game since [1974|decimalisation|before you were born]. He has decided you're his favourite. He's waiting by the players' entrance again.",
     choices: [
       {
         label: "Stop and chat. Every time.",
         win: [
           "He tells you the same story about the 1981 cup run each week. You now know it well enough to correct him. You don't.",
-          { fans: 10, morale: 5 },
+          { fans: 10, morale: 5, flag: "fan_friend" },
         ],
       },
       {
@@ -1401,12 +1401,15 @@ export const EVENTS: CardDef[] = [
         only: ["Showman", "Leader", "Professional"],
         win: [
           "He wears a tie. He shouts at the referee from the padded seats. The chairman is appalled and can't do a thing about it.",
-          { fans: 14, morale: 8, moneyW: -1 },
+          { fans: 14, morale: 8, moneyW: -1, flag: "fan_friend" },
         ],
       },
       {
-        label: "Head down, hood up, into the car.",
-        win: ["He says 'another time, then' to your wing mirror.", { fans: -6, morale: -3 }],
+        label: "Head down, hood up, into {car}.",
+        win: [
+          "He says 'another time, then' to {mirror}.",
+          { fans: -6, morale: -3, flag: "fan_snub" },
+        ],
       },
     ],
   },
@@ -1727,7 +1730,7 @@ export const PART_TIME_EVENTS: CardDef[] = [
           { trust: 8, form: 5, morale: 3, fitness: -3 },
         ],
         lose: [
-          "Nobody will swap. You work until six, drive two hours and arrive at half-time, in your work boots. You get eleven minutes.",
+          "Nobody will swap. You work until six, {drive} and arrive at half-time, in your work boots. You get eleven minutes.",
           { trust: -3, fitness: -6, form: -3 },
         ],
       },
