@@ -46,8 +46,8 @@ use the editor.
 - A season's league games live in `g.fixtures`, built and played by `src/game/season.ts`; cards carry the game index they sit at, and the table position, ticker and goal totals are all derived from those results. Why: scores, finish and stats can never disagree.
 - The page theme comes from the current club's two colours through `clubTheme` in `src/components/game/theme.ts`, set as CSS variables on the root; success and danger colours stay fixed. Why: any club stays readable, and red clubs don't look like errors.
 - `vite.config.ts` stamps one build id into page and server; the page compares it with `/api/version` and reloads once if it is behind. Why: nobody keeps playing an old build.
-- Story spends are priced by `priceOf` (shopping scale; `wageLinked` follows the wage); the shop is data in `src/game/shop.ts` with fixed prices, bought via `buyItem`, settled yearly by `settleYear`. Why: believable money, one place.
-- Continental places and their cards live in `src/game/europe.ts`; the report sets `g.euro`, `buildSeason` deals the nights. Why: qualifying and playing cannot drift apart.
+- Story spends go through `priceOf` (`wageLinked` follows the wage); shop items are data in `shop.ts` with fixed prices, bought via `buyItem`, settled by `settleYear`. Why: believable money.
+- Continental places and cards live in `europe.ts`; the report sets `g.euro`, `buildSeason` deals the nights. Why: qualifying and playing agree.
 
 - The official logo is authored once in `src/components/game/logo.ts`; inline SVG, local icons and the legacy canvas use that geometry. Why: the nephew-selected crest stays consistent without external logo requests.
 - Club crises, deadline day, the Ballon d'Or ceremony and the epilogue are written in `src/game/phase3.ts`; the engine runs them as cards (`cardMode` deadline or ceremony, card kind crisis) and applies them through `Fx`. Why: one card screen plays everything, and the bot in `src/test/sim.ts` can play them.
@@ -55,7 +55,7 @@ use the editor.
 - Each league's promotion, play-off and relegation places are fields on the league in `src/game/clubs.ts` (`autoUp`, `po`, `downN`, `rpo`); the season result and the table graphic both read them. Why: the rules and the picture cannot drift apart.
 - A club that drops out of a modelled division moves to a lower league entry (fixture lists filled from `FILLERS` in `src/game/season.ts`) rather than being deleted. Why: old saves reference club ids.
 - Recurring lines are picked with `fresh` in `core.ts`. Why: nothing reads the same twice.
-- Extra abroad leagues, clubs and badges live in `src/game/abroad.ts`. Why: one data module.
+- Extra abroad leagues and clubs live in `abroad.ts`. Why: one data module.
 - English non-league clubs and leagues live in `src/game/nonleague.ts`; relegation goes through `dropLeague` there, not `league.down`. Why: the pyramid splits by geography.
 - Goalkeeper retellings are keyed by story id (`GK_OVERRIDES`, `ARC_GK`, `BIG_GK`), applied in `buildCard`; traits come from `traitsFor(position)`. Why: keepers never get outfield text.
 - Delayed consequences, arcs, rare events and the season goal are data in `src/game/arcs.ts`, triggered by a flag (details in `g.notes`) or `Fx.then`. Why: payoffs need no engine code.
