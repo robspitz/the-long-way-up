@@ -304,6 +304,8 @@ export interface Report {
   gk?: { saves: number; conceded: number; errors: number };
   /** How the season's goal turned out. */
   goal?: { text: string; met: boolean; result: string };
+  /** Back pages the season's ending made, by id. */
+  pages?: string[];
 }
 
 export interface OutcomeView {
@@ -313,6 +315,8 @@ export interface OutcomeView {
   post?: string | null;
   /** A moment worth confetti. */
   big?: boolean;
+  /** The back page it made, by id. */
+  page?: string;
 }
 
 export interface SeasonWork {
@@ -394,7 +398,42 @@ export interface SeasonGoal {
 /** The career told as one page. */
 export interface CareerStory {
   title: string;
+  /** Ids of the back pages that made the story. */
+  cuttings?: string[];
   paras: { head: string; text: string }[];
+}
+
+export type PressKind =
+  | "promotion"
+  | "title"
+  | "relegation"
+  | "cup"
+  | "europe"
+  | "derby"
+  | "decider"
+  | "pen"
+  | "moment"
+  | "ballon"
+  | "tournament"
+  | "survival";
+
+/** One newspaper back page, kept in the scrapbook. */
+export interface BackPage {
+  id: string;
+  seasonNo: number;
+  year: number;
+  date: string;
+  paper: string;
+  head: string;
+  kind: PressKind;
+  good: boolean;
+  clubId: string;
+  score?: string;
+  paras: string[];
+  caption: string;
+  inside: string[];
+  /** How big a day it was: decides what is kept and what makes the story page. */
+  weight: number;
 }
 
 export interface Memory {
@@ -515,6 +554,8 @@ export interface Game {
   /** What the home end sings about him, and where. */
   chant: { text: string; clubId: string; year: number } | null;
   story: CareerStory | null;
+  /** The scrapbook of newspaper back pages. */
+  pages: BackPage[];
   /** Names and places that go with a flag: where it happened, who was there. */
   notes: Record<string, string>;
 }

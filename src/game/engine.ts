@@ -300,6 +300,7 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
     goal: null,
     chant: null,
     story: null,
+    pages: [],
     notes: {},
   };
   g.manager = g.people.manager.name;
@@ -4263,6 +4264,7 @@ function migrate(g: Game): Game {
   def("goal", null);
   def("chant", null);
   def("story", null);
+  def("pages", []);
   def("notes", {});
   // Goalkeepers saved before keepers had traits of their own get the nearest one.
   g.player.trait = traitFor(g.player.position, g.player.trait);
