@@ -590,7 +590,9 @@ export const DEADLINE_CHANCE = 0.55;
 function isBigMove(g: Game, o: Offer): boolean {
   // Once a career: nobody has two of these in him.
   if (!g.clubId || o.kind !== "transfer" || g.flags["deadline"]) return false;
-  return clubInfo(g.clubMeta, o.clubId).rating >= myClub(g).rating + 3;
+  const to = clubInfo(g.clubMeta, o.clubId);
+  // Nobody sends a helicopter for a move between non-league grounds.
+  return to.rating >= myClub(g).rating + 3 && to.league.base >= 63;
 }
 
 export function acceptOffer(g0: Game, offerId: string, rng: Rng, request = false): Game {
@@ -2153,9 +2155,14 @@ function simulateSeason(g: Game, rng: Rng) {
           good: true,
         });
       }
+    } else if (place === n) {
+      finishNotes.push(
+        `Starting ${g.deduction} points behind everybody else, ${club} never got off the bottom. They are still a football club, which in the autumn was not certain.`,
+      );
+      if (stood) g.legacyPts += 1;
     } else {
       finishNotes.push(
-        `${club} finished ${ordinal(place)} having started the season ${g.deduction} points behind everybody else. The administrators have framed the final table.`,
+        `${club} finished ${ordinal(place)} having started the season ${g.deduction} points behind everybody else. Somebody has framed the final table.`,
       );
       if (stood) {
         g.legacyPts += 2;

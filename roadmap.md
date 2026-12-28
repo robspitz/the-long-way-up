@@ -4,7 +4,9 @@ Phases 1 and 2 and the first playtest fix batch are built: Quick and Full pace, 
 
 Official crest is complete: inline SVG on home and game header, SVG/PNG favicons, 192/512 home-screen and maskable icons, Apple touch icon, 1200×630 sharing image, and legacy-image crest. Verified full normal/Quick and North West/Full careers through retirement and both image downloads on a phone-sized screen; 28 tests pass.
 
+Phase 3 is complete: kid epilogue (with stand, street, academy and forgotten alternatives, crest and image download), administration / points deduction, transfer deadline day, Ballon d'Or. Front screen badges now run from FC United of Manchester to Real Madrid and Al-Hilal, with no Celtic. Verified on a phone-sized screen in both modes and both paces; 40 tests pass.
+
 Ideas for later (not started)
 - More events and match moments, so Full-pace careers past 20 seasons repeat even less.
 - Real opponents with badges for National League North and Northern Premier League (they currently use named sides without badges).
-- Individual awards; a playable manager career after retirement; comparing results for the same seed code.
+- A playable manager career after retirement; comparing results for the same seed code.

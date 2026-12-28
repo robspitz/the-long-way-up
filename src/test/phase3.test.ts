@@ -119,7 +119,7 @@ describe("administration and points deductions", () => {
       };
       const hit = finish(true);
       const clean = finish(false);
-      expect(hit.report?.finishNotes.join(" ")).toMatch(/deduction|points behind/);
+      expect(hit.report?.finishNotes.join(" ")).toMatch(/deduction|points behind/i);
       const a = hit.report?.table?.place ?? 0;
       const b = clean.report?.table?.place ?? 0;
       if (a > b) worse++;

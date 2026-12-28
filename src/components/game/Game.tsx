@@ -83,12 +83,18 @@ function Title({
         className="rise-in mt-6 flex gap-3"
         style={{ animationDelay: "150ms" }}
         aria-hidden="true"
+        data-testid="front-badges"
       >
-        {["accrington-stanley", "celtic", "real-betis", "fc-st-pauli", "napoli", "york-city"].map(
-          (id) => (
-            <Crest key={id} clubId={id} size={38} />
-          ),
-        )}
+        {[
+          "fc-united-of-manchester",
+          "stockport-county",
+          "manchester-united",
+          "barcelona",
+          "real-madrid",
+          "al-hilal",
+        ].map((id) => (
+          <Crest key={id} clubId={id} size={38} />
+        ))}
       </div>
       <div className="rise-in mt-8 space-y-2.5" style={{ animationDelay: "250ms" }}>
         {hasSave && <Btn onClick={onContinue}>Continue career</Btn>}
