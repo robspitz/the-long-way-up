@@ -231,12 +231,6 @@ const N = (
 const UK = ["ENG", "SCO"];
 
 export const NATIONS: Nation[] = [
-  N("England", "UEFA", 81, 5, UK),
-  N("Scotland", "UEFA", 71, 2, UK),
-  N("Wales", "UEFA", 69, 2, UK),
-  N("Ireland", "UEFA", 68, 2, UK),
-  N("Northern Ireland", "UEFA", 65, 1, UK),
-  N("Israel", "UEFA", 70, 2, ["ISR"]),
   N("Argentina", "CONMEBOL", 83, 5, ["ARG"], ["ESP"]),
   N("Australia", "AFC", 70, 2, ["AUS"], UK),
   N("Austria", "UEFA", 76, 3, ["AUT"], ["GER"]),
@@ -248,10 +242,13 @@ export const NATIONS: Nation[] = [
   N("Czechia", "UEFA", 74, 3, ["CZE"]),
   N("Denmark", "UEFA", 76, 3, ["DEN"]),
   N("Egypt", "CAF", 73, 3),
+  N("England", "UEFA", 81, 5, UK),
   N("France", "UEFA", 83, 5, ["FRA"]),
   N("Germany", "UEFA", 82, 5, ["GER"]),
   N("Ghana", "CAF", 72, 2, [], UK),
   N("Greece", "UEFA", 73, 2, ["GRE"]),
+  N("Ireland", "UEFA", 68, 2, UK),
+  N("Israel", "UEFA", 70, 2, ["ISR"]),
   N("Italy", "UEFA", 81, 4, ["ITA"]),
   N("Ivory Coast", "CAF", 75, 3, [], ["FRA"]),
   N("Jamaica", "CONCACAF", 66, 1, [], UK),
@@ -260,9 +257,11 @@ export const NATIONS: Nation[] = [
   N("Morocco", "CAF", 77, 4, [], ["FRA", "ESP"]),
   N("Netherlands", "UEFA", 80, 4, ["NED"]),
   N("Nigeria", "CAF", 75, 3, [], UK),
+  N("Northern Ireland", "UEFA", 65, 1, UK),
   N("Norway", "UEFA", 75, 3, ["NOR"]),
   N("Poland", "UEFA", 73, 3, ["POL"]),
   N("Portugal", "UEFA", 81, 4, ["POR"]),
+  N("Scotland", "UEFA", 71, 2, UK),
   N("Senegal", "CAF", 76, 3, [], ["FRA"]),
   N("South Korea", "AFC", 74, 3, ["KOR"]),
   N("Spain", "UEFA", 83, 5, ["ESP"]),
@@ -272,6 +271,7 @@ export const NATIONS: Nation[] = [
   N("Ukraine", "UEFA", 75, 3),
   N("Uruguay", "CONMEBOL", 78, 4, [], ["ESP"]),
   N("USA", "CONCACAF", 74, 3, ["USA"], UK),
+  N("Wales", "UEFA", 69, 2, UK),
 ];
 export const NATION_BY_NAME: Record<string, Nation> = Object.fromEntries(
   NATIONS.map((n) => [n.name, n]),

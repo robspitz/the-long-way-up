@@ -271,6 +271,15 @@ describe("nationalities", () => {
       ).toBe(true);
   });
 
+  it("lists every nationality in alphabetical order", () => {
+    const names = NATIONS.map((x) => x.name);
+    expect(names).toEqual(
+      [...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())),
+    );
+    expect(names.indexOf("Israel")).toBeGreaterThan(names.indexOf("Ireland"));
+    expect(names.indexOf("Israel")).toBeLessThan(names.indexOf("Italy"));
+  });
+
   it("calls Israeli players up for Israel and sends them to tournament summers", () => {
     let capped = 0;
     let tournaments = 0;
