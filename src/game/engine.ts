@@ -50,6 +50,7 @@ import {
 import {
   makeFixtures,
   MONTHS,
+  oppName,
   placeMoment,
   playTo,
   resolveMoment,
@@ -629,7 +630,7 @@ export function acceptOffer(g0: Game, offerId: string, rng: Rng, request = false
     pp.rival.since = g.year;
     g.news.push(
       `${pp.rival.name}, the other sixteen-year-old ${POS_NAME[g.player.position]} everyone talked about in the youth leagues, has signed for ${getClub(pp.rival.clubId).name}. You will be compared with him for the next twenty years.`,
-      `${pp.agent.name} is your agent (${pp.agent.style}: ${AGENT_BLURB[pp.agent.style].toLowerCase()}) and ${pp.mentor.name}, ${pp.mentor.role}, has told you to ring him whenever.`,
+      `${pp.agent.name} is your agent (${pp.agent.style}. ${AGENT_BLURB[pp.agent.style]}) and ${pp.mentor.name}, ${pp.mentor.role}, has told you to ring him whenever.`,
     );
   }
   g.phase = first ? "hub" : "training";
@@ -1123,6 +1124,13 @@ function injuryCard(g: Game, rng: Rng): Card {
 /** Chance each summer of a first curveball: about a third of careers ever see one. */
 export const CURVE_CHANCE = 0.018;
 
+function textKey(c: Card): string {
+  let h = 0;
+  const t = `${c.title}|${c.body}`;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return `#${h}`;
+}
+
 /** This summer's plans: one for each kind of growth and something else, never last year's pick. */
 export function trainingOptions(g: Game): TrainingDef[] {
   const ok = TRAINING.filter((t) => !t.when || t.when(g));
@@ -1308,14 +1316,18 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
         : sl.kind === "life"
           ? `Real life · ${month}`
           : f
-            ? `${month} · ${f.home ? "Home" : "Away"} v ${getClub(f.opp).name}`
+            ? `${month} · ${f.home ? "Home" : "Away"} v ${oppName(f)}`
             : `${month} · ${sl.label ?? "Match"}`;
     const oldMgr = g.manager;
     if (sl.def.id === "new_manager") setManager(g, rng, g.year);
-    const card = buildCard(sl.def, g, sl.kind, stage, rng, level);
+    // Same story, different telling: a card never comes up word for word twice in a career.
+    let card = buildCard(sl.def, g, sl.kind, stage, rng, level);
+    for (let tries = 0; tries < 5 && g.seen[textKey(card)]; tries++)
+      card = buildCard(sl.def, g, sl.kind, stage, rng, level);
+    g.seen[textKey(card)] = 1;
     if (sl.def.id === "new_manager") {
       const nm = g.people.manager;
-      card.body = `${card.body.replace("The old manager has left", `${oldMgr} has left`)} ${nm.name} is a ${nm.style}: ${mgrBlurb(nm.style).toLowerCase()}`;
+      card.body = `${card.body.replace("The old manager has left", `${oldMgr} has left`)} ${nm.name} is a ${nm.style}. ${mgrBlurb(nm.style)}`;
     }
     card.at = sl.at;
     cards.push(card);
@@ -1325,7 +1337,7 @@ export function chooseTraining(g0: Game, id: string, rng: Rng): Game {
       (c) => scoreIn(c.win.text) !== null || (c.lose !== null && scoreIn(c.lose.text) !== null),
     );
     const x = rng();
-    card.score = told || x < 0.5 ? [0, 0] : x < 0.9 ? [1, 1] : [2, 2];
+    card.score = told || card.minute < 30 || x < 0.5 ? [0, 0] : x < 0.9 ? [1, 1] : [2, 2];
     if (sl.fix !== undefined) card.fix = sl.fix;
     mi += 1;
     if (mi === injAt) {
@@ -2315,7 +2327,7 @@ function startSummer(g: Game, rng: Rng) {
       setManager(g, rng, g.year);
       const nm = g.people.manager;
       g.news.push(
-        `${pm ? `${pm.name} was sacked while you were away` : "The manager who sent you out has gone"}. The new man is ${nm.name}, a ${nm.style}: ${mgrBlurb(nm.style).toLowerCase()}`,
+        `${pm ? `${pm.name} was sacked while you were away` : "The manager who sent you out has gone"}. The new man is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)}`,
       );
     }
   }

@@ -1,8 +1,8 @@
 # The Long Way Up - roadmap
 
-Phase 1 and Phase 2 are built and playable: creation, real clubs and badges, North West mode, summer hub, transfers and loans with agent negotiation, events, match moments with memory, injuries, season ticker and reports, persistent people (manager, rival, mentor, agent, family), money and life events, rare curveballs, internationals, endings with post-career choices, legacy card image, challenges with seed codes, optional sound, local saves.
+Phases 1 and 2 and the first playtest fix batch are built: Quick and Full pace, three-step setup, club-colour theme, sticky main button, real league fixtures with scores and table movement, season verdicts, slower earned development, believable prices and followers, localised stories, visible agent negotiation, build freshness check.
 
-Ideas for later phases (not started)
-- More events and match moments; real rival fixtures for more clubs.
-- Individual awards; a playable manager career after retirement.
-- More challenges, and a way to compare results for the same seed code.
+Ideas for later (not started)
+- More events and match moments, so Full-pace careers past 20 seasons repeat even less.
+- Real opponents with badges for National League North and Northern Premier League (they currently use named sides without badges).
+- Individual awards; a playable manager career after retirement; comparing results for the same seed code.

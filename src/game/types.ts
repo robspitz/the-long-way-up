@@ -145,7 +145,10 @@ export interface Card {
 export interface Match {
   /** Month, 0 = August. */
   m: number;
+  /** Club id, or empty for a side that is in the division but not in the game. */
   opp: string;
+  /** Opponent's name when it has no club id. */
+  name?: string;
   home: boolean;
   gf: number;
   ga: number;

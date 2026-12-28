@@ -142,7 +142,7 @@ export function newAgent(g: Game, rng: Rng): string {
     name: `${pick(rng, ["Jonty", "Piers", "Marco", "Seb", "Zak"])} ${pick(rng, SURNAMES)}`,
     style: "Shark",
   };
-  return `${old} has been thanked for the years, by text, and took it better than you deserved. Your new agent is ${g.people.agent.name}, a Shark: ${AGENT_BLURB.Shark.toLowerCase()}`;
+  return `${old} has been thanked for the years, by text, and took it better than you deserved. Your new agent is ${g.people.agent.name}, a Shark. ${AGENT_BLURB.Shark}`;
 }
 
 /** When the old comparison retires, the papers find a younger one. */
@@ -278,12 +278,12 @@ export function seasonPeople(
       if (fancied) {
         g.meters.trust = clamp(Math.max(g.meters.trust, 58), 0, 100);
         notes.push(
-          `${old} has ${left ? "left for a bigger job, as successful men do" : "been sacked, with the club's 'sincere thanks'"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}: ${mgrBlurb(nm.style).toLowerCase()} He has asked the staff about you and nodded at the answers.`,
+          `${old} has ${left ? "left for a bigger job, as successful men do" : "been sacked, with the club's 'sincere thanks'"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)} He has asked the staff about you and nodded at the answers.`,
         );
       } else {
         g.meters.trust = clamp(g.meters.trust - 18, 12, 45);
         notes.push(
-          `${old} has ${left ? "left for a bigger job" : "been sacked. He cleared his office in a carrier bag"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}: ${mgrBlurb(nm.style).toLowerCase()} He does not obviously fancy you, and called you by the wrong name twice in one meeting.`,
+          `${old} has ${left ? "left for a bigger job" : "been sacked. He cleared his office in a carrier bag"}. ${bye} His replacement, appointed for ${nm.since}, is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)} He does not obviously fancy you, and called you by the wrong name twice in one meeting.`,
         );
       }
     }

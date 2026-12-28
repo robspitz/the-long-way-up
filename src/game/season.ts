@@ -1,5 +1,5 @@
 import { CLUBS, type League } from "./clubs";
-import { clamp, clubInfo, myClub, rivalOf } from "./core";
+import { clamp, clubInfo, getClub, myClub, rivalOf } from "./core";
 import type { Card, Fx, Game, Match, Position, Rng, Role, TableView } from "./types";
 
 export const MONTHS = [
@@ -24,6 +24,56 @@ const BANDS: [number, number][] = [
 ];
 const ROLE_LIFT: Record<Role, number> = { Star: 1, Starter: 0.8, Rotation: 0.4, Bench: 0.1 };
 
+/** Sides that fill out the lower divisions' fixture lists; you can play them, not sign for them. */
+const FILLERS: Record<string, string[]> = {
+  nln: [
+    "Chorley",
+    "Southport",
+    "Curzon Ashton",
+    "Buxton",
+    "Warrington Town",
+    "Chester",
+    "Spennymoor Town",
+    "Darlington",
+    "South Shields",
+    "Alfreton Town",
+    "Hereford",
+    "Marine",
+    "Radcliffe",
+    "Scarborough Athletic",
+    "Kidderminster Harriers",
+    "Farsley Celtic",
+  ],
+  npl: [
+    "Hyde United",
+    "Ashton United",
+    "Lancaster City",
+    "Bamber Bridge",
+    "Workington",
+    "Guiseley",
+    "Whitby Town",
+    "Matlock Town",
+    "Gainsborough Trinity",
+    "Warrington Rylands",
+    "Prescot Cables",
+    "Morpeth Town",
+    "Ilkeston Town",
+    "Leek Town",
+    "Worksop Town",
+    "Stockton Town",
+  ],
+};
+const FILLER_ANY = [
+  "the league leaders",
+  "the bottom side",
+  "a side on a good run",
+  "last season's champions",
+  "the division's draw specialists",
+  "a newly promoted side",
+];
+export const oppName = (m: { opp: string; name?: string }) =>
+  m.opp ? getClub(m.opp).name : (m.name ?? "the opposition");
+
 function shuffle<T>(rng: Rng, arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -41,24 +91,28 @@ export function makeFixtures(g: Game, rng: Rng): void {
   const L = ci.league;
   const band = BANDS[ci.tier - 1] ?? [0.3, 0.8];
   g.strength = band[0] + rng() * (band[1] - band[0]);
-  let opps = shuffle(
-    rng,
-    CLUBS.filter((c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id).map(
-      (c) => c.id,
-    ),
-  );
-  if (!opps.length) opps = [rivalOf(g, g.clubId).id];
-  const list: { opp: string; home: boolean }[] = [];
+  const real = CLUBS.filter(
+    (c) => c.id !== g.clubId && clubInfo(g.clubMeta, c.id).league.id === L.id,
+  ).map((c) => ({ opp: c.id }) as { opp: string; name?: string });
+  const want = Math.min(L.size - 1, Math.ceil(L.games / 2));
+  const extra = (FILLERS[L.id] ?? FILLER_ANY)
+    .filter((n) => n !== ci.club.name)
+    .slice(0, Math.max(0, want - real.length))
+    .map((name) => ({ opp: "", name }));
+  const opps = shuffle(rng, [...real, ...extra]);
+  if (!opps.length) opps.push({ opp: "", name: "the opposition" });
+  const list: { opp: string; name?: string; home: boolean }[] = [];
   let round = 0;
   while (list.length < L.games) {
-    opps.forEach((id, k) => {
-      if (list.length < L.games) list.push({ opp: id, home: (k + round) % 2 === 0 });
+    opps.forEach((o, k) => {
+      if (list.length < L.games) list.push({ ...o, home: (k + round) % 2 === 0 });
     });
     round++;
   }
   g.fixtures = list.map((f, i) => ({
     m: Math.min(9, Math.floor((i * 10) / L.games)),
     opp: f.opp,
+    ...(f.name ? { name: f.name } : {}),
     home: f.home,
     gf: 0,
     ga: 0,
@@ -129,8 +183,12 @@ export function placeMoment(g: Game, kind: FixKind, target: number, used: Set<nu
   const want = kind === "rival" ? rivalOf(g, g.clubId).id : kind === "old" ? g.prevClubId : null;
   if (want && want !== g.clubId && f.opp !== want) {
     const other = g.fixtures.find((x, k) => x.opp === want && k > i && !used.has(k));
-    if (other) other.opp = f.opp;
+    if (other) {
+      other.opp = f.opp;
+      if (f.name) other.name = f.name;
+    }
     f.opp = want;
+    delete f.name;
   }
   if (kind === "rival" || kind === "home") f.home = true;
   if (kind === "away") f.home = false;

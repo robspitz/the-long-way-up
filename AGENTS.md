@@ -43,3 +43,7 @@ use the editor.
 - People, life events and curveballs are data in `src/game/people.ts` and `src/game/life.ts`; what a choice does is described by `Fx` fields and applied in one place, `applyFx`. Why: new events need no new code.
 - The legacy card image draws badges through the same-site `/api/badge/$id` route, which only serves ids in the badge map. Why: the badge CDN sends no CORS headers, so a canvas cannot export them directly.
 - Sounds are synthesised in `src/components/game/sound.ts` and stay off until the player switches them on. Why: no audio files, no autoplay.
+- A season's league games live in `g.fixtures`, built and played by `src/game/season.ts`; cards carry the game index they sit at, and the table position, ticker and goal totals are all derived from those results. Why: scores, finish and stats can never disagree.
+- The page theme comes from the current club's two colours through `clubTheme` in `src/components/game/theme.ts`, set as CSS variables on the root; success and danger colours stay fixed. Why: any club stays readable, and red clubs don't look like errors.
+- `vite.config.ts` stamps one build id into page and server; the page compares it with `/api/version` and reloads once if it is behind. Why: nobody keeps playing an old build.
+- Small spends are priced by `priceOf` (shopping scale), not weeks of wage; only big-ticket items and fines marked `wageLinked` follow the wage. Why: no five-figure trainers.

@@ -12,7 +12,7 @@ import { CHALLENGES, parseCode } from "@/game/challenges";
 import { compact, getClub, money } from "@/game/core";
 import { AFTER_OPTIONS } from "@/game/life";
 import { AGENT_BLURB, handleOf, MGR_STYLES } from "@/game/people";
-import { MONTHS, seasonSoFar } from "@/game/season";
+import { MONTHS, oppName, seasonSoFar } from "@/game/season";
 import type { Game, Match, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Chip, Crest, Heading, ordinal, Panel, StickyBar, TableStrip, useCountUp } from "./ui";
@@ -47,9 +47,9 @@ export function Confetti() {
   );
 }
 
-const shortName = (id: string) =>
-  getClub(id)
-    .name.replace(/^(AFC|FC|SC|VfB|VfL|RB|1\. FC) /, "")
+const shortName = (m: Match) =>
+  oppName(m)
+    .replace(/^(AFC|FC|SC|VfB|VfL|RB|1\. FC) /, "")
     .replace(/ (FC|AFC|CF)$/, "")
     .replace(/ United$/, " Utd")
     .replace(/ Athletic$/, " Ath")
@@ -64,7 +64,7 @@ function MatchChip({ m, i = 0 }: { m: Match; i?: number }) {
     <span
       data-testid="match"
       style={{ animationDelay: `${i * 55}ms` }}
-      title={`${m.home ? "Home" : "Away"} v ${getClub(m.opp).name}`}
+      title={`${m.home ? "Home" : "Away"} v ${oppName(m)}`}
       className={cn(
         "tick-in inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums",
         res === "W"
@@ -76,7 +76,7 @@ function MatchChip({ m, i = 0 }: { m: Match; i?: number }) {
       )}
     >
       <span className="opacity-70">{m.home ? "H" : "A"}</span>
-      <span className="max-w-20 truncate">{shortName(m.opp)}</span>
+      <span className="max-w-20 truncate">{shortName(m)}</span>
       <span className="font-bold">
         {m.gf}-{m.ga}
       </span>

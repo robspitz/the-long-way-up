@@ -44,6 +44,7 @@ import {
   shareText,
   trainingOptions,
 } from "@/game/engine";
+import { oppName } from "@/game/season";
 import type { AttrChange, Game, Offer, Pace } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { downloadBlob, renderLegacyImage } from "./legacyImage";
@@ -588,7 +589,7 @@ function Scoreboard({ g, minute, score, fix }: Scoreline & { g: Game }) {
   const f = g.fixtures[fix];
   if (!f) return null;
   const me = myClub(g).club.name;
-  const opp = getClub(f.opp).name;
+  const opp = oppName(f);
   const [a, b] = f.done ? [f.gf, f.ga] : score;
   const clock = f.done
     ? "Full time"
