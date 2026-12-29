@@ -10,6 +10,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { reloadIfBehind, watchForNewBuild } from "@/lib/fresh-build";
+import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { challengeById, seedCode, startCareer } from "@/game/challenges";
 import {
   acceptOffer,
@@ -25,6 +27,7 @@ import {
   leaveEpilogue,
   leaveStory,
   loadGame,
+  safeStep,
   negotiate,
   next,
   openWindow,
@@ -34,7 +37,6 @@ import {
   seeStory,
   setPace,
   stay,
-  step,
   swapSticker,
 } from "@/game/engine";
 import type { Game as GameState, Rng } from "@/game/types";
@@ -209,6 +211,7 @@ export function Game() {
   const [sound, setSoundOn] = useState(false);
   const [book, setBook] = useState<BookTab | null>(null);
   const [shop, setShop] = useState(false);
+  const [tripped, setTripped] = useState(false);
   const openShop = useCallback(() => {
     setBook(null);
     setShop(true);
@@ -232,31 +235,7 @@ export function Game() {
   }, [g, ready]);
 
   // A page left open from an older build refreshes itself once the server has moved on.
-  useEffect(() => {
-    let off = false;
-    const check = async () => {
-      try {
-        const res = await fetch("/api/version", { cache: "no-store" });
-        if (!res.ok) return;
-        const { build } = (await res.json()) as { build?: string };
-        if (off || !build || build === __BUILD_ID__) return;
-        if (window.sessionStorage.getItem("lwu-reloaded-for") === build) return;
-        window.sessionStorage.setItem("lwu-reloaded-for", build);
-        window.location.reload();
-      } catch {
-        /* offline: carry on with what we have */
-      }
-    };
-    void check();
-    const onShow = () => {
-      if (document.visibilityState === "visible") void check();
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      off = true;
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, []);
+  useEffect(() => watchForNewBuild(), []);
 
   // The page wears the colours of whoever currently pays his wages.
   const themeClub = view === "play" && g && g.clubId && g.phase !== "firstOffers" ? g.clubId : "";
@@ -319,10 +298,23 @@ export function Game() {
     setSoundOn(!sound);
   };
 
-  const act = useCallback(
-    (fn: (s: GameState, rng: Rng) => GameState) => setG((s) => (s ? step(s, fn) : s)),
-    [],
-  );
+  // A rule that falls over must never take the page, or the career, with it.
+  const act = useCallback((fn: (s: GameState, rng: Rng) => GameState) => {
+    setG((s) => {
+      if (!s) return s;
+      const r = safeStep(s, fn);
+      if (r.error !== null) {
+        const error = r.error;
+        queueMicrotask(() => {
+          console.error(error);
+          reportLovableError(error, { boundary: "game_step" });
+          setTripped(true);
+          void reloadIfBehind("crash");
+        });
+      }
+      return r.g;
+    });
+  }, []);
   const restart = () => {
     setShop(false);
     setBook(null);
@@ -530,6 +522,25 @@ export function Game() {
         </div>
       </header>
       {moneyOn && g && !book && <MoneyBar g={g} open={shop} onToggle={() => setShop(!shop)} />}
+      {tripped && (
+        <div
+          role="alert"
+          data-testid="tripped"
+          className="mb-3 rounded-lg border border-primary/50 bg-card p-3 text-sm"
+        >
+          <p className="font-semibold">The game has tripped over its own laces.</p>
+          <p className="mt-1 text-muted-foreground">
+            Your career is saved exactly where it was. Reload and carry on.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-2 inline-flex h-10 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
+          >
+            Reload the game
+          </button>
+        </div>
+      )}
       <main
         key={screenKey}
         data-screen={`${screenKey}${g?.outcome && view === "play" ? "-o" : ""}`}

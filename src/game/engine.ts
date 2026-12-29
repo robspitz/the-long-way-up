@@ -5717,6 +5717,18 @@ function migrate(g: Game): Game {
 }
 
 /** Runs one step of a career with the career's own saved random stream. */
+/** One move that cannot lose the career: if the rule throws, the state comes back untouched with the error. */
+export function safeStep(
+  g: Game,
+  fn: (s: Game, rng: Rng) => Game,
+): { g: Game; error: unknown } {
+  try {
+    return { g: step(g, fn), error: null };
+  } catch (error) {
+    return { g, error: error ?? new Error("unknown") };
+  }
+}
+
 export function step(g: Game, fn: (s: Game, rng: Rng) => Game): Game {
   const r = rngFrom(g.rngState);
   const n = fn(g, r.rng);

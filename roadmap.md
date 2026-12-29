@@ -51,3 +51,8 @@ Open from batch 6:
 - [x] Shop open all year; only holidays wait for the summer break
 - [x] Personal moment: its own labelled screen, people named, noted in the season report; no longer lost after a mid-season move
 - [x] Collectable sticker album: foil and gold, flip backs, silhouettes with hints, country pages, completion on the legacy card, shirt numbers, packet opening
+
+Crash after the newspaper (29 Dec) — done
+- [x] Cause: an open tab still running an unfinished build published mid-work on 28 Dec (play-off card missing); current code was sound.
+- [x] A failed move keeps the career and shows a reload notice; open tabs check for a new build on focus, every few minutes and after a crash.
+- [x] Regression tests: Continue after every back page, saves from five earlier builds, play-off follow-on.
