@@ -45,7 +45,7 @@ use the editor.
 - Sounds are synthesised in `sound.ts`, off by default. Why: no audio files or autoplay.
 - A season's league games live in `g.fixtures`, built and played by `src/game/season.ts`; cards carry the game index they sit at, and the table position, ticker and goal totals are all derived from those results. Why: scores, finish and stats can never disagree.
 - The page theme comes from the current club's two colours through `clubTheme` in `src/components/game/theme.ts`, set as CSS variables on the root; success and danger colours stay fixed. Why: any club stays readable, and red clubs don't look like errors.
-- `vite.config.ts` stamps one build id; `src/lib/fresh-build.ts` checks `/api/version` and reloads once per newer build. Screens run rules through `safeStep` (old state back if a rule throws). Why: nobody plays an old build, no bug costs a career.
+- `vite.config.ts` stamps a build id; `src/lib/fresh-build.ts` reloads a page behind `/api/version`. Screens run rules through `safeStep`. Why: no stale builds; a bug never costs a career.
 - Story spends go through `priceOf` (`wageLinked` follows the wage); shop items are data in `shop.ts` with fixed prices, bought via `buyItem`, settled by `settleYear`. Why: believable money.
 - Continental places and cards live in `europe.ts`; the report sets `g.euro`, `buildSeason` deals the nights. Why: qualifying and playing agree.
 
