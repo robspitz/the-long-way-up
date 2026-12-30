@@ -1,5 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, PiggyBank, ShoppingBag } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  PiggyBank,
+  Search,
+  ShoppingBag,
+  X,
+} from "lucide-react";
 import { money, pounds } from "@/game/core";
 import {
   budgetOf,
@@ -13,6 +21,16 @@ import {
 } from "@/game/shop";
 import type { Game, Receipt } from "@/game/types";
 import { cn } from "@/lib/utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Btn, Chip, Panel, StickyBar } from "./ui";
 
 export const ShopContext = createContext<() => void>(() => undefined);
@@ -191,11 +209,13 @@ function ItemCard({
   it,
   onBuy,
   receipt,
+  compact = false,
 }: {
   g: Game;
   it: ShopItem;
   onBuy: (id: string) => void;
   receipt?: Receipt | null;
+  compact?: boolean;
 }) {
   const q = quote(g, it.id);
   if (!q) return null;
@@ -205,6 +225,7 @@ function ItemCard({
     <div
       className={cn(
         "rounded-xl border bg-card p-3",
+        compact && "p-2.5",
         mine || receipt ? "border-pitch/50" : "border-border",
       )}
       data-testid="shop-item"
@@ -214,7 +235,9 @@ function ItemCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-semibold leading-snug">{it.name}</div>
-          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{it.blurb}</p>
+          {!compact && (
+            <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{it.blurb}</p>
+          )}
         </div>
         <div className="shrink-0 text-right">
           <div className="font-display text-xl font-bold tabular-nums">{pounds(q.cost)}</div>
@@ -224,7 +247,7 @@ function ItemCard({
           {q.owned > 1 && <div className="text-xs text-pitch">You have {q.owned}</div>}
         </div>
       </div>
-      {fx && <p className="mt-1.5 text-xs text-muted-foreground">{fx}</p>}
+      {!compact && fx && <p className="mt-1.5 text-xs text-muted-foreground">{fx}</p>}
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0 text-sm">
           {q.ok ? (
@@ -249,9 +272,11 @@ function ItemCard({
           type="button"
           disabled={!q.ok}
           onClick={() => onBuy(it.id)}
-          className="min-h-11 rounded-lg bg-(image:--gradient-amber) px-4 font-display text-base font-bold uppercase tracking-wider text-primary-foreground transition active:scale-[0.98] disabled:bg-none disabled:bg-muted disabled:text-muted-foreground"
+          data-testid={`quick-buy-${it.id}`}
+          aria-label={`Quick buy ${it.name}`}
+          className="min-h-11 rounded-lg bg-(image:--gradient-amber) px-3 font-display text-sm font-bold uppercase tracking-wider text-primary-foreground transition active:scale-[0.98] disabled:bg-none disabled:bg-muted disabled:text-muted-foreground"
         >
-          {q.owned > 0 && it.repeat === "many" ? "Buy another" : "Buy"}
+          Quick buy
         </button>
       </div>
     </div>
@@ -270,18 +295,39 @@ export function MoneyScreen({
   const open = g.phase === "hub";
   const r = g.receipt;
   const [showRest, setShowRest] = useState(false);
-  // What he can pay for today comes first, cheapest first; the thing he has just bought stays put.
   const [grp, setGrp] = useState<string>("all");
+  const [query, setQuery] = useState("");
+  const [pending, setPending] = useState<ShopItem | null>(null);
+  // What he can pay for today comes first, cheapest first; the thing he has just bought stays put.
   const quotes = useMemo(() => new Map(SHOP.map((it) => [it.id, quote(g, it.id)])), [g]);
+  const groupName = (it: ShopItem) => SHOP_GROUPS.find((x) => x.id === it.group)?.name ?? "";
+  const needle = query.trim().toLowerCase();
+  const matches = (it: ShopItem) =>
+    !needle || `${it.name} ${it.blurb} ${groupName(it)}`.toLowerCase().includes(needle);
+  const inGroup = (it: ShopItem) => grp === "all" || it.group === grp;
   const can = SHOP.filter((it) => quotes.get(it.id)?.ok || r?.id === it.id).sort(
     (x, y) => (quotes.get(x.id)?.cost ?? 0) - (quotes.get(y.id)?.cost ?? 0),
   );
-  const canGroups = SHOP_GROUPS.filter((gr) => can.some((it) => it.group === gr.id));
-  const shown = grp === "all" ? can : can.filter((it) => it.group === grp);
   const canIds = new Set(can.map((it) => it.id));
   const rest = SHOP.filter((it) => !canIds.has(it.id));
-  const cheapest = Math.min(...rest.map((it) => it.price));
-  const groupName = (it: ShopItem) => SHOP_GROUPS.find((x) => x.id === it.group)?.name ?? "";
+  const visibleCan = can.filter((it) => matches(it) && inGroup(it));
+  const visibleRest = rest.filter((it) => matches(it) && inGroup(it));
+  const highlights = visibleCan.slice(0, 3);
+  const more = visibleCan.slice(3);
+  const cheapest = rest.length ? Math.min(...rest.map((it) => it.price)) : 0;
+  const pendingQuote = pending ? quotes.get(pending.id) : null;
+  const renderItem = (it: ShopItem, compact = false) => (
+    <div key={it.id} data-testid={compact ? "shop-highlight-item" : undefined}>
+      <div className="label-caps mb-0.5 px-1">{groupName(it)}</div>
+      <ItemCard
+        g={g}
+        it={it}
+        compact={compact}
+        onBuy={(id) => setPending(SHOP.find((x) => x.id === id) ?? null)}
+        receipt={r?.id === it.id ? r : null}
+      />
+    </div>
+  );
   return (
     <div data-testid="money-screen">
       <div className="mb-3 mt-1">
@@ -302,53 +348,111 @@ export function MoneyScreen({
             ? "The shops are open. So are the travel agents: it is the summer."
             : "The shops are open all year. Only holidays wait for the summer break."}
         </p>
+        <section
+          data-testid="shop-tools"
+          className="sticky top-16 z-20 -mx-1 space-y-2 bg-background/95 px-1 py-2 backdrop-blur-md"
+        >
+          <label className="relative block">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <input
+              value={query}
+              onChange={(e) => {
+                const value = e.target.value;
+                setQuery(value);
+                // A search is an explicit look for something: show matching out-of-reach items too.
+                // Clearing it puts the long tail away again.
+                setShowRest(value.trim().length > 0);
+              }}
+              placeholder="Search houses, cars, treats…"
+              aria-label="Search shop"
+              data-testid="shop-search"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="h-11 w-full rounded-xl border border-input bg-muted/60 pr-10 pl-9 text-base outline-hidden placeholder:text-muted-foreground/60 focus-visible:border-primary"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear shop search"
+                onClick={() => {
+                  setQuery("");
+                  setShowRest(false);
+                }}
+                className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </label>
+          <div
+            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+            data-testid="shop-filter"
+            aria-label="Shop categories"
+          >
+            {[{ id: "all", name: `All (${can.length})` }, ...SHOP_GROUPS].map((gr) => (
+              <button
+                key={gr.id}
+                type="button"
+                aria-pressed={grp === gr.id}
+                onClick={() => setGrp(gr.id)}
+                className={cn(
+                  "h-9 shrink-0 rounded-full border px-3 text-sm font-semibold whitespace-nowrap",
+                  grp === gr.id
+                    ? "border-primary bg-selected text-primary"
+                    : "border-border bg-card text-muted-foreground",
+                )}
+              >
+                {gr.name}
+              </button>
+            ))}
+          </div>
+        </section>
         <section data-testid="shop-affordable">
-          <h2 className="mb-1.5 mt-4 font-display text-lg font-bold uppercase tracking-wider">
-            You can afford
-          </h2>
-          {can.length === 0 ? (
+          <div className="mb-1.5 mt-2 flex items-baseline justify-between gap-2">
+            <h2 className="font-display text-lg font-bold uppercase tracking-wider">
+              You can afford
+            </h2>
+            {visibleCan.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {visibleCan.length} within reach
+              </span>
+            )}
+          </div>
+          {visibleCan.length === 0 ? (
             <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-              {`Nothing in the shops today, at these prices. ${
-                budgetOf(g).left > 0
-                  ? `You are putting away ${money(budgetOf(g).left)} a week; the cheapest thing on the shelves is ${money(cheapest)}.`
-                  : "The window displays are free."
-              }`}
+              {needle || grp !== "all"
+                ? "Nothing you can afford matches that search or category."
+                : `Nothing in the shops today, at these prices. ${
+                    budgetOf(g).left > 0
+                      ? `You are putting away ${money(budgetOf(g).left)} a week; the cheapest thing on the shelves is ${money(cheapest)}.`
+                      : "The window displays are free."
+                  }`}
             </p>
           ) : (
-            <div className="space-y-2">
-              {canGroups.length > 2 && (
-                <div
-                  className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
-                  data-testid="shop-filter"
-                >
-                  {[{ id: "all", name: `All (${can.length})` }, ...canGroups].map((gr) => (
-                    <button
-                      key={gr.id}
-                      type="button"
-                      aria-pressed={grp === gr.id}
-                      onClick={() => setGrp(gr.id)}
-                      className={cn(
-                        "h-9 shrink-0 rounded-full border px-3 text-sm font-semibold whitespace-nowrap",
-                        grp === gr.id
-                          ? "border-primary bg-selected text-primary"
-                          : "border-border bg-card text-muted-foreground",
-                      )}
-                    >
-                      {gr.name}
-                    </button>
-                  ))}
+            <>
+              <div data-testid="shop-highlights" className="space-y-2">
+                <div className="flex items-baseline justify-between gap-2 px-1">
+                  <h3 className="font-display text-base font-bold uppercase tracking-wider text-primary">
+                    Quick picks
+                  </h3>
+                  <span className="text-xs text-muted-foreground">Cheapest first</span>
+                </div>
+                {highlights.map((it) => renderItem(it, true))}
+              </div>
+              {more.length > 0 && (
+                <div data-testid="shop-more" className="mt-4 space-y-2">
+                  <h3 className="label-caps px-1">More you can afford</h3>
+                  {more.map((it) => renderItem(it))}
                 </div>
               )}
-              {(shown.length ? shown : can).map((it) => (
-                <div key={it.id}>
-                  <div className="label-caps mb-0.5 px-1">{groupName(it)}</div>
-                  <ItemCard g={g} it={it} onBuy={onBuy} receipt={r?.id === it.id ? r : null} />
-                </div>
-              ))}
-            </div>
+            </>
           )}
         </section>
-        {rest.length > 0 && (
+        {visibleRest.length > 0 && (
           <section data-testid="shop-rest">
             <button
               type="button"
@@ -358,29 +462,27 @@ export function MoneyScreen({
               className="mt-2 grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-input bg-secondary px-3 text-left font-display text-base font-bold uppercase tracking-wider"
             >
               <span className="truncate">
-                {showRest ? "Hide" : "Show"} the rest ({rest.length}) — owned, or out of reach
+                {showRest ? "Hide" : "Show"} {needle ? "matching" : "the rest"} (
+                {visibleRest.length}){!needle && " — owned, or out of reach"}
               </span>
               <ChevronDown
                 className={cn("size-5 transition-transform", showRest && "rotate-180")}
               />
             </button>
-            {showRest &&
-              SHOP_GROUPS.filter((gr) => rest.some((it) => it.group === gr.id)).map((gr) => (
-                <div key={gr.id} data-testid={`shop-${gr.id}`}>
-                  <h3 className="mb-0.5 mt-4 font-display text-lg font-bold uppercase tracking-wider">
-                    {gr.name}
-                  </h3>
-                  <p className="mb-2 text-xs text-muted-foreground">{gr.note}</p>
-                  <div className="space-y-2">
-                    {rest
-                      .filter((it) => it.group === gr.id)
-                      .map((it) => (
-                        <ItemCard key={it.id} g={g} it={it} onBuy={onBuy} />
-                      ))}
-                  </div>
-                </div>
-              ))}
+            {showRest && (
+              <div className="space-y-2" data-testid="shop-rest-items">
+                {visibleRest.map((it) => renderItem(it))}
+              </div>
+            )}
           </section>
+        )}
+        {needle && visibleCan.length === 0 && visibleRest.length === 0 && (
+          <p
+            data-testid="shop-empty"
+            className="rounded-xl bg-muted/60 px-3 py-4 text-center text-sm text-muted-foreground"
+          >
+            Nothing in the shop matches “{query.trim()}”.
+          </p>
         )}
       </div>
       <StickyBar>
@@ -388,6 +490,68 @@ export function MoneyScreen({
           <ArrowLeft className="size-5" /> Back to the football
         </Btn>
       </StickyBar>
+      <AlertDialog
+        open={pending !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPending(null);
+        }}
+      >
+        <AlertDialogContent
+          data-testid="quick-buy-confirm"
+          className="w-[calc(100%_-_2rem)] max-w-md rounded-xl border-border bg-background"
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-2xl uppercase tracking-wide">
+              Quick buy?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Check the damage before you tap. Nothing is spent until you confirm.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {pending && pendingQuote && (
+            <div
+              className="rounded-xl border border-border bg-muted/50 p-3"
+              data-testid="buy-confirm-details"
+            >
+              <div className="font-semibold">{pending.name}</div>
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm">
+                <span className="text-muted-foreground">Price</span>
+                <span className="font-semibold tabular-nums">{pounds(pendingQuote.cost)}</span>
+                <span className="text-muted-foreground">Savings before</span>
+                <span className="tabular-nums" data-testid="confirm-before">
+                  {pounds(g.savings)}
+                </span>
+                <span className="text-muted-foreground">Savings after</span>
+                <span
+                  className="font-display text-xl font-bold tabular-nums text-primary"
+                  data-testid="confirm-after"
+                >
+                  {pounds(pendingQuote.after)}
+                </span>
+              </div>
+              {pendingQuote.tight && (
+                <p className="mt-2 text-xs text-destructive">
+                  Leaves less than three months of bills.
+                </p>
+              )}
+            </div>
+          )}
+          <AlertDialogFooter className="gap-2 sm:flex-col-reverse sm:space-x-0">
+            <AlertDialogCancel className="mt-0 min-h-11">Keep my money</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="confirm-buy"
+              disabled={!pendingQuote?.ok}
+              onClick={() => {
+                if (pending && pendingQuote?.ok) onBuy(pending.id);
+                setPending(null);
+              }}
+              className="min-h-11 bg-(image:--gradient-amber) font-display text-base font-bold uppercase tracking-wider text-primary-foreground hover:brightness-110"
+            >
+              Confirm quick buy
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
