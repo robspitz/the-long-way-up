@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Game } from "@/components/game/Game";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "The Long Way Up - a footballer career game" },

@@ -6,6 +6,7 @@ import { BADGES } from "@/game/badges";
  * Only badges already listed in the game are fetched; anything else is a 404.
  */
 export const Route = createFileRoute("/api/badge/$id")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

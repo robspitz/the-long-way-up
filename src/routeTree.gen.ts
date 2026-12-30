@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as FootballCareerGameRouteImport } from './routes/football-career-game'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiVersionRouteImport } from './routes/api/version'
 import { Route as ApiBadgeIdRouteImport } from './routes/api/badge.$id'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const FootballCareerGameRoute = FootballCareerGameRouteImport.update({
   id: '/football-career-game',
   path: '/football-career-game',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiVersionRoute = ApiVersionRouteImport.update({
@@ -38,12 +44,14 @@ const ApiBadgeIdRoute = ApiBadgeIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/football-career-game': typeof FootballCareerGameRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/version': typeof ApiVersionRoute
   '/api/badge/$id': typeof ApiBadgeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/football-career-game': typeof FootballCareerGameRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/version': typeof ApiVersionRoute
   '/api/badge/$id': typeof ApiBadgeIdRoute
 }
@@ -51,18 +59,30 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/football-career-game': typeof FootballCareerGameRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/version': typeof ApiVersionRoute
   '/api/badge/$id': typeof ApiBadgeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/football-career-game' | '/api/version' | '/api/badge/$id'
+  fullPaths:
+    | '/'
+    | '/football-career-game'
+    | '/sitemap.xml'
+    | '/api/version'
+    | '/api/badge/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/football-career-game' | '/api/version' | '/api/badge/$id'
+  to:
+    | '/'
+    | '/football-career-game'
+    | '/sitemap.xml'
+    | '/api/version'
+    | '/api/badge/$id'
   id:
     | '__root__'
     | '/'
     | '/football-career-game'
+    | '/sitemap.xml'
     | '/api/version'
     | '/api/badge/$id'
   fileRoutesById: FileRoutesById
@@ -70,6 +90,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   FootballCareerGameRoute: typeof FootballCareerGameRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiVersionRoute: typeof ApiVersionRoute
   ApiBadgeIdRoute: typeof ApiBadgeIdRoute
 }
@@ -88,6 +109,13 @@ declare module '@tanstack/react-router' {
       path: '/football-career-game'
       fullPath: '/football-career-game'
       preLoaderRoute: typeof FootballCareerGameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/version': {
@@ -110,6 +138,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   FootballCareerGameRoute: FootballCareerGameRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiVersionRoute: ApiVersionRoute,
   ApiBadgeIdRoute: ApiBadgeIdRoute,
 }

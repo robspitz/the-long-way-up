@@ -7,6 +7,7 @@ const DESCRIPTION =
   "A free football career game you play in the browser. Start at 16, sign for a real club and play season by season until the phone stops ringing. No sign-up.";
 
 export const Route = createFileRoute("/football-career-game")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: TITLE },
