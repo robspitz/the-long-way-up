@@ -3426,7 +3426,7 @@ function jumpShip(g: Game, card: Card, rng: Rng): string {
   // This year's decision at home follows him to the new club, unless he has already made it.
   if (g.flags["homeDone"] !== g.year) delete g.flags["home"];
   buildSeason(g, rng, { lead: card });
-  return `${ci.club.name} took you the same afternoon: ${money(o.wage)} a week, ${o.years} year${o.years > 1 ? "s" : ""}, and nobody in a grey suit in the car park.`;
+  return `${ci.club.name}, of ${whereOf(g, ci.club.id)}, took you the same afternoon: ${money(o.wage)} a week, ${o.years} year${o.years > 1 ? "s" : ""}, and nobody in a grey suit in the car park.`;
 }
 
 function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; good: boolean }[] {
@@ -4840,7 +4840,18 @@ function simulateSeason(g: Game, rng: Rng) {
       wageNote = "Promotion clause triggered. Your agent has sent a thumbs-up emoji.";
     } else if (leagueMove === "down") {
       g.wage = roundMoney(g.wage * 0.75);
-      wageNote = "Relegation clause triggered, which your agent once described as 'standard'.";
+      wageNote = fresh(
+        g,
+        "rel:wage",
+        [
+          "Relegation clause triggered, which your agent once described as 'standard'.",
+          "Relegation clause triggered. It was on page eleven, where nobody had looked.",
+          "The relegation clause has done what it was written to do. Your agent has not rung.",
+          "Down a division, down a quarter of the wage: the one part of the contract the club read carefully.",
+        ],
+        // Its own dice, so that the wording never changes how the season itself falls.
+        seeded(g.seed + g.year * 7),
+      );
     }
     // A relegated club improves nobody's terms: a rise after going down needs a new contract.
     if (leagueMove !== "down" && ROLE_RANK[roleTo] > ROLE_RANK[roleFrom]) {

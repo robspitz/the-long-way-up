@@ -29,6 +29,7 @@ const wageBad: string[] = [];
 const orderBad: string[] = [];
 const tagBad: string[] = [];
 const relLines: string[][] = [];
+const relNotes = new Map<number, string[]>();
 const mids: Game[] = [];
 const summers: Game[] = [];
 const windows: Game[] = [];
@@ -90,6 +91,9 @@ for (let s = 1; s <= 14; s++) {
           relegations++;
           if (!g.parentClubId && r.wageTo > (r.wageWas ?? r.wageFrom))
             wageBad.push(`${s}/${r.season}: relegated, wage ${r.wageWas ?? r.wageFrom} -> ${r.wageTo}`);
+          const wl = (r.wageNote ?? "").split(/ Role: /)[0] ?? "";
+          if (!g.parentClubId && /relegation|division/i.test(wl))
+            relNotes.set(g.seed, [...(relNotes.get(g.seed) ?? []), wl]);
           const club = getClub(r.clubId).name;
           const told = r.story
             .split(/(?<=[.!?])\s+/)
@@ -339,5 +343,14 @@ describe("8. one tag for each thing a result changes", () => {
   it("never shows two Confidence tags on one result", () => {
     expect(mids.length).toBeGreaterThan(10);
     expect(tagBad).toEqual([]);
+  });
+});
+
+describe("the same rules elsewhere", () => {
+  it("varies the wage line that comes with relegation too", () => {
+    for (const g of ends) {
+      const notes = g.history.length ? relNotes.get(g.seed) ?? [] : [];
+      expect(new Set(notes.slice(0, 4)).size).toBe(Math.min(4, notes.length));
+    }
   });
 });
