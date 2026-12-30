@@ -201,10 +201,15 @@ export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string):
  */
 export function setManager(g: Game, rng: Rng, since: number, replace = false): void {
   if (replace) g.flags[`gone:${g.clubId}`] = g.year;
-  let name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, g.manager);
+  // Managers this career has already seen the back of do not walk back in.
+  const gone = (g.notes["gaffers"] ?? "").split("|").filter(Boolean);
+  if (replace && g.manager && !gone.includes(g.manager)) gone.push(g.manager);
+  if (gone.length) g.notes["gaffers"] = gone.slice(-12).join("|");
+  let name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, [g.manager, ...gone]);
   const style = pick(rng, MGR_STYLES).id;
   const real = realAt(g, g.clubId);
-  const back = real ? null : comeback(g, g.clubId);
+  const came = real ? null : comeback(g, g.clubId);
+  const back = came && !gone.includes(came) ? came : null;
   if (real && real[0] !== g.manager) {
     name = real[0];
     since = real[1] ? Math.min(real[1], g.year) : Math.min(since, 2026);
@@ -215,6 +220,27 @@ export function setManager(g: Game, rng: Rng, since: number, replace = false): v
   }
   g.manager = name;
   g.people.manager = { name, style, since };
+}
+
+/**
+ * A manager who has gone is gone from every scene still to come: stories already written for
+ * the rest of the season are handed to the man now in the job.
+ */
+export function handOver(g: Game, old: string): void {
+  const now = g.manager;
+  if (!old || !now || old === now) return;
+  const swap = (t: string) => t.split(old).join(now);
+  for (let i = Math.max(0, g.cardIndex); i < g.cards.length; i++) {
+    const c = g.cards[i];
+    if (!c) continue;
+    c.title = swap(c.title);
+    c.body = swap(c.body);
+    for (const ch of c.choices) {
+      ch.label = swap(ch.label);
+      ch.win.text = swap(ch.win.text);
+      if (ch.lose) ch.lose.text = swap(ch.lose.text);
+    }
+  }
 }
 
 export const mgrBlurb = (style: MgrStyle) => MGR_STYLES.find((m) => m.id === style)?.blurb ?? "";
@@ -412,7 +438,7 @@ export function seasonPeople(
     if (rng() < pSack) {
       const old = m.name;
       const left = s.leagueMove === "up" || s.trophies.length > 0;
-      const years = g.year + 1 - m.since;
+      const years = Math.max(1, g.year + 1 - m.since);
       setManager(g, rng, g.year + 1, true);
       const nm = g.people.manager;
       const bye =

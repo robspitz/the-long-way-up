@@ -73,15 +73,17 @@ describe("Continue after the newspaper back page", () => {
     const seen = new Set<string>();
     let pressed = 0;
     let playoffs = 0;
-    for (const seed of [3, 8, 14, 21, 30, 41]) {
+    for (const seed of [3, 8, 14, 21, 30, 41, 52, 63, 77, 90]) {
       playCareer(seed, "smart", 99, undefined, "open", "England", (g) => {
         if (g.phase !== "cards" || !g.outcome?.page) return;
         const last = g.cardMode === "season" && g.cardIndex === g.cards.length - 1;
         const key = `${currentCard(g)?.id}|${last}|${seed}`;
-        if (seen.has(key)) return;
+        // A back page with a play-off behind it is always pressed, however often the card came up.
+        const after = last ? step(g, (s, r) => next(s, r)) : null;
+        const po = !!after && after.flags["po"] === after.year && after.phase === "cards";
+        if (seen.has(key) && !po) return;
         seen.add(key);
-        const after = step(g, (s, r) => next(s, r));
-        if (last && after.flags["po"] === after.year && after.phase === "cards") playoffs++;
+        if (po) playoffs++;
         pressContinue(g);
         cleanup();
         pressed++;

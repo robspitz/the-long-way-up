@@ -340,7 +340,7 @@ export async function renderAlbumImage(g: Game): Promise<Blob> {
   }
   o.fillStyle = "#9fb3a6";
   o.font = `500 26px ${SANS}`;
-  o.fillText("Built by Rob Spitz Labs · robspitz.com", PAD, H - 44);
+  o.fillText("Built by Rob Spitz Labs · longwayup.robspitz.com", PAD, H - 44);
   return toBlob(c);
 }
 
@@ -451,6 +451,6 @@ export async function renderBackPageImage(page: BackPage, name: string): Promise
   }
   o.font = `500 24px ${SANS}`;
   o.fillStyle = "#6b6557";
-  o.fillText(`${name} · The Long Way Up · Built by Rob Spitz Labs · robspitz.com`, PAD, H - 40);
+  o.fillText(`${name} · The Long Way Up · Built by Rob Spitz Labs · longwayup.robspitz.com`, PAD, H - 40);
   return toBlob(c);
 }

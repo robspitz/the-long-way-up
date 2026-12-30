@@ -1668,7 +1668,7 @@ export function judgeGoal(goal: SeasonGoal, s: GoalStats): { met: boolean; resul
     case "fans":
       return { met: s.fans >= goal.target, result: `Fan Love ${Math.round(s.fans)}` };
     case "rival":
-      return { met: s.ovr > s.rivalOvr, result: `you ${s.ovr}, him ${s.rivalOvr}` };
+      return { met: s.ovr > s.rivalOvr, result: `rated ${s.ovr} to his ${s.rivalOvr}` };
     case "keep":
       return { met: s.starter, result: s.starter ? "still a starter" : "lost your place" };
   }
@@ -1679,7 +1679,7 @@ export const SLUMP_CARDS: CardDef[] = [
   {
     id: "slump_sack",
     title: "[Mutual Consent|A Statement On The Website|The Car Park Is Empty]",
-    body: "{slumpL} defeats in the last eight. {oldMgr} was asked upstairs at nine and had cleared the desk by ten; the club's statement thanks him for his efforts in forty-one words. The new man is {mgr}, who has watched the videos and has not enjoyed them. Everybody starts again from nothing, including you.",
+    body: "{slumpL} defeats in the last eight. {sackedMgr} was asked upstairs at nine and had cleared the desk by ten; the club's statement thanks him for his efforts in forty-one words. The new man is {mgr}, who has watched the videos and has not enjoyed them. Everybody starts again from nothing, including you.",
     choices: [
       {
         label: "Knock on his door first. Tell him what you can do.",

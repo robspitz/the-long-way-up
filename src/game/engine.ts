@@ -106,6 +106,7 @@ import {
   placeRival,
   seasonPeople,
   setManager,
+  handOver,
 } from "./people";
 import {
   ballonPlace,
@@ -2038,6 +2039,13 @@ const LOCAL_OTHER = {
   bore: ["the coffee", "how cheap the taxis were"],
 };
 /** The year something in the season happened: autumn belongs to the year the season began. */
+/** The calendar year in which league game number `at` is played. */
+export function yearAt(g: Game, at: number): number {
+  if (!g.clubId || !g.fixtures.length || isSummerLeague(myClub(g).league)) return g.year;
+  const i = clamp(at, 0, g.fixtures.length - 1);
+  return (g.fixtures[i]?.m ?? 0) <= 4 ? g.year : g.year + 1;
+}
+
 function yearOf(g: Game, card: Card | null): number {
   if (!card || g.cardMode !== "season" || !g.fixtures.length) return g.year + 1;
   const i = clamp(card.fix ?? card.at ?? 0, 0, g.fixtures.length - 1);
@@ -3082,7 +3090,7 @@ function buildSeason(
               ? `${month} · ${f.home ? "Home" : "Away"} v ${oppName(f)}`
               : `${month} · ${sl.label ?? "Match"}`;
     const oldMgr = g.manager;
-    if (sl.def.id === "new_manager") setManager(g, rng, g.year, true);
+    if (sl.def.id === "new_manager") setManager(g, rng, yearAt(g, sl.at), true);
     // Same story, different telling: a card never comes up word for word twice in a career.
     let card = buildCard(sl.def, g, sl.kind, stage, rng, level);
     for (let tries = 0; tries < 5 && g.seen[textKey(card)]; tries++)
@@ -4093,22 +4101,25 @@ function slump(g: Game, rng: Rng): void {
   const def = SLUMP_CARDS.find((d) => d.id === (dropped ? "slump_dropped" : "slump_sack"));
   if (!def) return;
   const oldMgr = g.manager;
+  const played = g.fixtures.filter((m) => m.done).length;
   if (!dropped) {
-    setManager(g, rng, g.year, true);
+    // He started when he started: an April appointment is dated by April's year.
+    setManager(g, rng, yearAt(g, Math.max(0, played - 1)), true);
+    // Nothing written for the rest of the season still has the old man in it.
+    handOver(g, oldMgr);
     g.meters.trust = clamp(48 + (g.form - 50) / 5, 30, 62);
   } else g.meters.trust = clamp(g.meters.trust - 8, 0, 100);
-  const played = g.fixtures.filter((m) => m.done).length;
   const month = monthName(g, g.fixtures[Math.max(0, played - 1)]?.m ?? 0);
   const card = buildCard(
     def,
     g,
     "event",
-    `${dropped ? "Dropped" : "Manager sacked"} · ${month}`,
+    `${dropped ? "Dropped" : `${oldMgr || "Manager"} sacked`} · ${month}`,
     rng,
     myClub(g).league.base,
   );
   const words = ["no", "one", "two", "three", "four", "five", "Six", "Seven", "Eight"];
-  card.body = card.body.replace("{slumpL}", words[lost] ?? "Six").replace("{oldMgr}", oldMgr);
+  card.body = card.body.replace("{slumpL}", words[lost] ?? "Six").replace("{sackedMgr}", oldMgr || "The manager");
   if (!dropped) {
     const nm = g.people.manager;
     card.body += ` ${nm.name} is a ${nm.style}. ${mgrBlurb(nm.style)}`;
@@ -5013,6 +5024,7 @@ function simulateSeason(g: Game, rng: Rng) {
     valueFrom,
     valueTo,
     wageFrom,
+    wageWas: wageNow,
     wageTo: g.wage,
     wageNote,
     savingsFrom,
@@ -5626,6 +5638,11 @@ export function legacyLine(g: Game): string | null {
   return null;
 }
 
+/** Cult status takes years of turning up, and supporters who still feel that way at the end. */
+const CULT_APPS = 150;
+const loved = (g: Game, apps: number) =>
+  apps >= CULT_APPS && g.maxFans >= 75 && g.meters.fans >= 60;
+
 export function legacyTitle(g: Game): { title: string; blurb: string } {
   const s = careerSummary(g);
   const low = g.history.filter((r) => LOW.includes(r.leagueName)).length;
@@ -5657,7 +5674,7 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
         blurb:
           "You played for half the clubs on the ring road and never once needed a removal van.",
       };
-    if (g.maxFans >= 85 || famous(g) >= 4)
+    if (loved(g, s.apps) && (g.maxFans >= 85 || famous(g) >= 4))
       return {
         title: "Local Hero",
         blurb:
@@ -5697,7 +5714,7 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
       blurb:
         "So much talent, so many semi-finals. The big cabinet is empty but beautifully dusted.",
     };
-  if (famous(g) >= 4 && g.maxFans >= 80)
+  if (loved(g, s.apps) && famous(g) >= 4 && g.maxFans >= 80)
     return {
       title: "Cult Hero",
       blurb:
@@ -5708,10 +5725,16 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
       title: "Journeyman",
       blurb: `Have ${g.player.position === "GK" ? "gloves" : "boots"}, will travel. You've had more clubs than a golf bag and a story about every one of them.`,
     };
-  if (g.maxFans >= 85 || s.clubs.length <= 3)
+  if (loved(g, s.apps) && (g.maxFans >= 85 || s.clubs.length <= 3))
     return {
       title: "Cult Hero",
       blurb: "Never the best player on the pitch. Always the one they sang about.",
+    };
+  // Too few games for any other verdict: no honour he did not earn.
+  if (s.apps < CULT_APPS && s.clubs.length <= 3)
+    return {
+      title: "Brief Encounter",
+      blurb: `${s.apps} game${s.apps === 1 ? "" : "s"}, and then real life. He was a professional footballer, which is more than can be said for anyone who has ever shouted at one.`,
     };
   return {
     title: "Journeyman",
@@ -5921,7 +5944,7 @@ export function shareText(g: Game, extra: string[] = []): string {
     g.epilogue ? `Years later: ${g.epilogue.title}` : ``,
     g.chant ? `They still sing: ${g.chant.text}` : ``,
     ...extra,
-    `Built by Rob Spitz Labs - https://robspitz.com`,
+    `Built by Rob Spitz Labs - https://longwayup.robspitz.com`,
   ];
   return lines.filter(Boolean).join("\n");
 }

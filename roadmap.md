@@ -78,3 +78,4 @@ Open from the release brief:
 - [x] Report savings start from the season's first day
 - [x] International box says it once
 - [x] Career history splits a season with a mid-season move or loan into one line per club, with months and each club's share of the numbers
+- [x] Bug batch 2 (30 Dec): sacked manager gone from later scenes, share address, sacking text, home stories abroad, wage after the season, earned honours, epilogue, goal wording

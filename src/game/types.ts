@@ -309,6 +309,8 @@ export interface Report {
   valueFrom: number;
   valueTo: number;
   wageFrom: number;
+  /** The wage on the last day of the season, before any clause for going up or down. */
+  wageWas?: number;
   wageTo: number;
   wageNote: string | null;
   savingsFrom: number;

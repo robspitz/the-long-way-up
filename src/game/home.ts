@@ -1759,13 +1759,16 @@ export function castOf(g: Game, def: Conundrum): NonNullable<Card["personal"]> {
 
 /** This season's personal decision: something always comes up. */
 const HOME_SCENE =
-  /on your bed|old bedroom|your bedroom|racing car on it|the big shop|drying up|Sunday at your mum's|landlady|function room at the cricket club|and two hours away|tea is at five|seen the payslip/;
+  /on your bed|old bedroom|your bedroom|racing car on it|the big shop|drying up|Sunday at your mum's|landlady|function room at the cricket club|and two hours away|tea is at five|seen the payslip|Your family will be there|drive to the ground|in a lay-by|saves you a plate|[Dd]rive over|drive up at dawn|Drive up through the night|comes round with a casserole|Sunday dinner|Your old school has asked you to come|\{flock\}/;
 const homeCache = new WeakMap<CardDef, boolean>();
 /** A story that only works with the family in the next room: not one for a player living abroad. */
 export function needsHome(def: CardDef): boolean {
   let v = homeCache.get(def);
   if (v === undefined) {
-    v = HOME_SCENE.test(def.body);
+    // The choices count as well: "drive over first thing" is no use from another country.
+    v = HOME_SCENE.test(
+      [def.body, ...def.choices.flatMap((c) => [c.label, c.win[0], c.lose?.[0] ?? ""])].join(" "),
+    );
     homeCache.set(def, v);
   }
   return v;

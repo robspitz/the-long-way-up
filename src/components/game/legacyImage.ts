@@ -258,7 +258,7 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
     y += 46;
     ctx.font = `500 26px ${SANS}`;
     ctx.fillStyle = MUTED;
-    ctx.fillText("Built by Rob Spitz Labs · robspitz.com", PAD, y);
+    ctx.fillText("Built by Rob Spitz Labs · longwayup.robspitz.com", PAD, y);
     ctx.textAlign = "right";
     ctx.fillStyle = AMBER;
     ctx.font = `700 28px ${DISPLAY}`;
@@ -445,7 +445,7 @@ async function renderPage(g: Game, ep: Page): Promise<Blob> {
   o.fillRect(PAD, H - 96, inner, 2);
   o.font = `500 26px ${SANS}`;
   o.fillStyle = MUTED;
-  o.fillText("Built by Rob Spitz Labs · robspitz.com", PAD, H - 50);
+  o.fillText("Built by Rob Spitz Labs · longwayup.robspitz.com", PAD, H - 50);
   o.textAlign = "right";
   o.fillStyle = AMBER;
   o.font = `700 28px ${DISPLAY}`;

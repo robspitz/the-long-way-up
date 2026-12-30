@@ -11,6 +11,8 @@ import {
 import { money, pounds } from "@/game/core";
 import {
   budgetOf,
+  shownWage,
+  worthLine,
   effectsOf,
   ownedList,
   quote,
@@ -38,7 +40,7 @@ export const useShop = () => useContext(ShopContext);
 
 /** Always on screen during a career: what he has, what comes in and what goes out. */
 export function MoneyBar({ g, open, onToggle }: { g: Game; open: boolean; onToggle: () => void }) {
-  const b = budgetOf(g);
+  const b = budgetOf({ ...g, wage: shownWage(g) });
   return (
     <button
       type="button"
@@ -577,15 +579,7 @@ export function WorthPanel({ g }: { g: Game }) {
         </div>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        {w.income >= 100000
-          ? "He need never work again, and mentions it less often than you'd think."
-          : w.income > 0
-            ? "The rent turns up every month, whatever the score was."
-            : w.total >= 1000000
-              ? "Comfortable, provided nobody mentions a restaurant."
-              : w.total >= 50000
-                ? "Enough for a deposit and a sit-down."
-                : "The medals are in a shoebox. The shoebox is paid for."}
+        {worthLine(g)}
       </p>
     </Panel>
   );

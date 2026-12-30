@@ -346,7 +346,15 @@ const BRITISH = [
 ];
 
 /** An invented manager whose name fits the country the club plays in. */
-export function localManager(country: string, rng: () => number, not?: string): string {
+export function localManager(
+  country: string,
+  rng: () => number,
+  not?: string | readonly string[],
+): string {
+  const barred = (typeof not === "string" ? [not] : (not ?? [])).filter(Boolean);
+  const last = (n: string) => n.trim().split(" ").pop() ?? n;
+  // Never the man who has just gone, and never somebody who could be taken for his brother.
+  const clash = (n: string) => barred.some((b) => b === n || last(b) === last(n));
   const at = <T>(xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)] as T;
   for (let i = 0; i < 6; i++) {
     let name: string;
@@ -357,7 +365,7 @@ export function localManager(country: string, rng: () => number, not?: string): 
       const pool = LOCAL_NAMES[land];
       name = pool ? `${at(pool[0])} ${at(pool[1])}` : at(BRITISH);
     }
-    if (name !== not) return name;
+    if (!clash(name)) return name;
   }
-  return "Graham Pickles";
+  return clash("Graham Pickles") ? "Norman Aldred" : "Graham Pickles";
 }

@@ -715,8 +715,12 @@ export function buildEpilogue(g: Game, e: EpilogueIn, rng: Rng): Epilogue {
       : e.goals > 0
         ? "a goal nobody else remembers"
         : "a tackle nobody else remembers";
+    // A face that is on television every weekend is not a face nobody can place.
+    const known = e.after === "pundit";
     paras = [
-      `${year}. You are ${age}. A man at a petrol station looks at you over the pasties for slightly too long and says, 'Did you used to be someone?' You say no. He nods, relieved, and pays for his diesel.`,
+      known
+        ? `${year}. You are ${age}. A man at a petrol station looks at you over the pasties for slightly too long and says, 'You're him off the telly.' You say yes. He asks whether you ever played at all yourself. You say a bit. He nods, satisfied, and pays for his diesel.`
+        : `${year}. You are ${age}. A man at a petrol station looks at you over the pasties for slightly too long and says, 'Did you used to be someone?' You say no. He nods, relieved, and pays for his diesel.`,
       `There is no stand. There is no street. ${first}'s website lists you under Former Players, between a goalkeeper from the fifties and a man with a similar name who was better.`,
       `Your career was ${e.apps} game${e.apps === 1 ? "" : "s"}${gk || e.goals === 0 ? "" : ` and ${e.goals} goal${e.goals === 1 ? "" : "s"}`}. It fits on one row of a spreadsheet kept by a retired geography teacher, who has every figure right and who once wrote to you to check a substitute appearance. You wrote back. It is the only fan mail you kept.`,
       `And then, one wet Saturday, in the programme at ${first}, in the On This Day column, in eight-point type: your name, and ${line}. Spelled correctly.`,

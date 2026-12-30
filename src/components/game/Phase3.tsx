@@ -47,7 +47,7 @@ export function EpilogueScreen({
     "",
     ...ep.paras,
     "",
-    "Built by Rob Spitz Labs - https://robspitz.com",
+    "Built by Rob Spitz Labs - https://longwayup.robspitz.com",
   ].join("\n");
   const fileName = `${g.player.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "career"}-epilogue.png`;
   const copy = async () => {
@@ -122,7 +122,7 @@ export function EpilogueScreen({
             ))}
           </div>
           <div className="mt-5 border-t border-border pt-2.5 text-xs text-muted-foreground">
-            Built by Rob Spitz Labs · robspitz.com
+            Built by Rob Spitz Labs · longwayup.robspitz.com
           </div>
         </div>
       </section>
@@ -182,7 +182,7 @@ export function StoryScreen({
     `THE LONG WAY UP - ${story.title.toUpperCase()}`,
     "",
     ...story.paras.flatMap((p) => [p.head.toUpperCase(), p.text, ""]),
-    "Built by Rob Spitz Labs - https://robspitz.com",
+    "Built by Rob Spitz Labs - https://longwayup.robspitz.com",
   ].join("\n");
   const fileName = `${g.player.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "career"}-story.png`;
   const copy = async () => {
@@ -249,7 +249,7 @@ export function StoryScreen({
             ))}
           </div>
           <div className="mt-5 border-t border-border pt-2.5 text-xs text-muted-foreground">
-            Built by Rob Spitz Labs · robspitz.com
+            Built by Rob Spitz Labs · longwayup.robspitz.com
           </div>
         </div>
       </section>

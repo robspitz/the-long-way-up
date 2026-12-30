@@ -1274,7 +1274,9 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
                 <Chip tone={r.goal.met ? "pitch" : "bad"}>{r.goal.met ? "Done" : "Missed"}</Chip>
               </div>
               <p className="mt-1 text-[0.95rem]">
-                {r.goal.text}. <span className="text-muted-foreground">You: {r.goal.result}.</span>
+                {r.goal.text}. <span className="text-muted-foreground" data-testid="goal-outcome">
+                  You finished on: {r.goal.result}.
+                </span>
               </p>
             </Panel>
           </div>
@@ -1723,7 +1725,7 @@ export function Legacy({
               </ul>
             )}
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-2.5 text-xs text-muted-foreground">
-              <span>Built by Rob Spitz Labs · robspitz.com</span>
+              <span>Built by Rob Spitz Labs · longwayup.robspitz.com</span>
               <button
                 type="button"
                 onClick={() => void copyCode()}

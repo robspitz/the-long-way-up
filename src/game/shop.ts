@@ -1038,6 +1038,29 @@ export interface Budget {
   /** What is left to save, a week. */
   left: number;
 }
+/**
+ * The wage to show at the top of the screen. While the season's last games are still being
+ * read out, it is the wage he played them on: a clause for going up or down shows afterwards.
+ */
+export function shownWage(g: Game): number {
+  if (g.phase !== "report" || !g.report) return g.wage;
+  return g.report.wageWas ?? g.wage;
+}
+
+/** What he has to show for it, in one line. Nobody keeps medals he never won. */
+export function worthLine(g: Game): string {
+  const w = worthOf(g);
+  if (w.income >= 100000)
+    return "He need never work again, and mentions it less often than you'd think.";
+  if (w.income > 0) return "The rent turns up every month, whatever the score was.";
+  if (w.total >= 1000000) return "Comfortable, provided nobody mentions a restaurant.";
+  if (w.total >= 50000) return "Enough for a deposit and a sit-down.";
+  const won = g.history.some((r) => r.trophies.length > 0) || g.trophies.length > 0;
+  return won
+    ? "The medals are in a shoebox. The shoebox is paid for."
+    : `The ${g.player.position === "GK" ? "gloves" : "boots"} are in a carrier bag. The carrier bag is paid for.`;
+}
+
 export function budgetOf(g: Game): Budget {
   const living = Math.round(g.wage * (1 - KEEP));
   const upkeep = Math.round(upkeepOf(g) / 52);
