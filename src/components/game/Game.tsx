@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BookOpen, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import {
@@ -654,6 +655,17 @@ export function Game() {
           <BookContext.Provider value={setBook}>{body}</BookContext.Provider>
         </ShopContext.Provider>
       </main>
+      {view === "title" && (
+        <p className="pb-2 text-center text-sm">
+          <Link
+            to="/football-career-game"
+            data-testid="about-link"
+            className="text-muted-foreground underline underline-offset-4 hover:text-primary"
+          >
+            What is this football career game?
+          </Link>
+        </p>
+      )}
       <AlertDialog open={askNew} onOpenChange={setAskNew}>
         <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-xl" data-testid="finish-warning">
           <AlertDialogHeader>
