@@ -384,6 +384,7 @@ export function settle(g: Game, i: number, gf: number, ga: number, mine: number)
   m.mine = Math.min(gf, mine);
   m.done = true;
   m.star = true;
+  m.app = true;
   m.pos = posAfter(g, i);
 }
 
@@ -612,6 +613,7 @@ export function resolveMoment(
   m.mine = scored;
   m.done = true;
   m.star = true;
+  m.app = true;
   m.pos = posAfter(g, card.fix);
 }
 
@@ -667,7 +669,57 @@ export function offGoals(g: Game): number {
 export const carried = (g: Game): number =>
   g.flags["janMove"] === g.year ? (g.flags["janGoals"] ?? 0) : 0;
 /** After a mid-season move, the first game that is his: the new club's earlier ones are not. */
-const firstOwn = (g: Game): number => (g.flags["janMove"] === g.year ? (g.flags["janK"] ?? 0) : 0);
+const firstOwn = (g: Game): number =>
+  g.flags["janMove"] === g.year || g.flags["late"] === g.year ? (g.flags["janK"] ?? 0) : 0;
+
+/** A number from 0 to 1 that is always the same for the same game: no dice are thrown for it. */
+function unit(g: Game, i: number, k: number): number {
+  let h = (g.seed ^ Math.imul(g.year, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b) ^ Math.imul(k + 1, 0xc2b2ae35)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/**
+ * Settles his part in every game played since the last look: whether he played (`share` is
+ * how often he does) and, for an outfield player, which of his side's goals were his (`p`
+ * each). It is done once, as the game is played, and a game already settled is never touched:
+ * goals and clean sheets are read off these games and nothing else.
+ */
+export function markGames(g: Game, share: number, p: number): void {
+  const own = firstOwn(g);
+  const outfield = g.player.position !== "GK";
+  g.fixtures.forEach((m, i) => {
+    if (!m.done || m.app !== undefined) return;
+    if (i < own) {
+      m.app = false;
+      return;
+    }
+    if (m.star || m.mine > 0) {
+      m.app = true;
+      return;
+    }
+    m.app = unit(g, i, 0) < share;
+    if (!m.app || !outfield || p <= 0) return;
+    let n = 0;
+    for (let k = 0; k < m.gf; k++) if (unit(g, i, k + 1) < p) n += 1;
+    m.mine = n;
+  });
+}
+
+/** League games he has played this season for the club he is at now. */
+export const gamesPlayed = (g: Game): number => g.fixtures.filter((m) => m.done && m.app).length;
+/** Clean sheets kept in stories with no league game to sit on (a cup tie, a final). */
+export const offSheets = (g: Game): number => g.flags["offCs"] ?? 0;
+/**
+ * Clean sheets this season, counted one way for every screen: league games he played in that
+ * ended with nothing conceded, the ones he brought from a club he left in mid-season, and
+ * any kept in the cups.
+ */
+export function sheetsSoFar(g: Game): number {
+  const league = g.fixtures.filter((m) => m.done && m.app && m.ga === 0).length;
+  return (g.flags["janMove"] === g.year ? (g.flags["janCs"] ?? 0) : 0) + league + offSheets(g);
+}
 
 /** Marks goals on recent league games until the count reaches the target. Never takes one away. */
 export function topUpGoals(g: Game, target: number, from = 0): void {

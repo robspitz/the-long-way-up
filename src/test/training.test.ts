@@ -70,7 +70,14 @@ describe("summer training cannot be farmed", () => {
     const conf = g.meters.confidence;
     const after = chooseTraining(g, id, seeded(2));
     expect(after.flags["rounded"]).toBe(g.year);
-    expect(after.meters.confidence).toBeGreaterThanOrEqual(Math.min(100, conf + 3));
+    // The season's first games move Confidence too: compare with the same summer, unrounded.
+    const plain = JSON.parse(JSON.stringify(g)) as Game;
+    plain.flags["tr1"] = 3;
+    plain.flags["tr2"] = 3;
+    const base = chooseTraining(plain, id, seeded(2));
+    expect(base.flags["rounded"]).toBe(0);
+    expect(conf).toBeGreaterThan(0);
+    expect(after.meters.confidence).toBeGreaterThanOrEqual(Math.min(100, base.meters.confidence + 2.9));
     expect(trainingOutlook(g, planOf(g, "tech")).rounded).toBe(false);
   });
 

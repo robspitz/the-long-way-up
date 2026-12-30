@@ -200,6 +200,7 @@ export function newPeople(rng: Rng, year: number, ovr: number, mgrName: string):
  * their real manager; `replace` means the man in the job at this club has just gone.
  */
 export function setManager(g: Game, rng: Rng, since: number, replace = false): void {
+  const since0 = since;
   if (replace) g.flags[`gone:${g.clubId}`] = g.year;
   // Managers this career has already seen the back of do not walk back in.
   const gone = (g.notes["gaffers"] ?? "").split("|").filter(Boolean);
@@ -217,6 +218,12 @@ export function setManager(g: Game, rng: Rng, since: number, replace = false): v
     name = back;
     since = Math.min(since, g.year);
     g.notes[`back:${back}`] = g.clubId;
+  }
+  // The new man is never the old man: not the one just sacked, nor anyone already shown the door.
+  const old = g.manager || g.people?.manager?.name || "";
+  if (replace && (name === old || gone.includes(name))) {
+    name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, [old, ...gone]);
+    since = since0;
   }
   g.manager = name;
   g.people.manager = { name, style, since };

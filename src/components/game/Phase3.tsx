@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Copy, Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { getClub } from "@/game/core";
+import { finalClubOf, seasonsAt } from "@/game/history";
 import type { CareerStory, Epilogue, Game } from "@/game/types";
 import { downloadBlob, renderEpilogueImage, renderStoryImage } from "./legacyImage";
 import { Logo } from "./Logo";
@@ -99,8 +100,8 @@ export function EpilogueScreen({
           </div>
           <p className="mt-1 text-sm text-foreground/80" data-testid="epilogue-club">
             {(() => {
-              const n = g.history.filter((h) => h.clubId === ep.clubId).length;
-              const last = g.history[g.history.length - 1]?.clubId;
+              const n = seasonsAt(g.history, ep.clubId);
+              const last = finalClubOf(g.history);
               const where =
                 ep.kind === "kid"
                   ? `${getClub(ep.clubId).name} was your first club`

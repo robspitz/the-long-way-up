@@ -255,3 +255,6 @@ export function fresh(g: Game, key: string, opts: string[], rng: Rng): string {
   g.seen[`${key}:last`] = i + 1;
   return opts[i] ?? "";
 }
+
+/** A line shown on its own starts with a capital, whatever sentence it was lifted from. */
+export const capFirst = (s: string): string => s.replace(/^(\s*['"‘“(]?)([a-z])/, (_, a: string, b: string) => a + b.toUpperCase());

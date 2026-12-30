@@ -40,7 +40,7 @@ export function historyLines(h: SeasonRecord): HistoryLine[] {
     clubId: h.clubId,
     leagueName: h.leagueName,
     loan: h.loan,
-    months: "",
+    months: h.months ?? "",
     apps: h.apps,
     goals: h.goals,
     assists: h.assists,
@@ -59,7 +59,7 @@ export function historyLines(h: SeasonRecord): HistoryLine[] {
   const a = Math.min(h.apps, Math.max(0, h.janApps ?? 0));
   const goalsA = Math.min(h.goals, h.janGoals ?? part(h.goals, a, h.apps));
   const assistsA = part(h.assists, a, h.apps);
-  const csA = h.cs === null ? null : part(h.cs, a, h.apps);
+  const csA = h.cs === null ? null : Math.min(h.cs, h.janCs ?? part(h.cs, a, h.apps));
   const savesA = h.saves === undefined ? undefined : part(h.saves, a, h.apps);
   const concA = h.conceded === undefined ? undefined : part(h.conceded, a, h.apps);
   const first: HistoryLine = {
@@ -95,3 +95,19 @@ export function historyLines(h: SeasonRecord): HistoryLine[] {
   };
   return [first, second];
 }
+
+/** The club where the career began: the one he started his first season at, never a loan. */
+export function firstClubOf(history: SeasonRecord[]): string | null {
+  for (const r of history) {
+    if (r.janFrom && !r.janLoan) return r.janFrom;
+    if (!r.loan) return r.clubId;
+    if (r.janFrom) return r.janFrom;
+  }
+  return history[0]?.clubId ?? null;
+}
+/** Seasons in which he played for a club, counting one he left or joined half-way through. */
+export const seasonsAt = (history: SeasonRecord[], id: string): number =>
+  history.filter((r) => r.clubId === id || r.janFrom === id).length;
+/** The club he played his last game for. */
+export const finalClubOf = (history: SeasonRecord[]): string | null =>
+  history[history.length - 1]?.clubId ?? null;

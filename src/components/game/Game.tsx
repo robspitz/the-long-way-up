@@ -240,6 +240,8 @@ export function Game() {
   const [shop, setShop] = useState(false);
   const [tripped, setTripped] = useState(false);
   const [askNew, setAskNew] = useState(false);
+  // A challenge or seed code picked while a career is on this device: asked about first.
+  const [askPick, setAskPick] = useState<{ challenge: string | null; seed: number } | null>(null);
   const openShop = useCallback(() => {
     setBook(null);
     setShop(true);
@@ -410,6 +412,73 @@ export function Game() {
   };
   /** A finished career is only replaced after he has been told, and has said yes. */
   const newAfterFinish = () => (slot === "daily" ? restart() : setAskNew(true));
+  const closeAsk = () => {
+    setAskNew(false);
+    setAskPick(null);
+  };
+  /** Yes to the warning: on to the questions, with the challenge or seed code if one was picked. */
+  const confirmNew = () => {
+    const pick = askPick;
+    restart();
+    setAskPick(null);
+    if (pick) setPending(pick);
+  };
+
+  // The phone's Back button moves around the game instead of leaving it: out of the shop or
+  // the scrapbook first, then back to the front screen, with the career saved on the way.
+  const goBack = useRef<() => boolean>(() => false);
+  goBack.current = () => {
+    if (askNew || askPick) {
+      closeAsk();
+      return true;
+    }
+    if (view === "title") return false;
+    if (view === "play" && book) {
+      setBook(null);
+      return true;
+    }
+    if (view === "play" && shop) {
+      setShop(false);
+      return true;
+    }
+    if (view === "play" && g?.phase === "epilogue") {
+      act(leaveEpilogue);
+      return true;
+    }
+    if (view === "play" && g?.phase === "story") {
+      act(leaveStory);
+      return true;
+    }
+    goTitle();
+    return false;
+  };
+  const guarded = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    const hold = () => {
+      const state: unknown = window.history.state;
+      window.history.pushState(
+        { ...(state && typeof state === "object" ? state : {}), lwu: Date.now() },
+        "",
+      );
+      guarded.current = true;
+    };
+    if (view !== "title" && !guarded.current) hold();
+    else if (view === "title" && guarded.current) {
+      // Back at the front screen by the game's own buttons: the spare entry is handed back.
+      guarded.current = false;
+      window.history.back();
+    }
+    const onPop = () => {
+      if (!guarded.current) return;
+      guarded.current = false;
+      pendingSave.current?.();
+      // Still inside the game: stay on this page, ready for the next press.
+      if (goBack.current()) hold();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [ready, view]);
 
   let body = null;
   if (!ready) body = <div className="min-h-[70dvh]" />;
@@ -438,7 +507,10 @@ export function Game() {
       <ChallengesScreen
         onBack={() => setView("title")}
         onPick={(challenge, seed) => {
-          setPending({ challenge, seed: seed ?? randomSeed() });
+          const pick = { challenge, seed: seed ?? randomSeed() };
+          // A career on this device is never replaced without being asked about first.
+          if (g && !g.daily) return setAskPick(pick);
+          setPending(pick);
           setView("create");
         }}
       />
@@ -666,21 +738,28 @@ export function Game() {
           </Link>
         </p>
       )}
-      <AlertDialog open={askNew} onOpenChange={setAskNew}>
+      <AlertDialog
+        open={askNew || askPick !== null}
+        onOpenChange={(o) => {
+          if (!o) closeAsk();
+        }}
+      >
         <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-xl" data-testid="finish-warning">
           <AlertDialogHeader>
             <AlertDialogTitle>Start a new career?</AlertDialogTitle>
             <AlertDialogDescription>
-              {g?.player.name ?? "He"}'s finished career goes with it: the legacy page, the scrapbook
-              and every sticker. It is replaced on this device the moment the new career kicks off,
-              and can't be brought back. Until then, backing out keeps all of it.
+              {g && !g.ending
+                ? `${g.player.name}'s career is still going, and ${askPick ? "a challenge or seed code starts a new one in its place" : "a new one takes its place"}: the career, the scrapbook and every sticker.`
+                : `${g?.player.name ?? "He"}'s finished career goes with it: the legacy page, the scrapbook and every sticker.`}{" "}
+              It is replaced on this device the moment the new career kicks off, and can't be
+              brought back. Until then, backing out keeps all of it.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:flex-col-reverse sm:space-x-0">
             <button
               type="button"
               data-testid="finish-new"
-              onClick={restart}
+              onClick={confirmNew}
               className="min-h-10 rounded-lg px-3 text-sm text-muted-foreground underline-offset-4 hover:underline"
             >
               Start a new career

@@ -9,7 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import { CHALLENGES, parseCode } from "@/game/challenges";
-import { clubInfo, compact, getClub, money } from "@/game/core";
+import { capFirst, clubInfo, compact, getClub, money } from "@/game/core";
 import { goalProgress } from "@/game/engine";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
@@ -428,7 +428,7 @@ export function Post({ g, text: raw }: { g: Game; text: string }) {
   const text = cleanHandle(g, raw);
   const m = /^(@\S+): ([\s\S]*?)(?: \(([\d.,]+[km]?) likes\))?$/.exec(text);
   const handle = m?.[1] ?? handleOf(g);
-  const body = (m?.[2] ?? text).replace(/^'([\s\S]*)'$/, "$1");
+  const body = capFirst((m?.[2] ?? text).replace(/^'([\s\S]*)'$/, "$1"));
   const likes = m?.[3];
   return (
     <div className="rounded-xl bg-muted/60 px-3 py-2 text-sm" data-testid="post">

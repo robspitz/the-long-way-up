@@ -52,6 +52,7 @@ import {
   shareText,
   trainingOptions,
   trainingOutlook,
+  planCost,
   trophyLabel,
 } from "@/game/engine";
 import { isSummerLeague, midWindow, oppName } from "@/game/season";
@@ -861,6 +862,11 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
             </div>
             <p className="mt-0.5 text-sm text-muted-foreground">{t.blurb}</p>
             <p className="mt-1.5 text-sm font-medium text-primary">{t.effect}</p>
+            {planCost(g, t.id) > 0 && (
+              <p className="mt-1 text-sm font-semibold tabular-nums" data-testid="plan-price">
+                Costs {money(planCost(g, t.id))}, paid from your savings
+              </p>
+            )}
             <PlanNote g={g} id={t.id} />
           </button>
         ))}
@@ -890,7 +896,7 @@ function odds(p: number): { text: string; tone: "pitch" | "amber" | "bad" } {
   return { text: `${word} · ${pct}%`, tone: pct >= 58 ? "pitch" : pct >= 40 ? "amber" : "bad" };
 }
 
-function Scoreboard({ g, minute, score, fix, opp: other, after }: Scoreline & { g: Game }) {
+function Scoreboard({ g, minute, score, fix, opp: other, after, ft }: Scoreline & { g: Game }) {
   const real = fix !== undefined ? g.fixtures[fix] : undefined;
   if (!real && !other) return null;
   // A cup final is not one of the league games: it has an opponent and nothing else.
@@ -901,7 +907,9 @@ function Scoreboard({ g, minute, score, fix, opp: other, after }: Scoreline & { 
   // Once something has happened the clock has moved on: never "Kick-off" under a ninth-minute goal.
   const clock = f.done
     ? "Full time"
-    : after
+    : after && ft
+      ? ft
+      : after
       ? minute < 45
         ? "First half"
         : minute < 90
@@ -939,6 +947,8 @@ interface Scoreline {
   opp?: string | undefined;
   /** Shown under a result, after the words. */
   after?: boolean;
+  /** The game is over: said in place of the minute. */
+  ft?: string;
 }
 
 export function CardScreen({
@@ -1176,6 +1186,7 @@ export function CardScreen({
                 minute={card.minute ?? 60}
                 score={card.score ?? [0, 0]}
                 after
+                {...(card.ft ? { ft: card.ft } : {})}
               />
             )}
             {out.deltas.length > 0 && (

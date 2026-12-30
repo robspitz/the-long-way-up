@@ -726,7 +726,7 @@ BIG_MATCHES.push({
     {
       id: "bm_playoff_1",
       title: "The Play-Off Final: The Walk Out",
-      body: "The play-off final: {club} against {poOpp}, at the national stadium, for a place in {poUp}. They call it the richest game in football, usually while you are trying to tie your boots. Half the town is behind one goal. The first twenty minutes of a final are played at a speed nobody can keep up, by people who have forgotten how to breathe.",
+      body: "The play-off final: {club} against {poOpp}, at the national stadium, for a place in {poUp}. {poRich} Half the town is behind one goal. The first twenty minutes of a final are played at a speed nobody can keep up, by people who have forgotten how to breathe.",
       choices: [
         {
           label: "Get a touch. Any touch. Settle.",
@@ -822,4 +822,94 @@ BIG_MATCHES.push({
       ],
     },
   ],
+});
+
+/** The play-off final from between the posts: a keeper is never asked to win a tackle or score. */
+Object.assign(BIG_GK, {
+  bm_playoff_1: {
+    choices: [
+      {
+        label: "Get your hands on the ball early. Any way you can.",
+        check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8, "Shot-Stopper": 6 } },
+        win: [
+          "A back-pass, a catch, a throw. Nothing anybody will remember. By the quarter hour your heart has come back down, and {club} score on twenty-four minutes from a move that began with you rolling it out.",
+          { form: 2, trust: 4, confidence: 4 },
+        ],
+        lose: [
+          "Your first touch of the afternoon is a punch that goes straight up in the air, and {poOpp} are a side who have been waiting all season for exactly that. They don't need a second invitation.",
+          { form: -2, confidence: -5 },
+        ],
+      },
+      {
+        label: "Come for the first cross. Let them know whose box it is.",
+        check: { cat: "phys", diff: -1, bonus: { "Cross Claimer": 12, Leader: 6, "Brick Wall": 6 } },
+        win: [
+          "You take the first cross of the afternoon above everybody, so cleanly that your own end gets up for it. {club} break from your throw, win a corner and score from it.",
+          { fans: 6, form: 3 },
+        ],
+        lose: [
+          "You come for the first cross of the afternoon and arrive a moment after their centre-forward. {poOpp} score, and you spend the celebration looking at your gloves.",
+          { form: -2, trust: -2 },
+        ],
+      },
+    ],
+  },
+  bm_playoff_2: {
+    choices: [
+      {
+        label: "Say it. The room needs somebody to.",
+        only: ["Leader", "Showman", "Maverick", "Cross Claimer"],
+        check: { cat: "ment", diff: 2 },
+        win: [
+          "You don't remember exactly what you said; something about the coach home, and which kind of coach home it was going to be. {club} score within five minutes of the restart.",
+          { trust: 6, fans: 4, form: 2 },
+        ],
+        lose: [
+          "You say it. It comes out as a list of things the back four did wrong, with names. {club} go back out arguing and concede before they've stopped.",
+          { trust: -5, form: -2 },
+        ],
+      },
+      {
+        label: "Say nothing. Drink the water. Watch their striker's runs again in your head.",
+        check: { cat: "ment", diff: 1, bonus: { Professional: 8, Quiet: 8, "Shot-Stopper": 8 } },
+        win: [
+          "You have worked him out. On the hour he goes through, shapes to go round you, and finds you already there. {club} go up the other end from your throw and score.",
+          { form: 3, trust: 3 },
+        ],
+        lose: [
+          "You have worked him out, you think. On the hour he goes through and does the other thing. {poOpp} score.",
+          { form: -2, confidence: -3 },
+        ],
+      },
+    ],
+  },
+  bm_playoff_3: {
+    body: "Eighty minutes gone and it's {score}. Nobody in either end has sat down for a long time. Everything is cramp and shouting. The next thing that happens will be the thing the whole season is remembered for, and it is coming straight at your goal.",
+    choices: [
+      {
+        label: "Come off your line and take charge of it.",
+        check: { cat: "ovr", diff: -3, bonus: { "Cross Claimer": 8, Leader: 8, Showman: 6 } },
+        win: [
+          "You come through a crowd for a corner in the eighty-seventh, hold it, and throw it forty yards before anybody has turned round. One attack, one goal for {club}, and a noise from behind you that you'll be able to hear for years.",
+          { fans: 14, form: 10, media: 10, confidence: 8 },
+        ],
+        lose: [
+          "You come for a corner you were never going to reach. {poOpp} head it into the goal you have just left.",
+          { fans: -4, form: -8, confidence: -6 },
+        ],
+      },
+      {
+        label: "Stay on your line. Make them beat you.",
+        check: { cat: "ment", diff: 2, bonus: { Professional: 10, Quiet: 8, "Shot-Stopper": 8 } },
+        win: [
+          "You stay where you are while everybody else loses their heads. The shot, in the eighty-ninth, is low and to your left, and you are down to it. {club} break from the rebound and score. You were a hundred yards from the goal and it was still yours.",
+          { fans: 8, form: 8, trust: 8 },
+        ],
+        lose: [
+          "You stay on your line. The shot takes a deflection off your own centre-half and goes in off the post. {poOpp} score, and you'll both see it every time you close your eyes until August.",
+          { fans: -3, form: -7, trust: -2 },
+        ],
+      },
+    ],
+  },
 });

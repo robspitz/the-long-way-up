@@ -180,6 +180,8 @@ export interface Card {
   act?: { n: number; of: number; id: string };
   /** The opponent, when the game is not one of the league fixtures. */
   opp?: string;
+  /** Set once the game is over: what the score strip says in place of a minute. */
+  ft?: string;
   /** A once-in-a-blue-moon story. */
   rare?: boolean;
   /** This season's decision at home: what it is about, and who is in it. */
@@ -200,6 +202,8 @@ export interface Match {
   /** Goals you scored in it. */
   mine: number;
   done: boolean;
+  /** Whether he played in it: decided the moment the game is played, and never changed. */
+  app?: boolean;
   /** League position after it. */
   pos: number;
   /** A match moment was decided here. */
@@ -267,6 +271,10 @@ export interface SeasonRecord {
   janLoan?: boolean;
   /** The season's first month, the month of the move, and its last month. */
   janSpan?: [string, string, string];
+  /** Clean sheets kept for the club he left in mid-season. */
+  janCs?: number;
+  /** The months he was there, when he joined a season already under way ("Aug–Dec"). */
+  months?: string;
   /** Goalkeepers only. */
   saves?: number;
   conceded?: number;

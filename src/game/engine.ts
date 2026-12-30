@@ -1,5 +1,6 @@
 import { CLUBS, type League } from "./clubs";
 import {
+  capFirst,
   attrDefs,
   catAvg,
   clamp,
@@ -72,6 +73,10 @@ import {
   carried,
   goalsSoFar,
   offGoals,
+  markGames,
+  gamesPlayed,
+  sheetsSoFar,
+  offSheets,
   minuteIn,
   seasonArc,
   topUpGoals,
@@ -143,6 +148,7 @@ import {
   TOURNAMENT_EXTRA,
 } from "./arcs";
 import { BIG_GK, BIG_MATCHES, PLAYOFF_SEMI, type BigMatch } from "./bigmatch";
+import { firstClubOf, seasonsAt } from "./history";
 import { bestPages, makePage, paste, type PressIn } from "./press";
 import { album } from "./stickers";
 import { buildStory } from "./story";
@@ -681,6 +687,31 @@ function israeliOfferAllowed(g: Game, ci: ClubInfo, kind: OfferKind): boolean {
   return topClub || !regular;
 }
 
+/**
+ * A club that has called one bid derisory cannot wave through a smaller one. Any open bid at
+ * or below the best one turned down is turned down too; in the mid-season window, where the
+ * club finally gives way, the bidder has to come back with more than was refused.
+ */
+export function fairBids(g: Game, offers: Offer[], giveWay = false): Offer[] {
+  const same = g.notes["bidClub"] === g.clubId && g.year - (g.flags["bidYear"] ?? -9) <= 1;
+  let refused = same ? (g.flags["bidNo"] ?? 0) : 0;
+  const bids = offers.filter((o) => o.kind === "transfer" && o.fee !== null && !o.forced);
+  for (const o of bids)
+    if (o.stance === "blocked" && !giveWay) refused = Math.max(refused, o.fee ?? 0);
+  for (const o of bids) {
+    if (o.stance === "clause" || o.stance === "free") continue;
+    if (giveWay) {
+      if ((o.fee ?? 0) <= refused) o.fee = roundMoney(refused * 1.1 + 1);
+    } else if (o.stance === "open" && (o.fee ?? 0) <= refused) o.stance = "blocked";
+  }
+  if (refused > 0) {
+    g.flags["bidNo"] = refused;
+    g.flags["bidYear"] = g.year;
+    g.notes["bidClub"] = g.clubId;
+  }
+  return offers;
+}
+
 function generateOffers(g: Game, rng: Rng): Offer[] {
   const ovr = overall(g);
   const expired = g.contractYears <= 0;
@@ -1053,10 +1084,14 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
   const view = partnerView(g, o);
   const jan = g.jan !== null;
   if (jan && o.kind !== "renewal") {
+    syncGoals(g);
+    // The games he played before the move, and the clean sheets in them, stay his.
+    const appsBefore = appsCarried(g) + appsSoFar(g);
+    const sheetsBefore = sheetsSoFar(g) - offSheets(g);
     g.notes["janFrom"] = oldClub;
     g.flags["janMove"] = g.year;
-    // The games he played before the move stay with the club he played them for.
-    g.flags["janApps"] = appsSoFar(g);
+    g.flags["janApps"] = appsBefore;
+    g.flags["janCs"] = sheetsBefore;
     // For the career history: every goal so far, the league and months he played them in.
     g.flags["janG"] = goalsSoFar(g);
     g.flags["janLoan"] = g.parentClubId !== null ? 1 : 0;
@@ -1445,9 +1480,11 @@ function januaryOffers(g: Game, rng: Rng): Offer[] {
   const ovr = overall(g);
   const nw = isNW(g);
   const out: Offer[] = [];
+  // A mid-season move stays on the same calendar: nobody leaves a league in its winter break
+  // for one that is half-way through its own season in the same months.
   const all = CLUBS.filter((c) => c.id !== g.clubId && (!nw || c.nw))
     .map((c) => clubInfo(g.clubMeta, c.id))
-    .filter((ci) => !ci.league.money);
+    .filter((ci) => !ci.league.money && isSummerLeague(ci.league) === isSummerLeague(cur.league));
   const near = (c: ClubInfo) => {
     const w = Math.exp(-Math.abs(ovr - c.rating + 1) / 5);
     return (
@@ -1550,6 +1587,8 @@ function openJanuary(g: Game, rng: Rng, force?: Offer[]): boolean {
   syncGoals(g);
   const offers = force ?? januaryOffers(g, rng);
   // A bid the club would only turn down is not worth the phone call.
+  // Whatever was turned down before, this bid is bigger: a club never accepts less than it refused.
+  fairBids(g, offers, true);
   for (const o of offers)
     if (o.stance === "blocked") {
       o.stance = "open";
@@ -1645,6 +1684,8 @@ function resumeJan(g: Game, rng: Rng, moved: boolean): void {
     .filter((c) => [...FOLLOW_UPS, ...ARC_FOLLOW, ...SERVICE_FOLLOW].some((d) => d.id === c.id))
     .map((c) => c.id);
   g.queue.unshift(...loose);
+  // Dealt but never reached: it will be dealt again, and is counted once.
+  for (const id of loose) if ((g.seen[id] ?? 0) > 0) g.seen[id] = (g.seen[id] ?? 1) - 1;
   g.curveballs = g.curveballs.filter((c) => c.label || c.year !== g.year);
   g.deduction = 0;
   if (rest.some((c) => c.id.startsWith("c_"))) delete g.flags["home"];
@@ -2618,6 +2659,12 @@ const CAT_CODE: Record<string, number> = { tech: 1, phys: 2, ment: 3 };
 const TRAIN_FADE = [1, 0.6, 0.3, 0.15];
 const fadeOf = (run: number) => TRAIN_FADE[clamp(run, 1, TRAIN_FADE.length) - 1] ?? 1;
 
+/** What a summer plan costs him out of his own pocket, if anything. */
+export function planCost(g: Game, id: string): number {
+  const fx = TRAINING.find((t) => t.id === id)?.fx;
+  return fx?.moneyW && fx.moneyW < 0 ? Math.abs(priceOf(g, fx.moneyW, fx.wageLinked)) : 0;
+}
+
 export interface TrainingOutlook {
   /** Summers in a row spent on this kind of work, counting this one. 0 for a plan with no growth. */
   run: number;
@@ -2645,10 +2692,14 @@ export function trainingOutlook(g: Game, id: string): TrainingOutlook {
   const strain = run >= 3;
   const mult = fadeOf(run);
   const pct = Math.round(mult * 100);
+  // "Running" only when last summer really was spent on this; a summer off in between is said so.
+  const lastCat = TRAINING[(g.flags["trained"] ?? 0) - 1]?.cat ?? null;
+  const running = lastCat === cat;
+  const nth = run === 3 ? "Third" : run === 4 ? "Fourth" : "Yet another";
   const note = strain
-    ? `${run === 3 ? "Third" : run === 4 ? "Fourth" : "Yet another"} summer running on this: about ${pct}% of the usual gain, Fitness and Morale drop, and a real risk of breaking down.`
+    ? `${running ? `${nth} summer running on this` : `${nth} summer of this in a few years`}: about ${pct}% of the usual gain, Fitness and Morale drop, and a real risk of breaking down.`
     : run === 2
-      ? `Second summer running on this: about ${pct}% of the usual gain.`
+      ? `${running ? "Second summer running on this" : "You did this the summer before last, and it has not worn off"}: about ${pct}% of the usual gain.`
       : rounded
         ? "A third different summer in a row: a small gain everywhere, and Confidence up."
         : null;
@@ -2722,6 +2773,12 @@ function train(g: Game, id: string, rng: Rng, opts: { crisis?: string } = {}): v
   delete g.flags["janK"];
   g.flags["offG"] = 0;
   g.flags["goalTo"] = 0;
+  g.flags["offCs"] = 0;
+  delete g.flags["janCs"];
+  delete g.flags["janApps"];
+  delete g.flags["late"];
+  delete g.notes["poSemi"];
+  delete g.notes["poFinal"];
   delete g.notes["hiMonth"];
   agePosts(g);
   g.flags["goalSeen"] = 0;
@@ -2729,6 +2786,28 @@ function train(g: Game, id: string, rng: Rng, opts: { crisis?: string } = {}): v
   if (g.wage >= 600 && !g.flags["waged"]) g.flags["waged"] = g.year;
   g.goal = pickGoal(g);
   g.flags["goalsSet"] = (g.flags["goalsSet"] ?? 0) + 1;
+  // No two seasons in the same months: a man whose last season ran to May cannot also have
+  // played a spring-to-winter league from that March. He joins it at its mid-season window.
+  const prev = g.history[g.history.length - 1];
+  if (
+    prev &&
+    g.clubId &&
+    prev.clubId !== g.clubId &&
+    !opts.crisis &&
+    isSummerLeague(myClub(g).league) &&
+    !isSummerLeague(clubInfo(g.clubMeta, prev.clubId).league)
+  ) {
+    g.flags["late"] = g.year;
+    const form = g.form;
+    const conf = g.meters.confidence;
+    const trust = g.meters.trust;
+    buildSeason(g, rng, { ...opts, from: 0.5 });
+    // The games his new club played before he arrived are not his doing.
+    g.form = form;
+    g.meters.confidence = conf;
+    g.meters.trust = trust;
+    return;
+  }
   buildSeason(g, rng, opts);
 }
 
@@ -3005,7 +3084,10 @@ function buildSeason(
   const homeOwed =
     g.flags["home"] !== g.year || (opts.from !== undefined && g.flags["homeDone"] !== g.year);
   if (homeOwed) {
-    const con = pickConundrum(g, rng);
+    let con = pickConundrum(g, rng);
+    // A season joined half-way has no summer in it: the decision is one that fits what is left.
+    for (let tries = 0; opts.from !== undefined && con?.summer && tries < 8; tries++)
+      con = pickConundrum(g, rng);
     if (con) {
       g.flags["home"] = g.year;
       g.notes["homeTheme"] = con.theme;
@@ -3098,7 +3180,7 @@ function buildSeason(
   const fromK = opts.from !== undefined ? clamp(Math.round(opts.from * total), 0, total) : 0;
   if (opts.from !== undefined) {
     g.flags["janK"] = fromK;
-    const keep = slots.filter((s) => s.at >= fromK && !s.def.summer);
+    const keep = slots.filter((s) => s.at >= fromK && (!s.def.summer || s.label === "Home"));
     slots.length = 0;
     slots.push(...keep);
   }
@@ -3349,6 +3431,19 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
     // A final has to end somehow.
     res = rng() < 0.5 ? "W" : "L";
     tail = ` ${sc[0]}-${sc[1]} after extra time, and ${res === "W" ? `${club} win it 5-4 on penalties` : `${opp} win it 5-4 on penalties`}.`;
+    card.ft = res === "W" ? "Won on pens" : "Lost on pens";
+  }
+  // The strip under the words says the game is over, not what minute the last part began in.
+  if (!card.ft) card.ft = "Full time";
+  if (act.id === "bm_playoff") {
+    const hi = Math.max(sc[0], sc[1]);
+    const lo = Math.min(sc[0], sc[1]);
+    g.notes["poFinal"] =
+      hi === lo
+        ? `${res === "W" ? "beat" : "lost to"} ${opp} 5-4 on penalties after a ${hi}-${lo} draw`
+        : res === "W"
+          ? `beat ${opp} ${hi}-${lo}`
+          : `lost ${hi}-${lo} to ${opp}`;
   }
   delete g.flags["bmStars"];
   const ctx = ctxFor(g, rng);
@@ -3403,7 +3498,9 @@ function jumpShip(g: Game, card: Card, rng: Rng): string {
   const ovr = overall(g);
   const all = CLUBS.filter((c) => c.id !== g.clubId && (!nw || c.nw))
     .map((c) => clubInfo(g.clubMeta, c.id))
-    .filter((ci) => !ci.league.money);
+    .filter(
+      (ci) => !ci.league.money && isSummerLeague(ci.league) === isSummerLeague(myClub(g).league),
+    );
   const near = all.filter((ci) => ovr - ci.rating >= -4 && ovr - ci.rating <= 9);
   const ci = weightedPick(rng, near.length ? near : all, (c) => {
     const w = Math.exp(-Math.abs(ovr - c.rating - 1) / 5);
@@ -3684,6 +3781,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   if (counting) g.flags["offG"] = offGoals(g);
   const goals0 = goalsSoFar(g);
   const work0 = g.work.goals;
+  const sheets0 = g.work.cs;
   // The till receipt is for the visit it was printed on.
   g.receipt = null;
   const lastPage = g.pages[g.pages.length - 1]?.id;
@@ -3764,6 +3862,20 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   if (g.cardMode === "season" && g.fixtures.length) {
     // The result of the game goes into the season as it was told.
     const nextUp = g.fixtures[Math.min(card.at ?? 0, g.fixtures.length - 1)];
+    if (card.id === "po_semi") {
+      // The semi-final ends as the words say it did: the score on the night, and full time.
+      const sc = scoreIn(out.text);
+      const hi = sc ? Math.max(sc[0], sc[1]) : 1;
+      const lo = sc ? Math.min(sc[0], sc[1]) : 0;
+      const wonIt = success !== false;
+      card.score = wonIt ? [hi, lo] : [lo, hi];
+      card.ft = "Full time";
+      const agg = /(\d)-(\d) on aggregate/.exec(out.text);
+      const other = card.opp ?? g.notes["poOpp"] ?? "the other lot";
+      g.notes["poSemi"] = wonIt
+        ? `beat ${other} ${agg ? `${agg[1]}-${agg[2]} on aggregate` : `${hi}-${lo}`}`
+        : `lost ${agg ? `${agg[1]}-${agg[2]} on aggregate` : `${hi}-${lo}`} to ${other}`;
+    }
     if (card.act) {
       text += playAct(g, card, success, out.fx, rng);
       if (
@@ -3881,6 +3993,10 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     const short = goals0 + (g.work.goals - work0) - goalsSoFar(g);
     if (short !== 0) g.flags["offG"] = Math.max(0, offGoals(g) + short);
   }
+  // A clean sheet kept in a game that is not a league fixture (a cup tie, a final) is counted
+  // on its own; one kept in a league game is read off that game's score.
+  if (g.cardMode === "season" && card.fix === undefined && g.work.cs !== sheets0)
+    g.flags["offCs"] = Math.max(0, offSheets(g) + (g.work.cs - sheets0));
   // The counter he can see after a result is banked too: the final total never comes in below it.
   if (g.cardMode === "season") bankGoal(g);
   const newPage = g.pages[g.pages.length - 1]?.id;
@@ -4101,7 +4217,14 @@ function playoffStep(g: Game, rng: Rng): boolean {
       t
         .replaceAll("{poOpp}", opp)
         .replaceAll("{poUp}", L.up ? inLeague(getLeague(L.up).name) : "the division above")
-        .replaceAll("{poPlace}", ordinal(place));
+        .replaceAll("{poPlace}", ordinal(place))
+        // Only the one that leads to the top division is worth what they say it is.
+        .replaceAll(
+          "{poRich}",
+          L.up && getLeague(L.up).name === "Premier League"
+            ? "They call it the richest game in football, usually while you are trying to tie your boots."
+            : "Nobody has ever called it the richest game in football. Nobody in this tunnel is thinking about money.",
+        );
     c.body = sub(c.body);
     for (const ch of c.choices) {
       ch.win.text = sub(ch.win.text);
@@ -4145,6 +4268,8 @@ function playoffStep(g: Game, rng: Rng): boolean {
   if (place <= L.autoUp || place > L.autoUp + L.po) return false;
   g.flags["po"] = year;
   g.flags["po_place"] = place;
+  delete g.notes["poSemi"];
+  delete g.notes["poFinal"];
   delete g.flags["po_semi"];
   delete g.flags["po_won"];
   delete g.flags["po_final"];
@@ -4396,19 +4521,24 @@ function develop(
   return { changes, note: note.trim() };
 }
 
-/** League games he has played so far this season, at the club he is at now. */
-function appsSoFar(g: Game): number {
-  if (!g.clubId || !g.fixtures.length) return 0;
-  const L = myClub(g).league;
-  const frac = g.fixtures.filter((m) => m.done).length / g.fixtures.length;
-  const share =
+/** How often he is picked, as things stand: the share of games a man in his place plays. */
+function shareNow(g: Game): number {
+  return (
     Math.min(
       0.97,
       ROLE_SHARE[g.role] * (0.82 + (g.meters.trust / 100) * 0.3) * (0.9 + g.meters.fitness / 1000),
     ) *
-    (1 - Math.min(0.9, g.work.missed));
-  return Math.round(L.games * share * frac);
+    (1 - Math.min(0.9, g.work.missed))
+  );
 }
+/** League games he has played so far this season, at the club he is at now: counted, not reckoned. */
+function appsSoFar(g: Game): number {
+  if (!g.clubId || !g.fixtures.length) return 0;
+  return gamesPlayed(g);
+}
+/** League games he played this season for a club he has since left in the mid-season window. */
+const appsCarried = (g: Game): number =>
+  g.flags["janMove"] === g.year ? (g.flags["janApps"] ?? 0) : 0;
 
 /** How the season goal stands today: "3 of 7 clean sheets". Never goes backwards. */
 export function goalProgress(
@@ -4435,7 +4565,10 @@ function goalNow(g: Game): { now: string; of: string; done: boolean } | null {
   let share =
     ROLE_SHARE[g.role] * (0.82 + (g.meters.trust / 100) * 0.3) * (0.9 + g.meters.fitness / 1000);
   share = Math.min(0.97, share) * (1 - Math.min(0.9, w.missed));
-  const apps = Math.round(L.games * share * frac);
+  void share;
+  void frac;
+  // Games he has actually played, not a reckoning of them.
+  const apps = appsCarried(g) + gamesPlayed(g);
   const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
   const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
   const seen = g.flags["goalSeen"] ?? 0;
@@ -4452,13 +4585,8 @@ function goalNow(g: Game): { now: string; of: string; done: boolean } | null {
     case "assists":
       return count(Math.round(apps * (ASSIST_RATE[pos] ?? 0) * prod) + w.assists, "assists");
     case "cs":
-      return count(
-        Math.min(
-          apps,
-          Math.round(apps * clamp(0.2 + (4 - ci.tier) * 0.05 + lvlEdge / 100, 0.08, 0.55)) + w.cs,
-        ),
-        "clean sheets",
-      );
+      // Read off the games themselves: a defeat never adds one.
+      return count(sheetsSoFar(g), "clean sheets");
     case "fans": {
       const f = Math.round(g.meters.fans);
       return { now: `${f}`, of: `${goal.target} Fan Love`, done: f >= goal.target };
@@ -4484,28 +4612,27 @@ function goalNow(g: Game): { now: string; of: string; done: boolean } | null {
   }
 }
 
-/**
- * Marks the goals he is reckoned to have scored on the league games played so far, so the
- * counter, the dots on the results and the season's total are one number.
- */
-function syncGoals(g: Game): void {
+/** How much of his side's scoring is his: the chance that any one of its goals was him. */
+const GOAL_K = 0.9;
+function goalShare(g: Game): number {
   const pos = g.player.position;
-  if (pos === "GK" || !g.clubId || !g.fixtures.length) return;
+  if (pos === "GK" || !g.clubId) return 0;
   const ci = myClub(g);
   const lvlEdge = overall(g) - ci.league.base;
   const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
   const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
-  // A little under the going rate, so the season's final total is never pushed up by the count.
-  const done = g.fixtures.filter((m) => m.done).length;
-  // Goals go on the games played since he last looked; a season saved by an older build
-  // has no mark, and starts counting from where it is.
-  const from = Math.min(done, g.flags["goalTo"] ?? done);
-  topUpGoals(
-    g,
-    Math.floor(appsSoFar(g) * (GOAL_RATE[pos] ?? 0) * prod * 0.8) + g.work.goals,
-    from,
-  );
-  g.flags["goalTo"] = done;
+  return clamp((GOAL_RATE[pos] ?? 0) * prod * GOAL_K, 0, 0.75);
+}
+
+/**
+ * Settles his part in the league games just played: whether he played, and which goals were
+ * his. Every game is settled once, as it is played, so the counter, the dots on the results,
+ * the clean sheets and the season's totals are read off the same games and never move later.
+ */
+function syncGoals(g: Game): void {
+  if (!g.clubId || !g.fixtures.length) return;
+  markGames(g, shareNow(g), goalShare(g));
+  g.flags["goalTo"] = g.fixtures.filter((m) => m.done).length;
 }
 
 /** What the counter has shown is banked: the final total never comes in below it. */
@@ -4529,6 +4656,8 @@ function simulateSeason(g: Game, rng: Rng) {
   if (!g.fixtures.length) makeFixtures(g, rng);
   const seenTo = g.fixtures.filter((m) => m.done).length;
   playTo(g, g.fixtures.length, rng);
+  // The last games are settled like every other: as they are played.
+  syncGoals(g);
   const wageNow = g.wage;
   // The report compares with the wage he started the season on.
   const wageFrom = g.flags["wage0"] || g.wage;
@@ -4547,7 +4676,18 @@ function simulateSeason(g: Game, rng: Rng) {
     (eu ? (EURO_GAMES[clamp(eu.reach, 0, 5)] ?? 0) + (eu.qual ? 4 : 0) : 0);
   const banked = g.flags["goalSeen"] ?? 0;
   const bank = (kind: string, n: number) => (g.goal?.kind === kind ? Math.max(n, banked) : n);
-  const apps = bank("apps", Math.max(share > 0.05 ? 1 : 0, Math.round(games * share)));
+  // League games are the ones he was marked as playing; the cups are reckoned on top.
+  const lateFrac =
+    g.flags["late"] === g.year
+      ? 1 - (g.flags["janK"] ?? 0) / Math.max(1, g.fixtures.length)
+      : 1;
+  const apps = bank(
+    "apps",
+    Math.max(
+      share > 0.05 ? 1 : 0,
+      appsCarried(g) + gamesPlayed(g) + Math.round((games - L.games) * share * lateFrac),
+    ),
+  );
   const lvlEdge = ovr0 - L.base;
   const rating0 =
     apps === 0
@@ -4566,10 +4706,8 @@ function simulateSeason(g: Game, rng: Rng) {
         ) / 100;
   const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
   const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
-  const goals = Math.max(
-    goalsSoFar(g),
-    bank("goals", Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.goals),
-  );
+  // His goals are the ones on the games, and in the cups, already counted: nothing is added now.
+  const goals = pos === "GK" ? w.goals : goalsSoFar(g);
   const assists = bank(
     "assists",
     Math.round(apps * (ASSIST_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.assists,
@@ -4579,24 +4717,9 @@ function simulateSeason(g: Game, rng: Rng) {
   const adj =
     apps >= 8 && expOut >= 3 ? clamp(((goals + 0.6 * assists) / expOut - 1) * 0.3, -0.12, 0.35) : 0;
   const rating = rating0 === 0 ? 0 : Math.round(clamp(rating0 + adj, 5.6, 8.9) * 100) / 100;
-  if (pos !== "GK") {
-    // With no unseen league game left to put them on, the rest were scored in the cups.
-    const over = spreadGoals(g, goals, rng, seenTo);
-    if (over > 0) g.flags["offG"] = offGoals(g) + over;
-  }
   const keepsSheets = pos === "GK" || pos === "CB" || pos === "FB";
-  const cs0 = keepsSheets
-    ? Math.min(
-        apps,
-        Math.round(
-          apps *
-            clamp(0.2 + (4 - ci.tier) * 0.05 + lvlEdge / 100, 0.08, 0.55) *
-            rnd(rng, 0.85, 1.15),
-        ) + w.cs,
-      )
-    : null;
-
-  const cs = cs0 === null ? null : Math.min(apps, bank("cs", cs0));
+  // Clean sheets are games he played in that ended with nothing conceded: counted, never reckoned.
+  const cs = keepsSheets ? Math.min(apps, sheetsSoFar(g)) : null;
 
   // League finish
   const n = L.size;
@@ -4622,12 +4745,26 @@ function simulateSeason(g: Game, rng: Rng) {
       // Higher seeds get no favours: that is the point of play-offs, and the cruelty.
       const playedPo = g.flags["po"] === g.year;
       const poOpp = g.notes["poOpp"] ?? "the other lot";
+      // What actually happened in the play-offs, round by round.
+      const semiNote = g.notes["poSemi"];
+      const finalNote = g.notes["poFinal"];
+      const rounds = [
+        semiNote ? `Semi-final: ${semiNote}.` : "",
+        finalNote ? `Final: ${finalNote}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
       if (playedPo ? g.flags["po_won"] === g.year : rng() < (L.po === 1 ? 0.4 : 1 / L.po)) {
         leagueMove = "up";
+        finish = `${ordinal(place)} in ${inLeague(L.name)}, promoted through the play-offs`;
         finishNotes.push(
-          `${ordinal(place)}, and promoted through the play-offs to ${inLeague(getLeague(L.up).name)}, by the skin of everyone's teeth.`,
+          `${ordinal(place)}, and promoted through the play-offs to ${inLeague(getLeague(L.up).name)}, by the skin of everyone's teeth.${rounds ? ` ${rounds}` : ""}`,
         );
-      } else if (playedPo)
+      } else if (playedPo && rounds)
+        finishNotes.push(
+          `${ordinal(place)} meant the play-offs. ${rounds} ${clubName} go again next year.`,
+        );
+      else if (playedPo)
         finishNotes.push(
           g.flags["po_final"] === g.year
             ? `${ordinal(place)} meant the play-offs, and the play-offs meant a final lost to ${poOpp}. ${clubName} go again next year.`
@@ -5039,10 +5176,16 @@ function simulateSeason(g: Game, rng: Rng) {
     trophies,
     ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
     ...(won ? { caps: won.caps, intlGoals: won.goals } : {}),
+    ...(g.flags["late"] === g.year
+      ? {
+          months: `${monthName(g, g.fixtures[Math.min(g.fixtures.length - 1, g.flags["janK"] ?? 0)]?.m ?? 5).slice(0, 3)}–${monthName(g, 9).slice(0, 3)}`,
+        }
+      : {}),
     ...(g.flags["janMove"] === g.year && g.notes["janFrom"]
       ? {
           janFrom: g.notes["janFrom"],
           janApps: Math.min(apps, g.flags["janApps"] ?? 0),
+          ...(cs !== null ? { janCs: Math.min(cs, g.flags["janCs"] ?? 0) } : {}),
           janGoals: Math.min(goals, g.flags["janG"] ?? 0),
           janLoan: g.flags["janLoan"] === 1,
           ...(g.notes["janLeague"] ? { janLeague: g.notes["janLeague"] } : {}),
@@ -5646,7 +5789,7 @@ function startSummer(g: Game, rng: Rng) {
       );
     }
   }
-  g.offers = generateOffers(g, rng);
+  g.offers = fairBids(g, generateOffers(g, rng));
   g.fixtures = [];
   g.training = null;
   g.cards = [];
@@ -5753,13 +5896,13 @@ export function famousMoments(g: Game): string[] {
   const ms = [...all.filter(gold), ...all.filter((m) => !gold(m))];
   return [...ms.filter((m) => m.good), ...ms.filter((m) => !m.good)]
     .slice(0, 4)
-    .map((m) => `${m.text} (${getClub(m.clubId).name}, ${m.year})`);
+    .map((m) => capFirst(`${m.text} (${getClub(m.clubId).name}, ${m.year})`));
 }
 export function lifeMoments(g: Game): string[] {
-  return g.memories.filter((m) => m.kind !== "moment").map((m) => m.text);
+  return g.memories.filter((m) => m.kind !== "moment").map((m) => capFirst(m.text));
 }
 export function curveballsSurvived(g: Game): string[] {
-  return g.curveballs.filter((c) => c.label).map((c) => `${c.label}, ${c.year}`);
+  return g.curveballs.filter((c) => c.label).map((c) => capFirst(`${c.label}, ${c.year}`));
 }
 export function legacyLine(g: Game): string | null {
   if (g.legacyPts >= 8)
@@ -5810,6 +5953,12 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
         title: "Local Hero",
         blurb:
           "Never the best player in the country. Comfortably the best-loved player in the postcode.",
+      };
+    // A whole career's worth of staying, not two seasons and a change of heart.
+    if (s.seasons < 8)
+      return {
+        title: "Brief Encounter",
+        blurb: `${s.apps} game${s.apps === 1 ? "" : "s"}, and then real life. He was a professional footballer, which is more than can be said for anyone who has ever shouted at one.`,
       };
     return {
       title: "Never Left",
@@ -5959,8 +6108,8 @@ export function seeEpilogue(g0: Game, rng: Rng): Game {
   if (!g.ending || (g.phase !== "legacy" && g.phase !== "epilogue")) return g;
   if (!g.epilogue) {
     const s = careerSummary(g);
-    const firstClub = g.history[0]?.clubId ?? g.clubId;
-    const count = (id: string) => g.history.filter((r) => r.clubId === id).length;
+    const firstClub = firstClubOf(g.history) ?? g.clubId;
+    const count = (id: string) => seasonsAt(g.history, id);
     const appsAt = (id: string) =>
       g.history.filter((r) => r.clubId === id).reduce((a, r) => a + r.apps, 0);
     const lastAt = (id: string) => g.history.map((r) => r.clubId).lastIndexOf(id);
@@ -6190,6 +6339,12 @@ function migrate(g: Game): Game {
     if (r["table"] === undefined) r["table"] = null;
     if (r["matches"] === undefined) r["matches"] = [];
     if (r["seenTo"] === undefined) r["seenTo"] = 0;
+  }
+  // A season under way when games began recording who played: the games already shown are
+  // settled as they stand (no goal is added to one), and counting carries on from here.
+  if (g.clubId && g.fixtures?.some((m) => m.done && m.app === undefined)) {
+    markGames(g, shareNow(g), 0);
+    if (g.flags["offCs"] === undefined) g.flags["offCs"] = 0;
   }
   return g;
 }
