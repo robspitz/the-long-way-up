@@ -11,7 +11,7 @@ export const Route = createFileRoute("/")({
         content:
           "Create a footballer at 16, pick a real club and play season by season. Free, no sign-up, dry British humour included.",
       },
-      { property: "og:title", content: "The Long Way Up" },
+      { property: "og:title", content: "The Long Way Up — a footballer career game" },
       {
         property: "og:description",
         content:
