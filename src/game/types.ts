@@ -614,6 +614,8 @@ export interface Game {
   seed: number;
   rngState: number;
   challenge: string | null;
+  /** Set on a Daily Challenge run: the UK date it belongs to, and whether it is the scored attempt. */
+  daily?: { day: string; scored: boolean };
   pace: Pace;
   /** The country you grew up playing in; it counts as home whatever the passport says. */
   base: string;

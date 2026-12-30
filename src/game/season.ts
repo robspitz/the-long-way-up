@@ -594,6 +594,17 @@ export function resolveMoment(
   if (res === "W" && ga >= gf) ga = Math.max(0, gf - 1);
   if (res === "L" && ga <= gf) ga = gf + 1;
   if (res === "D") ga = gf;
+  // Goals already on the board at the start of the story stay there: 3-0 down never ends 3-2 up.
+  if (ga < b) {
+    ga = b;
+    if (res === "W") gf = Math.max(gf, ga + 1);
+    else if (res === "D") gf = ga;
+  }
+  if (gf < a) {
+    gf = a;
+    if (res === "L") ga = Math.max(ga, gf + 1);
+    else if (res === "D") ga = gf = Math.max(gf, ga);
+  }
   m.gf = gf;
   m.ga = ga;
   m.mine = scored;

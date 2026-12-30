@@ -42,6 +42,7 @@ import {
 import { PACES } from "@/game/data";
 import { challengeResult, seedCode } from "@/game/challenges";
 import {
+  canRetire,
   careerSummary,
   curveballsSurvived,
   currentCard,
@@ -304,13 +305,16 @@ export function OffersScreen({
   onStay,
   onRefuse,
   onHaggle,
+  onRetire,
 }: {
   g: Game;
   onAccept: (o: Offer, request: boolean) => void;
   onStay: () => void;
   onRefuse: () => void;
   onHaggle: (o: Offer, what: "wage" | "clause") => void;
+  onRetire: () => void;
 }) {
+  const [quit, setQuit] = useState(false);
   const first = g.clubId === "";
   const jan = g.jan !== null;
   const expired = !first && !jan && g.contractYears <= 0;
@@ -407,6 +411,39 @@ export function OffersScreen({
                 Dig your heels in
               </Btn>
             </div>
+          </Panel>
+        )}
+        {canRetire(g) && (
+          <Panel className={quit ? "border-destructive/40" : ""}>
+            <div className="label-caps">Had enough?</div>
+            {quit ? (
+              <>
+                <p className="mt-1 text-[0.95rem]">
+                  Hang up the {g.player.position === "GK" ? "gloves" : "boots"} at {g.age}? There
+                  is no coming back, except possibly as a pundit.
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Btn variant="ghost" onClick={() => setQuit(false)}>
+                    Not yet
+                  </Btn>
+                  <Btn variant="danger" onClick={onRetire}>
+                    Yes, retire
+                  </Btn>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  If none of these is worth getting out of bed for, you can retire now and see how
+                  the career is remembered.
+                </p>
+                <div className="mt-3" data-testid="retire-offers">
+                  <Btn variant="ghost" onClick={() => setQuit(true)}>
+                    Retire from football
+                  </Btn>
+                </div>
+              </>
+            )}
           </Panel>
         )}
       </div>
@@ -657,13 +694,21 @@ export function Hub({
                     <td className="min-w-0">
                       <span className="flex min-w-0 items-center gap-1">
                         <Crest clubId={h.clubId} size={16} />
-                        <span className="truncate">
+                        <span className="min-w-0">
+                          <span className="block truncate">
                           {getClub(h.clubId).name}
                           {h.loan ? " (loan)" : ""}
                           {h.janFrom
                             ? ` · from ${getClub(h.janFrom).name} mid-season${h.janApps ? ` (${h.janApps} of the ${h.apps} games for them)` : ""}`
                             : ""}
                           {h.caps ? ` · ${capsLine(h.caps, h.intlGoals ?? 0)}` : ""}
+                          </span>
+                          <span
+                            className="block truncate text-[0.7rem] text-muted-foreground"
+                            data-testid="history-meta"
+                          >
+                            Age {h.age} · {h.leagueName}
+                          </span>
                         </span>
                         {h.trophies.length > 0 && (
                           <Trophy
@@ -721,7 +766,7 @@ export function Hub({
           </p>
         </Panel>
 
-        {g.age >= 30 &&
+        {canRetire(g) &&
           (confirm ? (
             <Panel className="border-destructive/40">
               <p className="text-[0.95rem]">
@@ -739,7 +784,7 @@ export function Hub({
             </Panel>
           ) : (
             <Btn variant="ghost" onClick={() => setConfirm(true)}>
-              Retire
+              Retire from football
             </Btn>
           ))}
       </div>

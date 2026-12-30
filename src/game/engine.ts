@@ -3665,6 +3665,8 @@ function lastDayJustice(g: Game, fix: number): void {
 }
 
 /** Stories about what a game decides, and what the table has to say for them to be told. */
+/** Stories about a contract in its last year. They only make sense while it is. */
+export const EXPIRY_CARDS = ["contract_year", "contract_talks", "standoff", "precontract"];
 const STAKE_NEEDS: Record<string, Stake["kind"][]> = {
   sixpointer: ["down"],
   survival_day: ["down"],
@@ -3689,10 +3691,32 @@ function checkStakes(g: Game, rng: Rng): void {
   const bf = card.act && card.fix !== undefined ? g.fixtures[card.fix] : undefined;
   if (bf?.done) bf.done = false;
   const needs = STAKE_NEEDS[card.id];
-  if (!needs) return;
+  // A deal signed since the season was dealt: nobody talks about a contract that is not running out.
+  const stale = EXPIRY_CARDS.includes(card.id) && g.contractYears > 1;
+  if (!needs && !stale) return;
+  if (stale && card.kind !== "moment") {
+    const have = new Set(g.cards.map((c) => c.id));
+    const pool = EVENTS.filter(
+      (d) =>
+        !have.has(d.id) &&
+        !EXPIRY_CARDS.includes(d.id) &&
+        !d.summer &&
+        !(g.age < 18 && ADULT.includes(d.id)) &&
+        (!d.pos || d.pos.includes(g.player.position)) &&
+        (!d.when || d.when(g)),
+    ).sort((x, y) => (g.seen[x.id] ?? 0) - (g.seen[y.id] ?? 0));
+    const fresh0 = pool.filter((d) => (g.seen[d.id] ?? 0) === (g.seen[pool[0]?.id ?? ""] ?? 0));
+    const def = fresh0[Math.floor(rng() * 1e6) % Math.max(1, fresh0.length)];
+    if (!def) return;
+    const swap = buildCard(def, g, "event", card.stage, rng, myClub(g).league.base);
+    if (card.at !== undefined) swap.at = card.at;
+    g.cards.splice(g.cardIndex, 1, swap);
+    g.seen[def.id] = (g.seen[def.id] ?? 0) + 1;
+    return;
+  }
   const at = card.fix ?? Math.min(card.at ?? 0, g.fixtures.length - 1);
-  const stake = stakeAt(g, at, euroPlaces(g));
-  if (stake && needs.includes(stake.kind)) {
+  const stake = needs ? stakeAt(g, at, euroPlaces(g)) : null;
+  if (needs && stake && needs.includes(stake.kind)) {
     card.body = card.body.replace(STAKE_LATER, stake.text);
     // What the game is for is remembered, so the final table can keep the story's promise.
     if (card.fix !== undefined) g.notes["stake"] = `${g.year}:${card.fix}:${stake.kind}`;
@@ -3704,6 +3728,7 @@ function checkStakes(g: Game, rng: Rng): void {
     (d) =>
       !used.has(d.id) &&
       !STAKE_NEEDS[d.id] &&
+      !EXPIRY_CARDS.includes(d.id) &&
       !FIRST_GAMES.includes(d.id) &&
       !["debut", "cup_final_pen", "cup_giant", "cup_banana", "fa_qualifier", "fa_trophy"].includes(
         d.id,
@@ -4990,7 +5015,12 @@ function summerOrTournament(g: Game, rng: Rng) {
     const nat = nationOf(g);
     const wc = endYear % 4 === 2;
     const name = `${endYear} ${wc ? "World Cup" : CONTINENTAL[nat.conf]}`;
-    const qualP = ([0.3, 0.55, 0.8, 0.95, 1][nat.str - 1] ?? 0.5) + (wc ? 0 : 0.15);
+    // A continental finals is easier to reach, most of all in the weaker confederations.
+    const eff = wc ? nat.str : confStr(nat);
+    const qualP = Math.min(
+      1,
+      ([0.02, 0.3, 0.55, 0.8, 0.95, 1][clamp(eff, 0, 5)] ?? 0.5) + (wc || nat.str === 0 ? 0 : 0.15),
+    );
     if (rng() < qualP) {
       g.tournament = { name, stage: "", text: "", won: 0 };
       if (nat.str <= 3)
@@ -5043,7 +5073,8 @@ function finishTournament(g: Game, rng: Rng) {
   const nat = nationOf(g);
   const t = g.tournament;
   if (!t) return;
-  const score = nat.str * 0.9 + t.won * 0.7 + rng() * 3.2;
+  const score =
+    (/World Cup/.test(t.name) ? nat.str : confStr(nat)) * 0.9 + t.won * 0.7 + rng() * 3.2;
   const stage =
     score >= 8.2
       ? "Winners"
@@ -5128,6 +5159,13 @@ export function afterTournament(g0: Game, rng: Rng): Game {
   const g = clone(g0);
   startSummer(g, rng);
   return g;
+}
+
+/** A nation's strength measured against its own confederation: New Zealand are giants at home. */
+const CONF_TOP: Record<string, number> = { UEFA: 5, CONMEBOL: 5, CAF: 4, AFC: 3, CONCACAF: 3, OFC: 2 };
+export function confStr(nat: { str: number; conf: string }): number {
+  if (nat.str === 0) return 0;
+  return clamp(nat.str + 5 - (CONF_TOP[nat.conf] ?? 5), 0, 5);
 }
 
 /* ------------------------------------------------------------------ summer */
@@ -5415,7 +5453,9 @@ function endCareer(g: Game, kind: "retired" | "forced") {
     text =
       g.age >= 40
         ? `${first} has retired at ${g.age}, on his own terms and several years after medical science expected. ${s.apps} games. The farewell statement thanked the fans, the physios and 'whoever invented ibuprofen'.`
-        : `${first} has called time at ${g.age}, walking away from ${club} while he could still walk. ${s.apps} games, ${s.clubs.length} club${s.clubs.length === 1 ? "" : "s"}, and no testimonial yet, though he's left the date free.`;
+        : g.age < 28
+          ? `${first} has walked away from football at ${g.age}, which nobody saw coming and several people at ${club} are still trying to talk him out of. ${s.apps} games. He says he has other things to do, and he may even be right.`
+          : `${first} has called time at ${g.age}, walking away from ${club} while he could still walk. ${s.apps} games, ${s.clubs.length} club${s.clubs.length === 1 ? "" : "s"}, and no testimonial yet, though he's left the date free.`;
   }
   const lt = legacyTitle(g);
   g.ending = { kind, text, title: lt.title, blurb: lt.blurb, after: null };
@@ -5566,12 +5606,14 @@ export function leaveStory(g0: Game): Game {
   return g;
 }
 
+/** He can walk away any summer once he has played a season: from the summer screen or the offers. */
 export function canRetire(g: Game): boolean {
-  return g.age >= 30 && g.phase === "hub";
+  return g.seasonNo >= 1 && !g.jan && (g.phase === "hub" || g.phase === "window");
 }
 export function retire(g0: Game): Game {
   const g = clone(g0);
-  if (g.age < 30) return g;
+  if (!canRetire(g)) return g;
+  g.offers = [];
   endCareer(g, "retired");
   return g;
 }

@@ -1,4 +1,5 @@
 import { clubInfo, isHome, myClub } from "./core";
+import { faithOf, type Faith } from "./data";
 import { SERVICE_ECHOES } from "./service";
 import type { Card, CardDef, Game, Offer } from "./types";
 
@@ -78,38 +79,78 @@ export function kidStage(age: number): string {
 
 /* ------------------------------------------------------- faith and community */
 
-const FLOCKS = [
-  {
-    flock: "St Jude's, the church your family has gone to since before the ground was built",
-    day: "the service where your nan does the reading, as she has for thirty years",
+/** Where he was brought up to belong, by faith. Only nations where it is taken seriously have one. */
+const FLOCKS: Record<Faith, { flock: string; day: string; month?: string }> = {
+  jewish: {
+    flock: "the synagogue your family has always belonged to",
+    day: "Yom Kippur, which this year lands squarely on a match day",
+    month: "October",
   },
-  {
+  muslim: {
     flock: "the mosque at the end of the road you grew up on",
     day: "Eid, which this year lands squarely on a match day",
   },
-  {
-    flock: "the synagogue your family has always belonged to",
-    day: "Yom Kippur, which this year lands squarely on a match day",
+  hindu: {
+    flock: "the mandir where {parent} has helped in the kitchen for twenty years",
+    day: "Diwali, which this year lands squarely on a match day",
+    month: "November",
   },
-  {
-    flock: "the gurdwara where {parent} has volunteered in the kitchen for twenty years",
-    day: "Vaisakhi, which this year lands squarely on a match day",
+  buddhist: {
+    flock: "the temple where your grandmother takes food for the monks every morning",
+    day: "Makha Bucha, when the whole family walks round the temple by candlelight, and which this year lands on a match day",
+    month: "February",
   },
+  catholic: {
+    flock: "the parish church your family has filled the same pew of for four generations",
+    day: "the feast of the town's patron saint, with the procession your family has always walked in",
+  },
+  orthodox: {
+    flock: "the church where you were christened, and your father, and his",
+    day: "Easter, which your church keeps on its own date, and which this year lands on a match day",
+    month: "April",
+  },
+  christian: {
+    flock: "the church your mother has sung in since before you were born",
+    day: "the thanksgiving service, where your mother's choir sings and the whole family is counted",
+  },
+};
+/** The secular default: a place, not a faith. */
+const CLUBS_OF_HOME = [
   {
     flock: "the miners' welfare club your grandad helped build",
     day: "its hundredth anniversary, with a brass band and a march through the town",
   },
+  {
+    flock: "the brass band {parent} has played cornet in for thirty years",
+    day: "the regional final, the first the band has ever reached, and they are a cornet short of confident",
+  },
+  {
+    flock: "the boxing club your uncle runs above the launderette",
+    day: "its fiftieth anniversary show, with every lad who ever trained there asked back",
+  },
+  {
+    flock: "the allotment society your grandad chaired until they made him stop",
+    day: "the annual show, where the family has entered the same class of onion since 1974",
+  },
 ];
+/** The faith a story may draw on for this player; null for the secular default. */
+export const faithIs = (g: Game, ...fs: Faith[]) => {
+  const f = faithOf(g.player.nation);
+  return f !== null && fs.includes(f);
+};
+/** Christmas at home is a family habit in secular and Christian countries, and nowhere else. */
+export const keepsChristmas = (g: Game) => !faithIs(g, "muslim", "jewish", "hindu", "buddhist");
 /** The month a holy day really falls in, where it has one. */
-const HOLY_MONTH: Record<string, string> = { "Yom Kippur": "October", Vaisakhi: "April" };
 export function holyMonth(g: Game, body: string): string | null {
   if (!body.includes("{holyDay}")) return null;
-  const day = flockOf(g).day;
-  for (const [k, m] of Object.entries(HOLY_MONTH)) if (day.startsWith(k)) return m;
-  return null;
+  return flockOf(g).month ?? null;
 }
-const flockOf = (g: Game) =>
-  (g.player.nation === "Israel" ? FLOCKS[2] : FLOCKS[h(g, 23) % FLOCKS.length]) ?? FLOCKS[0]!;
+const flockOf = (g: Game): { flock: string; day: string; month?: string } => {
+  const f = faithOf(g.player.nation);
+  return f
+    ? FLOCKS[f]
+    : (CLUBS_OF_HOME[h(g, 23) % CLUBS_OF_HOME.length] ?? CLUBS_OF_HOME[0]!);
+};
 
 const MATES = ["Gaz", "Kev", "Dan", "Liam", "Nath", "Jonno", "Sam", "Tommo"];
 
@@ -444,7 +485,7 @@ export const CONUNDRUMS: Conundrum[] = [
     id: "c_christmas_abroad",
     theme: "family",
     title: "The Twenty-Fifth",
-    when: (g) => abroad(g),
+    when: (g) => abroad(g) && keepsChristmas(g),
     body: "In {land} the league stops for Christmas, more or less, and you have four clear days. {Parent} has not asked whether you are coming home. {Parent} has simply told you what time the turkey goes in. The club doctor would prefer you did not spend two of the four days in airports.",
     choices: [
       {
@@ -901,7 +942,11 @@ export const CONUNDRUMS: Conundrum[] = [
     id: "c_in_laws",
     theme: "partner",
     title: "Boxing Day",
-    when: (g) => !!fam(g).partner && yearsWith(g) >= 1 && isHome(g, myClub(g).league.country),
+    when: (g) =>
+      !!fam(g).partner &&
+      yearsWith(g) >= 1 &&
+      isHome(g, myClub(g).league.country) &&
+      keepsChristmas(g),
     body: "Christmas is at {partner}'s parents in {pfolks} this year; it has been 'your side' three years running on account of the fixtures. You play on Boxing Day at three. {pfolks} is not near anywhere.",
     choices: [
       {
@@ -1434,6 +1479,233 @@ export const CONUNDRUMS: Conundrum[] = [
         win: [
           "{partner} says 'two', and holds up two fingers, and you both know it's being written down somewhere you can't get at it.",
           { bond: -6, form: 2, flag: "pact_revisit" },
+        ],
+      },
+    ],
+  },
+  /* ---- faith, only for players from countries where it is part of ordinary life ---- */
+  {
+    id: "c_ramadan",
+    theme: "identity",
+    title: "The Long Days",
+    when: (g) => g.age >= 17 && faithIs(g, "muslim"),
+    body: "Ramadan falls in the run-in this year. You have fasted every year since you were twelve and you are not about to stop for a fixture list. The sports scientist has a spreadsheet and a worried face. {mgr} has said he will be guided by you, and has moved nothing.",
+    choices: [
+      {
+        label: "Fast as you always have. Tell them how it works.",
+        check: { cat: "phys", diff: 2, bonus: { Professional: 10, Engine: 6 } },
+        win: [
+          "You sit down with the sports scientist and explain it: the meal before dawn, the dates at sunset, what you need and when. He rewrites the spreadsheet. You play every game and are, if anything, sharper. He asks if he can use it with the under-18s.",
+          { morale: 9, confidence: 6, trust: 4, legacy: 1, flag: "ramadan_kept" },
+        ],
+        lose: [
+          "You fast, and you play, and in the seventieth minute of the second evening game your legs send a formal complaint. {mgr} takes you off and says nothing about it. You would do the same again and you both know it.",
+          { morale: 6, fitness: -4, legacy: 1, flag: "ramadan_kept" },
+        ],
+      },
+      {
+        label: "Ask the club to move training to the evening.",
+        check: { cat: "ment", p: (g) => 0.45 + g.meters.trust / 250 },
+        win: [
+          "{mgr} moves it for the whole squad without a meeting. Half the lads are delighted, because it means a lie-in. At sunset the kit man appears with dates and water as though he had always done it.",
+          { morale: 8, trust: 5, fans: 3, flag: "ramadan_kept" },
+        ],
+        lose: [
+          "{mgr} says he can't move thirty people round one. You train at ten like everyone else and say nothing more about it. The physio leaves a bottle of water in your locker for sunset, unasked.",
+          { morale: 2, trust: -3, flag: "ramadan_kept" },
+        ],
+      },
+      {
+        label: "Make up the match days later, as you are allowed to.",
+        win: [
+          "You talk it through with the imam back home, who has had this conversation with footballers before and has an answer ready. You fast the days you can and make up the rest in the winter. Your mother is told a simplified version.",
+          { morale: 4, form: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_iftar",
+    theme: "identity",
+    title: "Sunset In The Canteen",
+    when: (g) => g.age >= 18 && faithIs(g, "muslim") && g.clubSeasons >= 1,
+    body: "It is Ramadan, and {mate} has worked out that you eat alone in the canteen every evening after everyone has gone. He has asked, quite seriously, whether the lads could join you one night. He has also asked what they should bring, and whether a trifle counts.",
+    choices: [
+      {
+        label: "Say yes. Cook for all of them.",
+        win: [
+          "Twenty-two footballers sit in silence waiting for the sun to go down, which is the longest any of them has ever gone without touching their phone. Then they eat everything. The trifle is a success. The club chef asks for your mother's recipe and is told no.",
+          { morale: 10, trust: 4, fans: 4, legacy: 1, memory: "Cooked iftar for the whole squad." },
+        ],
+      },
+      {
+        label: "Thank him. Keep it as your own hour.",
+        win: [
+          "He understands. The next evening there is a plate of dates on your table and nobody near it. Nobody claims responsibility.",
+          { morale: 5, confidence: 3 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_shabbat",
+    theme: "family",
+    title: "Friday Night",
+    when: (g) => g.age >= 17 && faithIs(g, "jewish"),
+    body: "Friday night dinner at your grandmother's has had the same chair kept for you since you could sit in one. The club now travels on a Friday afternoon for every away game. She has not complained. She has started setting the place anyway and leaving it there, which is considerably louder.",
+    choices: [
+      {
+        label: "Ask {mgr} if you can travel on the morning of the game.",
+        check: { cat: "ment", p: (g) => 0.4 + g.meters.trust / 220 },
+        win: [
+          "{mgr} says that if you are in the hotel by ten he doesn't care how you get there. You sit in your chair, eat far too much and drive up at dawn. You play well on four hours' sleep and a great deal of chicken soup.",
+          { morale: 10, bond: 4, legacy: 1, flag: "friday_kept" },
+        ],
+        lose: [
+          "{mgr} says the bus leaves at two and everyone is on it. You ring her from the service station. She says it's fine, in the voice that means there will be a parcel of food waiting for you on Sunday, and there is.",
+          { morale: -2, trust: -2 },
+        ],
+      },
+      {
+        label: "Go on the bus. Make it the home-game Fridays instead.",
+        win: [
+          "You are there every other week, which she calls 'when he can manage it'. The chair is kept. On the weeks you are away she rings the hotel to check that you have eaten.",
+          { morale: 5, trust: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_diwali",
+    theme: "family",
+    title: "The Lights",
+    when: (g) => g.age >= 17 && faithIs(g, "hindu"),
+    body: "It is Diwali on Thursday and your mother has been cooking since Sunday. There are, by her count, forty people coming. The club has an away game on the Friday night and the coach leaves on Thursday at four. {mgr} has asked what Diwali is, and then, to his credit, listened.",
+    choices: [
+      {
+        label: "Be home for the lamps. Drive up through the night.",
+        check: { cat: "phys", diff: 1, bonus: { Engine: 8, Professional: 6 } },
+        win: [
+          "You light the lamps with your father, eat until it is medically unwise and leave at eleven with a tin of sweets for the squad. The tin is empty before the team talk. You play the full ninety and your mother watches the stream with thirty-nine guests.",
+          { morale: 10, fans: 3, legacy: 1, flag: "diwali_kept" },
+        ],
+        lose: [
+          "You are there for the lamps and on the motorway by midnight. You are also, by the hour mark on Friday, completely finished, and {mgr} can see it. Worth it, you decide, on the bus home, with the last of the sweets.",
+          { morale: 7, form: -3, flag: "diwali_kept" },
+        ],
+      },
+      {
+        label: "Travel with the team. Take the sweets with you.",
+        win: [
+          "Your mother packs four tins and a note for {mgr}. You video-call from the hotel while your father holds the phone at an angle that shows mostly ceiling. The kit man lights a tea light in the dressing room, on his own initiative, and nobody says anything daft.",
+          { morale: 4, trust: 4 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_temple",
+    theme: "identity",
+    title: "Before Dawn",
+    when: (g) => g.age >= 17 && faithIs(g, "buddhist"),
+    body: "The abbot of the temple by your family's house taught you to read, more or less, and has never asked you for anything. He has asked now: would you come home in the international break, give alms with your grandmother at dawn, and say a few words to the novices about discipline? The club has scheduled extra sessions for the players not called up.",
+    choices: [
+      {
+        label: "Go. Ask {mgr} for the three days.",
+        check: { cat: "ment", p: (g) => 0.45 + g.meters.trust / 250 },
+        win: [
+          "{mgr} gives you the three days and asks for nothing back. You stand barefoot in the road at half past five with your grandmother, who is prouder of this than of anything you have done with a ball. The novices ask whether you know anyone famous.",
+          { morale: 10, confidence: 5, legacy: 1, flag: "temple_kept" },
+        ],
+        lose: [
+          "{mgr} gives you two days, not three, and makes sure you know it is a favour. You go anyway. The abbot says that two days given with difficulty are worth more than three given easily, which you decide not to pass on.",
+          { morale: 7, trust: -2, flag: "temple_kept" },
+        ],
+      },
+      {
+        label: "Stay and train. Send an offering, and ring him.",
+        win: [
+          "He says that training properly is also a kind of practice, and that he will expect you in the summer. Your grandmother takes the offering for you and tells the entire street whose it is.",
+          { form: 4, morale: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_pilgrim",
+    theme: "family",
+    title: "A Promise Somebody Else Made",
+    when: (g) => g.age >= 19 && faithIs(g, "catholic"),
+    body: "When you were injured as a boy, your grandmother made a promise on your behalf: if the leg mended, you would walk to the shrine, as she did for your father. The leg mended. She has now mentioned, for the third Sunday running, that she is not getting any younger and that the shrine is not getting any nearer.",
+    choices: [
+      {
+        label: "Walk it with her, on the first free weekend.",
+        win: [
+          "It takes two days at her pace, which is faster than you expected and she lets you know it. She lights the candle herself. You are photographed by a man who thinks you look like that footballer, and you agree that you do.",
+          { morale: 10, fitness: -1, legacy: 1, memory: "Walked to the shrine with his grandmother, to keep a promise she had made for him." },
+        ],
+      },
+      {
+        label: "Drive her there. A promise is a promise, roughly.",
+        win: [
+          "She says nothing the whole way, which is her way of saying that walking was specified. At the shrine she relents. On the way back she tells you which of your cousins has never done even this much.",
+          { morale: 5, bond: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_great_fast",
+    theme: "identity",
+    title: "Forty Days",
+    when: (g) => g.age >= 18 && faithIs(g, "orthodox"),
+    body: "The fast before Easter starts on Monday: no meat, no dairy, for the best part of seven weeks, as your family has always kept it. The club nutritionist has printed a meal plan that is, by weight, mostly chicken and yoghurt. He is holding it out to you now.",
+    choices: [
+      {
+        label: "Keep the fast. Help him write a plan that works with it.",
+        check: { cat: "phys", diff: 1, bonus: { Professional: 10 } },
+        win: [
+          "He is a scientist and, it turns out, loves a problem. By the second week you are eating better than anyone in the building, and two of the lads have asked to go on 'whatever he's on'. You break the fast at midnight with your family and a great deal of lamb.",
+          { morale: 9, fitness: 2, legacy: 1, flag: "fast_kept" },
+        ],
+        lose: [
+          "The beans and the lentils do their best. By week five you are a yard short and everyone is too polite to say why. You finish it anyway. Easter night, with the candles and your whole family, is worth the yard.",
+          { morale: 7, form: -3, flag: "fast_kept" },
+        ],
+      },
+      {
+        label: "Keep the first week and the last, as plenty do.",
+        win: [
+          "Your grandmother says that is how the weak have always done it, and then makes you the fasting food anyway, enough for a regiment. The nutritionist never finds out there was a question.",
+          { morale: 4, form: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "c_sunday_service",
+    theme: "identity",
+    title: "A Few Words",
+    when: (g) => g.age >= 18 && faithIs(g, "christian"),
+    body: "The pastor of your mother's church has asked whether you would say a few words to the young people on Sunday morning. Your mother has already said yes on your behalf and bought a hat. The club plays on Saturday evening, two hundred miles away, and recovery is at ten on Sunday.",
+    choices: [
+      {
+        label: "Be there. Ask to do your recovery in the afternoon.",
+        check: { cat: "ment", p: (g) => 0.5 + g.meters.trust / 250 },
+        win: [
+          "You drive through the night, speak for six minutes about turning up when nobody is watching, and are sung at by forty children. Your mother's hat is admired. The physio opens the building for you at three and doesn't mention it to anyone.",
+          { morale: 10, fans: 4, legacy: 1, flag: "service_kept" },
+        ],
+        lose: [
+          "{mgr} says recovery is at ten and it is not a suggestion. You record a video instead, which the pastor plays twice. Your mother wears the hat anyway and says you looked tired.",
+          { morale: 2, trust: -2 },
+        ],
+      },
+      {
+        label: "Go in the summer instead, and stay the whole day.",
+        win: [
+          "In June you give the whole Sunday: the service, the lunch, a football match in the car park in your good shoes. The pastor says this was better, and he may even mean it.",
+          { morale: 6 },
         ],
       },
     ],

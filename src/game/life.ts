@@ -552,7 +552,7 @@ export const LIFE_EVENTS: CardDef[] = [
       {
         label: "Sort the boiler ({cost}).",
         win: [
-          "A man comes on Thursday. {Parent} tells everyone at church that their son, the footballer, has put a new boiler in. You're a hero in three postcodes.",
+          "A man comes on Thursday. {Parent} tells everyone at the hairdresser's that their son, the footballer, has put a new boiler in. You're a hero in three postcodes.",
           { moneyW: -2, morale: 6 },
         ],
       },
@@ -841,12 +841,12 @@ export const LIFE_EVENTS: CardDef[] = [
   },
   {
     id: "kid_school",
-    title: "The Nativity",
+    title: "The School Play",
     when: (g) => fam(g).kids.length >= 1 && g.age >= 27,
-    body: "{kid} is third shepherd in the school nativity. It is at two o'clock on a Wednesday, which is also when {mgr} has called an extra session, because of Saturday.",
+    body: "{kid} is third tree in the school play. It is at two o'clock on a Wednesday, which is also when {mgr} has called an extra session, because of Saturday.",
     choices: [
       {
-        label: "Go to the nativity.",
+        label: "Go to the play.",
         check: {
           cat: "ment",
           p: (g) => (g.people.manager.style === "Man-Manager" ? 0.9 : 0.45) + g.meters.trust / 400,

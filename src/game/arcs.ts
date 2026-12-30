@@ -201,7 +201,7 @@ export const ECHOES: CardDef[] = [
         label: "Play the last ten minutes for him.",
         check: { cat: "ovr", diff: -2, bonus: { Leader: 6, Engine: 6 } },
         win: [
-          "It finishes 3-2. Two of them are your doing. Nobody else was there to see it, which he'll mention for years, to people who left early.",
+          "{club} are still beaten, 3-2, but both of yours are your doing. Nobody else was there to see it, which he'll mention for years, to people who left early.",
           { form: 10, fans: 8, confidence: 8 },
         ],
         lose: [
@@ -1295,7 +1295,7 @@ export const RARE_MOMENTS: CardDef[] = [
           { fans: 18, trust: 6, form: 10, confidence: 12, media: 12, legacy: 1, grow: "ment" },
         ],
         lose: [
-          "You give the team talk. It's a good one. {club} lose 5-0. Leadership is a broad church.",
+          "You give the team talk. It's a good one. {club} lose 5-0. Leadership takes many forms.",
           { fans: 4, morale: -4, media: 6 },
         ],
       },
@@ -1303,7 +1303,7 @@ export const RARE_MOMENTS: CardDef[] = [
         label: "Say nothing. Go out and play for whoever's still here.",
         check: { cat: "ovr", bonus: { Professional: 8, Quiet: 10, Engine: 6 } },
         win: [
-          "Eleven players, no manager, and for forty-five minutes nobody shouting at anybody. It's the best half of the season: 3-2, and nearly more. Several of you privately wonder what he's for.",
+          "Eleven players, no manager, and for forty-five minutes nobody shouting at anybody. It's the best half of the season: three goals in half an hour to level it, and a fourth in stoppage time. {club} win 4-3. Several of you privately wonder what he's for.",
           { form: 10, fans: 10, confidence: 8, rating: 0.08 },
         ],
         lose: [

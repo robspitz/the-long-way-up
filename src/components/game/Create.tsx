@@ -2,16 +2,8 @@ import { useState } from "react";
 import { surpriseFill } from "@/game/create";
 import { ArrowLeft, ArrowRight, Shuffle } from "lucide-react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   BACKGROUNDS,
   MODES,
-  NATIONS,
   PACES,
   PERSONALITIES,
   POSITIONS,
@@ -20,6 +12,7 @@ import {
 import type { Challenge } from "@/game/challenges";
 import type { PlayerSetup } from "@/game/types";
 import { cn } from "@/lib/utils";
+import { NationPicker } from "./NationPicker";
 import { Btn, Flag, Heading, Panel, StickyBar } from "./ui";
 
 function Option({
@@ -164,24 +157,11 @@ export function Create({
                 <span className="label-caps mb-1.5 block" id="nat-label">
                   Nationality
                 </span>
-                <Select value={p.nation} onValueChange={(v) => set("nation", v)}>
-                  <SelectTrigger
-                    aria-labelledby="nat-label"
-                    className="h-12 w-full rounded-xl border-input bg-muted/60 px-3 text-base"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-72">
-                    {NATIONS.map((n) => (
-                      <SelectItem key={n.name} value={n.name}>
-                        <span className="flex items-center gap-2.5">
-                          <Flag nation={n.name} />
-                          {n.name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <NationPicker
+                  value={p.nation}
+                  onChange={(v) => set("nation", v)}
+                  labelledBy="nat-label"
+                />
               </div>
               <div>
                 <span className="label-caps mb-1.5 block">Strong foot</span>

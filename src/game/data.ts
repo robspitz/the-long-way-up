@@ -1,3 +1,4 @@
+import { NATION_ROWS } from "./nations";
 import type { Background, Cat, Fx, Game, Personality, Position, Trait } from "./types";
 
 export const POSITIONS: { id: Position; name: string; blurb: string; x: number; y: number }[] = [
@@ -210,69 +211,43 @@ export const BACKGROUNDS: { id: Background; blurb: string; start: [number, numbe
   },
 ];
 
+export type Faith =
+  | "jewish"
+  | "muslim"
+  | "hindu"
+  | "buddhist"
+  | "catholic"
+  | "orthodox"
+  | "christian";
+
 export interface Nation {
   name: string;
-  conf: "UEFA" | "CONMEBOL" | "CAF" | "AFC" | "CONCACAF";
+  conf: "UEFA" | "CONMEBOL" | "CAF" | "AFC" | "CONCACAF" | "OFC";
   /** Overall needed to be a realistic pick. */
   lvl: number;
-  /** 1-5 tournament strength. */
+  /** 0-5 tournament strength; 0 is a side that has never been near a finals. */
   str: number;
   home: string[];
   friendly: string[];
+  /** flagcdn.com country code. */
+  flag: string;
+  /** Set only where religion is a serious part of everyday life; null is the secular default. */
+  faith: Faith | null;
 }
-const N = (
-  name: string,
-  conf: Nation["conf"],
-  lvl: number,
-  str: number,
-  home: string[] = [],
-  friendly: string[] = [],
-): Nation => ({ name, conf, lvl, str, home, friendly });
-const UK = ["ENG", "SCO"];
 
-export const NATIONS: Nation[] = [
-  N("Argentina", "CONMEBOL", 83, 5, ["ARG"], ["ESP"]),
-  N("Australia", "AFC", 70, 2, ["AUS"], UK),
-  N("Austria", "UEFA", 76, 3, ["AUT"], ["GER"]),
-  N("Belgium", "UEFA", 79, 4, ["BEL"], ["FRA", "NED"]),
-  N("Brazil", "CONMEBOL", 83, 5, ["BRA"], ["POR"]),
-  N("Canada", "CONCACAF", 71, 2, [], ["USA", "ENG", "SCO"]),
-  N("Colombia", "CONMEBOL", 77, 3, [], ["ESP"]),
-  N("Croatia", "UEFA", 77, 4, ["CRO"]),
-  N("Czechia", "UEFA", 74, 3, ["CZE"]),
-  N("Denmark", "UEFA", 76, 3, ["DEN"]),
-  N("Egypt", "CAF", 73, 3),
-  N("England", "UEFA", 81, 5, UK),
-  N("France", "UEFA", 83, 5, ["FRA"]),
-  N("Germany", "UEFA", 82, 5, ["GER"]),
-  N("Ghana", "CAF", 72, 2, [], UK),
-  N("Greece", "UEFA", 73, 2, ["GRE"]),
-  N("Ireland", "UEFA", 68, 2, UK),
-  N("Israel", "UEFA", 70, 2, ["ISR"]),
-  N("Italy", "UEFA", 81, 4, ["ITA"]),
-  N("Ivory Coast", "CAF", 75, 3, [], ["FRA"]),
-  N("Jamaica", "CONCACAF", 66, 1, [], UK),
-  N("Japan", "AFC", 75, 3, ["JPN"]),
-  N("Mexico", "CONCACAF", 73, 3, [], ["ESP"]),
-  N("Morocco", "CAF", 77, 4, [], ["FRA", "ESP"]),
-  N("Netherlands", "UEFA", 80, 4, ["NED"]),
-  N("Nigeria", "CAF", 75, 3, [], UK),
-  N("Northern Ireland", "UEFA", 65, 1, UK),
-  N("Norway", "UEFA", 75, 3, ["NOR"]),
-  N("Poland", "UEFA", 73, 3, ["POL"]),
-  N("Portugal", "UEFA", 81, 4, ["POR"]),
-  N("Scotland", "UEFA", 71, 2, UK),
-  N("Senegal", "CAF", 76, 3, [], ["FRA"]),
-  N("South Korea", "AFC", 74, 3, ["KOR"]),
-  N("Spain", "UEFA", 83, 5, ["ESP"]),
-  N("Sweden", "UEFA", 74, 3, ["SWE"]),
-  N("Switzerland", "UEFA", 77, 3, ["SUI"], ["GER", "FRA", "ITA"]),
-  N("Turkey", "UEFA", 76, 3, ["TUR"]),
-  N("Ukraine", "UEFA", 75, 3),
-  N("Uruguay", "CONMEBOL", 78, 4, [], ["ESP"]),
-  N("USA", "CONCACAF", 74, 3, ["USA"], UK),
-  N("Wales", "UEFA", 69, 2, UK),
-];
+/** Alphabetical. Palestine is left out by the owner's decision; Israel is in. */
+export const NATIONS: Nation[] = NATION_ROWS.map(
+  ([name, flag, conf, lvl, str, faith, home, friendly]) => ({
+    name,
+    conf,
+    lvl,
+    str,
+    home,
+    friendly,
+    flag,
+    faith,
+  }),
+);
 export const NATION_BY_NAME: Record<string, Nation> = Object.fromEntries(
   NATIONS.map((n) => [n.name, n]),
 );
@@ -282,50 +257,13 @@ const usa = NATION_BY_NAME["USA"];
 if (usa) NATION_BY_NAME["United States"] = usa;
 
 /** flagcdn.com country codes, for the small flag beside a nationality. */
-export const FLAG: Record<string, string> = {
-  England: "gb-eng",
-  Scotland: "gb-sct",
-  Wales: "gb-wls",
-  Ireland: "ie",
-  "Northern Ireland": "gb-nir",
-  Israel: "il",
-  Argentina: "ar",
-  Australia: "au",
-  Austria: "at",
-  Belgium: "be",
-  Brazil: "br",
-  Canada: "ca",
-  Colombia: "co",
-  Croatia: "hr",
-  Czechia: "cz",
-  Denmark: "dk",
-  Egypt: "eg",
-  France: "fr",
-  Germany: "de",
-  Ghana: "gh",
-  Greece: "gr",
-  Italy: "it",
-  "Ivory Coast": "ci",
-  Jamaica: "jm",
-  Japan: "jp",
-  Mexico: "mx",
-  Morocco: "ma",
-  Netherlands: "nl",
-  Nigeria: "ng",
-  Norway: "no",
-  Poland: "pl",
-  Portugal: "pt",
-  Senegal: "sn",
-  "South Korea": "kr",
-  Spain: "es",
-  Sweden: "se",
-  Switzerland: "ch",
-  Turkey: "tr",
-  Ukraine: "ua",
-  Uruguay: "uy",
-  USA: "us",
-  "United States": "us",
-};
+export const FLAG: Record<string, string> = Object.fromEntries([
+  ...NATIONS.map((n) => [n.name, n.flag] as [string, string]),
+  ["United States", "us"],
+]);
+
+/** The faith stories may draw on for this player, or null for none. */
+export const faithOf = (nation: string): Faith | null => NATION_BY_NAME[nation]?.faith ?? null;
 
 /** National shirts: [shirt, trim]. */
 export const NATION_KIT: Record<string, [string, string]> = {
@@ -406,6 +344,7 @@ export const CONTINENTAL: Record<Nation["conf"], string> = {
   CAF: "Africa Cup of Nations",
   AFC: "Asian Cup",
   CONCACAF: "Gold Cup",
+  OFC: "OFC Nations Cup",
 };
 
 export const SURNAMES = [

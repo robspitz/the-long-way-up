@@ -177,7 +177,7 @@ export const EVENTS: CardDef[] = [
       {
         label: "Sort it properly ({cost}).",
         win: [
-          "She says you shouldn't have. She has told everyone at church by Sunday. Money well spent.",
+          "She says you shouldn't have. She has told the whole street by Sunday. Money well spent.",
           { moneyW: -30, morale: 14, fans: 2 },
         ],
       },

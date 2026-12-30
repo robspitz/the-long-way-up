@@ -14,9 +14,18 @@ import {
   retire,
   stay,
 } from "@/game/engine";
-import { BACKGROUNDS, NATIONS, POSITIONS, PERSONALITIES, traitsFor } from "@/game/data";
+import { BACKGROUNDS, POSITIONS, PERSONALITIES, traitsFor } from "@/game/data";
 import { ROLE_RANK } from "@/game/core";
 import type { Game, Mode, Rng } from "@/game/types";
+
+/** The nations bot careers are drawn from: the original list, so balance figures stay comparable. */
+export const SIM_NATIONS = [
+  "Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Colombia", "Croatia",
+  "Czechia", "Denmark", "Egypt", "England", "France", "Germany", "Ghana", "Greece", "Ireland",
+  "Israel", "Italy", "Ivory Coast", "Jamaica", "Japan", "Mexico", "Morocco", "Netherlands",
+  "Nigeria", "Northern Ireland", "Norway", "Poland", "Portugal", "Scotland", "Senegal",
+  "South Korea", "Spain", "Sweden", "Switzerland", "Turkey", "Ukraine", "Uruguay", "USA", "Wales",
+];
 
 export type Policy = "smart" | "bench" | "low";
 
@@ -32,7 +41,7 @@ export function playCareer(
 ): Game {
   const rng: Rng = seeded(seed);
   const at = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)] as T;
-  const nat = nation ?? at(NATIONS).name;
+  const nat = nation ?? at(SIM_NATIONS);
   const position = at(POSITIONS).id;
   let g = newGame(
     {

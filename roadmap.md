@@ -56,3 +56,17 @@ Crash after the newspaper (29 Dec) — done
 - [x] Cause: an open tab still running an unfinished build published mid-work on 28 Dec (play-off card missing); current code was sound.
 - [x] A failed move keeps the career and shows a reload notice; open tabs check for a new build on focus, every few minutes and after a crash.
 - [x] Regression tests: Continue after every back page, saves from five earlier builds, play-off follow-on.
+
+## Release brief 29-30 Dec (in progress)
+- [ ] 1. Big-match scores add up from half-time to full-time (audit + tests)
+- [ ] 1b. No "contract expiring" story after a renewal until the deal's last year
+- [ ] Retire button on offers and summer screens; league and age on season-by-season rows
+- [ ] 2. Religion stories only for nations where it applies
+- [ ] 3. All UN nations (no Palestine), searchable picker, call-up tiers
+- [ ] 7. Daily Challenge, leaderboard, streak, share image
+- [ ] 4. Bigger shop, purchases shown in the profile
+- [ ] New leagues: Mexico, South Africa, China, India, Morocco, Honduras, Uruguay, Ukraine, Russia, Nigeria, New Zealand, Wales, Ireland
+- [ ] 5. Roughly double the stories in every category
+- [ ] 6. Realism pass
+- [ ] Tap responsiveness on phones
+- [ ] Publish and check the live site
