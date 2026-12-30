@@ -181,15 +181,11 @@ function Title({
           <Crest key={id} clubId={id} size={40} eager />
         ))}
       </div>
-      <div className="rise-in mt-7" style={{ animationDelay: "150ms" }}>
-        <DailyCard
-          careerName={hasSave ? saveName : ""}
-          onPlay={onDaily}
-          onResume={onDailyResume}
-          onBoard={onBoard}
-        />
-      </div>
-      <div className="rise-in mt-5 space-y-2.5" style={{ animationDelay: "250ms" }}>
+      <div
+        className="rise-in mt-7 space-y-2.5"
+        style={{ animationDelay: "150ms" }}
+        data-testid="main-entry"
+      >
         {hasSave && <Btn onClick={onContinue}>Continue career</Btn>}
         {hasSave ? (
           <RestartDialog name={saveName} onConfirm={onNew}>
@@ -203,6 +199,17 @@ function Title({
         ) : (
           <Btn onClick={onNew}>Start a career</Btn>
         )}
+      </div>
+      {/* The main game comes first; today's challenge sits just below it. */}
+      <div className="rise-in mt-5" style={{ animationDelay: "250ms" }}>
+        <DailyCard
+          careerName={hasSave ? saveName : ""}
+          onPlay={onDaily}
+          onResume={onDailyResume}
+          onBoard={onBoard}
+        />
+      </div>
+      <div className="mt-3 space-y-2.5">
         <Btn variant="ghost" onClick={onChallenges}>
           Challenges and seed codes
         </Btn>
