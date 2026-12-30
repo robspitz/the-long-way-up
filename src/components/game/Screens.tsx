@@ -51,6 +51,7 @@ import {
   lifeMoments,
   shareText,
   trainingOptions,
+  trainingOutlook,
   trophyLabel,
 } from "@/game/engine";
 import { isSummerLeague, midWindow, oppName } from "@/game/season";
@@ -804,6 +805,19 @@ export function Hub({
   );
 }
 
+function PlanNote({ g, id }: { g: Game; id: string }) {
+  const look = trainingOutlook(g, id);
+  if (!look.note) return null;
+  return (
+    <p
+      data-testid="plan-note"
+      className={`mt-1.5 text-sm font-medium ${look.strain ? "text-destructive" : look.rounded ? "text-pitch" : "text-primary"}`}
+    >
+      {look.note}
+    </p>
+  );
+}
+
 export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) => void }) {
   const opts = trainingOptions(g);
   return (
@@ -815,7 +829,8 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
         season={seasonLabel(g.year)}
       >
         One plan for the summer, from this year's options. Growth slows with age; Fitness keeps the
-        decline at bay.
+        decline at bay. The same kind of work pays less each summer you repeat it; mixing it up pays
+        best.
       </Heading>
       <div className="space-y-2">
         {opts.map((t, i) => (
@@ -832,6 +847,7 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
             </div>
             <p className="mt-0.5 text-sm text-muted-foreground">{t.blurb}</p>
             <p className="mt-1.5 text-sm font-medium text-primary">{t.effect}</p>
+            <PlanNote g={g} id={t.id} />
           </button>
         ))}
       </div>

@@ -2565,6 +2565,48 @@ export function trainingOptions(g: Game): TrainingDef[] {
   return out;
 }
 
+const CAT_CODE: Record<string, number> = { tech: 1, phys: 2, ment: 3 };
+/** What the same kind of summer is worth the first, second, third and fourth year running. */
+const TRAIN_FADE = [1, 0.6, 0.3, 0.15];
+const fadeOf = (run: number) => TRAIN_FADE[clamp(run, 1, TRAIN_FADE.length) - 1] ?? 1;
+
+export interface TrainingOutlook {
+  /** Summers in a row spent on this kind of work, counting this one. 0 for a plan with no growth. */
+  run: number;
+  /** Share of the usual gain it will bring. */
+  mult: number;
+  /** Three different kinds of work in three summers. */
+  rounded: boolean;
+  /** Enough of the same thing that the body objects. */
+  strain: boolean;
+  note: string | null;
+}
+
+/**
+ * How a summer plan would land. The same kind of work pays less every year it is repeated, and
+ * from the third year it costs fitness and risks an injury; mixing all three is rewarded.
+ */
+export function trainingOutlook(g: Game, id: string): TrainingOutlook {
+  const cat = TRAINING.find((t) => t.id === id)?.cat ?? null;
+  if (!cat) return { run: 0, mult: 1, rounded: false, strain: false, note: null };
+  const code = CAT_CODE[cat] ?? 0;
+  const run = (g.flags["trainCat"] === code ? (g.flags["trainRun"] ?? 0) : 0) + 1;
+  const a = g.flags["tr1"] ?? 0;
+  const b = g.flags["tr2"] ?? 0;
+  const rounded = a > 0 && b > 0 && a !== b && a !== code && b !== code;
+  const strain = run >= 3;
+  const mult = fadeOf(run);
+  const pct = Math.round(mult * 100);
+  const note = strain
+    ? `${run === 3 ? "Third" : run === 4 ? "Fourth" : "Yet another"} summer running on this: about ${pct}% of the usual gain, Fitness and Morale drop, and a real risk of breaking down.`
+    : run === 2
+      ? `Second summer running on this: about ${pct}% of the usual gain.`
+      : rounded
+        ? "A third different summer in a row: a small gain everywhere, and Confidence up."
+        : null;
+  return { run, mult, rounded, strain, note };
+}
+
 export function chooseTraining(
   g0: Game,
   id: string,
@@ -2573,9 +2615,27 @@ export function chooseTraining(
 ): Game {
   const g = clone(g0);
   const plan = TRAINING.find((t) => t.id === id);
+  const look = trainingOutlook(g, id);
   g.training = id;
   g.flags["trained"] = TRAINING.findIndex((t) => t.id === id) + 1;
   applyFx(g, plan?.fx ?? {}, rng);
+  if (plan?.cat) {
+    g.flags["trainCat"] = CAT_CODE[plan.cat] ?? 0;
+    g.flags["trainRun"] = look.run;
+    g.flags["tr2"] = g.flags["tr1"] ?? 0;
+    g.flags["tr1"] = CAT_CODE[plan.cat] ?? 0;
+  } else {
+    // A summer off takes the edge off a habit; it does not wipe the slate.
+    g.flags["trainRun"] = Math.max(0, (g.flags["trainRun"] ?? 0) - 1);
+  }
+  g.flags["rounded"] = look.rounded ? g.year : 0;
+  g.flags["strain"] = look.strain ? look.run : 0;
+  if (look.rounded) g.meters.confidence = clamp(g.meters.confidence + 3, 0, 100);
+  if (look.strain) {
+    // Overtraining: the same muscles, or the same dark room, once too often.
+    g.meters.fitness = clamp(g.meters.fitness - Math.min(12, 5 * (look.run - 2)), 0, 100);
+    g.meters.morale = clamp(g.meters.morale - 4, 0, 100);
+  }
   g.work = blankWork();
   g.form = clamp(
     40 + g.meters.morale * 0.2 - (settledNow(g) < 60 ? (60 - settledNow(g)) / 4 : 0),
@@ -2970,7 +3030,10 @@ function buildSeason(
   slots.sort((a, b) => a.at - b.at || order[a.kind] - order[b.kind]);
 
   const injChance =
-    0.07 + Math.max(0, g.age - 29) * 0.012 + (g.meters.fitness < 45 ? 0.08 : 0) + g.prone * 0.03;
+    0.07 + Math.max(0, g.age - 29) * 0.012 + (g.meters.fitness < 45 ? 0.08 : 0) +
+    g.prone * 0.03 +
+    // A third summer on the same work is how players break down in October.
+    ((g.flags["strain"] ?? 0) >= 4 ? 0.2 : (g.flags["strain"] ?? 0) >= 3 ? 0.12 : 0);
   const injAt = rng() < injChance ? rint(rng, 1, Math.min(2, nM)) : -1;
   const cards: Card[] = opts.lead ? [opts.lead] : [];
   let mi = 0;
@@ -4115,13 +4178,25 @@ function develop(
   const over = ovr >= g.potential ? 0.4 : 1;
   const ageT = g.age < 24 ? 1 : g.age < 30 ? 0.6 : 0.35;
   const trainCat = TRAINING.find((t) => t.id === g.training)?.cat ?? null;
+  // The same kind of summer pays less each year it is repeated; old saves count as a first year.
+  const fade = trainCat ? fadeOf(g.flags["trainRun"] ?? 1) : 1;
+  const rounded = !!trainCat && g.flags["rounded"] === g.year;
+  const rest = (cat: string) => {
+    const o = before.filter((_, k) => defs[k]?.[1] !== cat);
+    return o.length ? o.reduce((x, y) => x + y, 0) / o.length : 0;
+  };
   const comp = defs.map(() => ({ grow: 0, train: 0, mom: 0, dec: 0 }));
   defs.forEach(([, cat], i) => {
     const c = comp[i];
     if (!c) return;
     c.grow = G * rnd(rng, 0.7, 1.3);
     c.dec = -D * (cat === "phys" ? 1.5 : cat === "tech" ? 0.9 : 0.4) * rnd(rng, 0.7, 1.3);
-    if (trainCat === cat) c.train = 0.9 * ageT * over;
+    if (trainCat === cat) {
+      // A strength already well ahead of the rest of his game has less left to give.
+      const lead = (before[i] ?? 0) - rest(cat);
+      c.train = 0.9 * ageT * over * fade * clamp(1 - (lead - 5) / 10, 0.25, 1);
+    }
+    if (rounded) c.train += 0.1 * ageT * over;
   });
   for (const gr of g.work.grow) {
     const idxs = defs.map((d, i) => (d[1] === gr.cat ? i : -1)).filter((i) => i >= 0);
@@ -4183,6 +4258,9 @@ function develop(
     note = `A flat year. Most players have one or two, and nobody can ever say why. ${note}`;
   if (breakthrough)
     note = `A breakthrough: the game slowed down for you this year, and your ceiling has risen with it. ${note}`;
+  if (trainCat && fade < 1)
+    note += ` The same summer work for the ${(g.flags["trainRun"] ?? 2) === 2 ? "second" : (g.flags["trainRun"] ?? 2) === 3 ? "third" : "umpteenth"} year running taught you ${fade <= 0.3 ? "very little" : "less than it did"}${(g.flags["strain"] ?? 0) ? ", and your body kept the receipt" : ""}.`;
+  if (rounded) note += " Three different summers in a row have rounded your game off nicely.";
   if (a >= 29)
     note += ` At ${g.age} the ${gkLate ? "reflexes" : "legs"} give a little back every year; Fitness slows it down.`;
   return { changes, note: note.trim() };
