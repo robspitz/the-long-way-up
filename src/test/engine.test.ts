@@ -367,7 +367,7 @@ describe("playtest rules", () => {
         expect(r.matches.length).toBe(games);
         expect(r.matches.every((m) => m.done)).toBe(true);
         if (s.player.position !== "GK")
-          expect(r.matches.reduce((a, m) => a + m.mine, 0)).toBe(r.goals);
+          expect(r.matches.reduce((a, m) => a + m.mine, r.janGoals ?? 0)).toBe(r.goals);
         expect(r.table?.place).toBe(r.matches[r.matches.length - 1]?.pos);
         if (prevValue >= 0) expect(r.valueFrom).toBe(prevValue);
         prevValue = r.valueTo;

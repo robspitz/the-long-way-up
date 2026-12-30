@@ -68,6 +68,11 @@ import {
   settle,
   spreadGoals,
   stateIn,
+  carried,
+  goalsSoFar,
+  minuteIn,
+  seasonArc,
+  topUpGoals,
   tableView,
   VERDICT_LABEL,
   verdictFor,
@@ -1040,6 +1045,11 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     g.flags["janMove"] = g.year;
     // The games he played before the move stay with the club he played them for.
     g.flags["janApps"] = appsSoFar(g);
+    // So do his goals: the ones marked on those games come with him as a number.
+    const played = g.fixtures.filter((m) => m.done && !m.star);
+    g.flags["janGoals"] =
+      (g.flags["janMove"] === g.year ? (g.flags["janGoals"] ?? 0) : 0) +
+      (g.player.position === "GK" ? 0 : played.reduce((a, m) => a + m.mine, 0));
   }
   const raceClub = g.notes["race"];
   delete g.notes["race"];
@@ -1507,6 +1517,7 @@ function openJanuary(g: Game, rng: Rng, force?: Offer[]): boolean {
   g.flags["jan"] = g.year;
   const at = janAt(g);
   playTo(g, Math.min(at, g.cards[g.cardIndex + 1]?.at ?? at), rng);
+  syncGoals(g);
   const offers = force ?? januaryOffers(g, rng);
   // A bid the club would only turn down is not worth the phone call.
   for (const o of offers)
@@ -2648,6 +2659,11 @@ export function chooseTraining(
   g.streak = 0;
   g.deduction = 0;
   g.flags["wage0"] = g.wage;
+  // What was in the bank when the season began: the report counts from here, not from May.
+  g.flags["sav0"] = Math.round(g.savings);
+  delete g.flags["janGoals"];
+  delete g.flags["janK"];
+  delete g.notes["hiMonth"];
   agePosts(g);
   g.flags["goalSeen"] = 0;
   g.flags["paid"] = 0;
@@ -3023,6 +3039,7 @@ function buildSeason(
   // Joining in January: only what is left of the season is his.
   const fromK = opts.from !== undefined ? clamp(Math.round(opts.from * total), 0, total) : 0;
   if (opts.from !== undefined) {
+    g.flags["janK"] = fromK;
     const keep = slots.filter((s) => s.at >= fromK && !s.def.summer);
     slots.length = 0;
     slots.push(...keep);
@@ -3075,16 +3092,20 @@ function buildSeason(
     if (sl.act && big) {
       card.act = { n: sl.act, of: big.acts.length, id: big.id };
       card.minute =
+        minuteIn(card.body) ??
         (big.where === "cup" ? [12, 45, 80] : big.where === "last" ? [0, 60, 88] : [8, 60, 90])[
           sl.act - 1
-        ] ?? 60;
+        ] ??
+        60;
       card.score = [0, 0];
       if (sl.fix !== undefined) card.fix = sl.fix;
       else card.opp = cupSide(g, false);
       if (sl.act === 1) g.flags["bmStars"] = 0;
       continue;
     }
-    card.minute = MOMENT_MIN[sl.def.id] ?? rint(rng, 56, 87);
+    // The clock is whatever the story says it is; only a story that names no time gets one dealt.
+    const dealt = MOMENT_MIN[sl.def.id] ?? rint(rng, 56, 87);
+    card.minute = minuteIn(card.body) ?? dealt;
     const told = card.choices.some(
       (c) => scoreIn(c.win.text) !== null || (c.lose !== null && scoreIn(c.lose.text) !== null),
     );
@@ -3114,6 +3135,7 @@ function buildSeason(
   g.outcome = null;
   g.phase = "cards";
   playTo(g, Math.max(fromK, cards[0]?.at ?? 0), rng);
+  syncGoals(g);
 }
 
 /** An echo written for outfield players that has no keeper's telling is skipped for keepers. */
@@ -3158,7 +3180,7 @@ function insertFollow(g: Game, id: string, from: Card, rng: Rng): void {
     );
     card.at = fix;
     card.fix = fix;
-    card.minute = MOMENT_MIN[id] ?? 4;
+    card.minute = minuteIn(card.body) ?? MOMENT_MIN[id] ?? 4;
     card.score = [0, 0];
   } else {
     const at =
@@ -3225,6 +3247,13 @@ const scoreLine = (g: Game, sc: [number, number], opp: string, home: boolean) =>
     ? `${myClub(g).club.name} ${sc[0]}-${sc[1]} ${opp}`
     : `${opp} ${sc[1]}-${sc[0]} ${myClub(g).club.name}`;
 
+/** Remembers which month the day of the season fell in, so the report can say so truthfully. */
+function noteHiMonth(g: Game, card: Card): void {
+  const f = card.fix !== undefined ? g.fixtures[card.fix] : undefined;
+  if (f) g.notes["hiMonth"] = monthName(g, f.m);
+  else delete g.notes["hiMonth"];
+}
+
 /** One part of a big match: moves the score on, and at the end settles the game. */
 function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng): string {
   const act = card.act;
@@ -3269,6 +3298,7 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
     g.meters.fans = clamp(g.meters.fans + 6, 0, 100);
     g.meters.morale = clamp(g.meters.morale + 5, 0, 100);
     g.work.highlight = card.title.split(":")[0] ?? card.title;
+    noteHiMonth(g, card);
     if (act.id === "bm_playoff") g.flags["po_won"] = g.year;
     else if (card.fix === undefined) {
       g.work.cupWon = true;
@@ -3488,7 +3518,7 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
     );
     g.flags["split"] = g.year;
   }
-  if (fx.kid) {
+  if (fx.kid && (f.partner || f.kids.length)) {
     f.kids.push(KID_NAMES.find((k) => !f.kids.includes(k)) ?? "the baby");
     f.born.push(g.year);
     f.bond = clamp(f.bond + 4, 0, 100);
@@ -3589,8 +3619,10 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     ].join("\n");
   const deltas = applyFx(g, out.fx, rng);
   if (card.kind === "moment" && !card.act) {
-    if (success === true && (out.fx.star || (out.fx.form ?? 0) >= 10))
+    if (success === true && (out.fx.star || (out.fx.form ?? 0) >= 10)) {
       g.work.highlight = card.title;
+      noteHiMonth(g, card);
+    }
     if (success === false && (out.fx.form ?? 0) <= -8) g.work.lowlight = card.title;
   }
   // A keeper's bad afternoons are counted.
@@ -3933,7 +3965,7 @@ function checkStakes(g: Game, rng: Rng): void {
   }
   const swap = buildCard(def, g, "moment", card.stage, rng, myClub(g).league.base);
   if (card.at !== undefined) swap.at = card.at;
-  swap.minute = MOMENT_MIN[def.id] ?? 70;
+  swap.minute = minuteIn(swap.body) ?? MOMENT_MIN[def.id] ?? 70;
   swap.score = stateIn(`${swap.title}. ${swap.body}`) ?? [0, 0];
   if (card.fix !== undefined) swap.fix = card.fix;
   let n = 1;
@@ -4001,7 +4033,7 @@ function playoffStep(g: Game, rng: Rng): boolean {
           g.flags["po_place"] ?? 0,
         );
         c.act = { n: i + 1, of: big.acts.length, id: big.id };
-        c.minute = [12, 45, 80][i] ?? 80;
+        c.minute = minuteIn(c.body) ?? [12, 45, 80][i] ?? 80;
         c.score = [0, 0];
         return c;
       }),
@@ -4317,7 +4349,8 @@ function goalNow(g: Game): { now: string; of: string; done: boolean } | null {
     case "apps":
       return count(apps, "appearances");
     case "goals":
-      return count(Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod) + w.goals, "goals");
+      // Read off the games themselves, never worked out a second way.
+      return count(goalsSoFar(g), "goals");
     case "assists":
       return count(Math.round(apps * (ASSIST_RATE[pos] ?? 0) * prod) + w.assists, "assists");
     case "cs":
@@ -4353,8 +4386,24 @@ function goalNow(g: Game): { now: string; of: string; done: boolean } | null {
   }
 }
 
+/**
+ * Marks the goals he is reckoned to have scored on the league games played so far, so the
+ * counter, the dots on the results and the season's total are one number.
+ */
+function syncGoals(g: Game): void {
+  const pos = g.player.position;
+  if (pos === "GK" || !g.clubId || !g.fixtures.length) return;
+  const ci = myClub(g);
+  const lvlEdge = overall(g) - ci.league.base;
+  const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
+  const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
+  // A little under the going rate, so the season's final total is never pushed up by the count.
+  topUpGoals(g, Math.floor(appsSoFar(g) * (GOAL_RATE[pos] ?? 0) * prod * 0.8) + g.work.goals);
+}
+
 /** What the counter has shown is banked: the final total never comes in below it. */
 function bankGoal(g: Game): void {
+  syncGoals(g);
   const k = g.goal?.kind;
   if (k !== "apps" && k !== "goals" && k !== "assists" && k !== "cs") return;
   const p = goalProgress(g);
@@ -4376,7 +4425,8 @@ function simulateSeason(g: Game, rng: Rng) {
   const wageNow = g.wage;
   // The report compares with the wage he started the season on.
   const wageFrom = g.flags["wage0"] || g.wage;
-  const savingsFrom = g.savings;
+  // Wages have been arriving all year, so the year's change is counted from the season's first day.
+  const savingsFrom = g.flags["sav0"] ?? Math.max(0, g.savings - (g.flags["paid"] ?? 0));
   const followersFrom = g.followers;
 
   let share =
@@ -4409,9 +4459,9 @@ function simulateSeason(g: Game, rng: Rng) {
         ) / 100;
   const tierAtk = [1.25, 1.1, 1, 0.88][ci.tier - 1] ?? 1;
   const prod = Math.exp(clamp(lvlEdge, -12, 12) / 25) * (0.75 + g.form / 200) * tierAtk;
-  const goals = bank(
-    "goals",
-    Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.goals,
+  const goals = Math.max(
+    goalsSoFar(g),
+    bank("goals", Math.round(apps * (GOAL_RATE[pos] ?? 0) * prod * rnd(rng, 0.8, 1.2)) + w.goals),
   );
   const assists = bank(
     "assists",
@@ -4422,7 +4472,7 @@ function simulateSeason(g: Game, rng: Rng) {
   const adj =
     apps >= 8 && expOut >= 3 ? clamp(((goals + 0.6 * assists) / expOut - 1) * 0.3, -0.12, 0.35) : 0;
   const rating = rating0 === 0 ? 0 : Math.round(clamp(rating0 + adj, 5.6, 8.9) * 100) / 100;
-  if (pos !== "GK") spreadGoals(g, goals, rng);
+  if (pos !== "GK") spreadGoals(g, goals, rng, seenTo);
   const keepsSheets = pos === "GK" || pos === "CB" || pos === "FB";
   const cs0 = keepsSheets
     ? Math.min(
@@ -4542,7 +4592,7 @@ function simulateSeason(g: Game, rng: Rng) {
       }
     } else if (place === n) {
       finishNotes.push(
-        `Starting ${g.deduction} points behind everybody else, ${club} never got off the bottom. They are still a football club, which in the autumn was not certain.`,
+        `Starting ${g.deduction} points behind everybody else, ${club} never got off the bottom. They are still a football club, which at the start was not certain.`,
       );
       if (stood) g.legacyPts += 1;
     } else {
@@ -4962,6 +5012,7 @@ function simulateSeason(g: Game, rng: Rng) {
     devNote: dev.note,
     table: tableView(L, place),
     matches: clone(g.fixtures),
+    ...(carried(g) ? { janGoals: carried(g) } : {}),
     seenTo,
     ...(gkStats ? { gk: gkStats } : {}),
     ...(goalOut ? { goal: goalOut } : {}),
@@ -5010,7 +5061,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
         `${s.apps} games, ${avg}, and a growing suspicion around ${club} that they won't be able to keep him.`,
         `${first} was the best player at ${club} by a distance this year: ${s.apps} games, ${avg}, and a player-of-the-year trophy shaped, for some reason, like a ${g.player.position === "GK" ? "glove" : "boot"}.`,
         `The sort of season a player gets one or two of. ${s.apps} appearances for ${club}, ${avg}, and opposition managers mentioning him by name beforehand.`,
-        `${club} supporters ran out of new ways to say it by March. ${s.apps} games, ${avg}, and a standing ovation for ${g.player.position === "GK" ? "catching a corner" : "being substituted"}.`,
+        `${club} supporters ran out of new ways to say it long before the end. ${s.apps} games, ${avg}, and a standing ovation for ${g.player.position === "GK" ? "catching a corner" : "being substituted"}.`,
       ],
       breakthrough: [
         first75
@@ -5023,7 +5074,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
         `A very good season by any honest measure: ${s.apps} games for ${club} and ${avg}. The fanzine put him on the cover, slightly out of focus.`,
         `${first} was one of ${club}'s best this year. ${s.apps} appearances, ${avg}, and a noticeably better table at the players' awards.`,
         `A season to be pleased with, and ${first} is trying not to look it. ${s.apps} games for ${club}, ${avg}.`,
-        `${s.apps} appearances, ${avg}, and a run of form in the spring that had ${club}'s supporters learning a new song.`,
+        `${s.apps} appearances, ${avg}, and a run of form that had ${club}'s supporters learning a new song.`,
         `Good, and good often: ${s.apps} games for ${club}, ${avg}, and three man-of-the-match bottles of something fizzy he doesn't drink.`,
       ],
       solid: [
@@ -5035,7 +5086,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
       mixed: [
         `A mixed bag. ${s.apps} games for ${club}, some of them good, a few of them best discussed in the past tense.`,
         `${first} had what managers call 'a learning season' and supporters call something shorter. ${s.apps} appearances, ${avg}.`,
-        `Good in August, anonymous by February, decent again once it no longer mattered. ${s.apps} games for ${club}, ${avg}.`,
+        `Good one week, anonymous the next, and decent again once it no longer mattered. ${s.apps} games for ${club}, ${avg}.`,
         `${s.apps} appearances for ${club} and ${avg}: some days he looked the part, other days he looked for it.`,
       ],
       difficult: [
@@ -5047,6 +5098,9 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
     };
     parts.push(fresh(g, `story:${v}`, lines[v] ?? lines["solid"] ?? [""], rng));
   }
+  // How the year actually ran, read off the results: no month is named that the table didn't have.
+  const arc = seasonArc(g, club);
+  if (arc) parts.push(arc);
   const pos = g.player.position;
   if (s.apps > 0) {
     if ((pos === "ST" || pos === "W" || pos === "AM") && s.goals >= 15)
@@ -5079,7 +5133,12 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
         rng,
       ),
     );
-  if (g.work.highlight)
+  const hiM = g.notes["hiMonth"];
+  if (g.work.highlight && hiM)
+    parts.push(
+      `The best day of it came in ${hiM}: "${g.work.highlight}", already improving in the retelling.`,
+    );
+  else if (g.work.highlight)
     parts.push(
       fresh(
         g,
@@ -5142,7 +5201,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
           myClub(g).league.up
             ? `${club} finished ${ordinal(s.place)}. They didn't go up, they didn't go down, and the chairman called it 'a platform'.`
             : `${club} finished ${ordinal(s.place)}. No trophy, no trouble, and the chairman called it 'a platform'.`,
-          `${club} came ${ordinal(s.place)}, safe by March and on the beach, in spirit, by April.`,
+          `${club} came ${ordinal(s.place)}, safe with weeks to spare and on the beach, in spirit, soon after.`,
           `${ordinal(s.place)} for ${club}: too good to go down, and never in danger of anything else.`,
           `${club} ended up ${ordinal(s.place)}, a season the supporters will struggle to describe and won't be asked to.`,
           `${club} finished ${ordinal(s.place)}. The end-of-season video is four minutes long and two of them are the credits.`,
@@ -5151,7 +5210,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
       ),
     );
   const d = Math.round(s.ovr1) - Math.round(s.ovr0);
-  if (d >= 3) parts.push("He is plainly a better player than he was in August.");
+  if (d >= 3) parts.push("He is plainly a better player than he was when it started.");
   else if (d <= -2)
     parts.push(
       pick(rng, ["The legs are beginning to file objections.", "Time, as ever, is unbeaten."]),

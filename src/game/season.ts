@@ -614,10 +614,13 @@ export function resolveMoment(
 }
 
 /** Hands the season's goals out to actual games, so the ticker and the totals agree. */
-export function spreadGoals(g: Game, total: number, rng: Rng): void {
-  const ms = g.fixtures.filter((m) => m.done);
-  if (!ms.length) return;
-  let left = total - ms.reduce((a, m) => a + m.mine, 0);
+export function spreadGoals(g: Game, total: number, rng: Rng, from = 0): void {
+  const all = g.fixtures.filter((m) => m.done);
+  if (!all.length) return;
+  // Games already shown with their scorers keep them: new goals go into the games since.
+  const late = g.fixtures.filter((m, i) => m.done && i >= Math.max(from, firstOwn(g)));
+  const ms = late.length ? late : all.slice(-6);
+  let left = total - carried(g) - all.reduce((a, m) => a + m.mine, 0);
   let guard = 0;
   while (left > 0 && guard++ < 400) {
     const open = ms.filter((m) => m.gf > m.mine);
@@ -634,6 +637,141 @@ export function spreadGoals(g: Game, total: number, rng: Rng): void {
     m.mine += 1;
     left -= 1;
   }
+}
+
+/**
+ * His goals this season, counted one way for every screen: the ones marked on the league games
+ * played so far, plus any scored in cup ties (which have no league game to sit on).
+ */
+export function goalsSoFar(g: Game): number {
+  if (g.player.position === "GK") return 0;
+  const done = g.fixtures.filter((m) => m.done);
+  const marked = done.reduce((a, m) => a + m.mine, 0);
+  const told = done.reduce((a, m) => a + (m.star ? m.mine : 0), 0);
+  return carried(g) + marked + Math.max(0, g.work.goals - told);
+}
+/** Goals marked on the games of a club he left in the mid-season window: still his, still counted. */
+export const carried = (g: Game): number =>
+  g.flags["janMove"] === g.year ? (g.flags["janGoals"] ?? 0) : 0;
+/** After a mid-season move, the first game that is his: the new club's earlier ones are not. */
+const firstOwn = (g: Game): number => (g.flags["janMove"] === g.year ? (g.flags["janK"] ?? 0) : 0);
+
+/** Marks goals on recent league games until the count reaches the target. Never takes one away. */
+export function topUpGoals(g: Game, target: number): void {
+  let left = target - goalsSoFar(g);
+  // A game with a story still to come is left alone: the story decides what he did in it.
+  const held = new Set(g.cards.map((c) => c.fix).filter((x): x is number => x !== undefined));
+  const own = firstOwn(g);
+  let n = 0;
+  while (left > 0 && n++ < 60) {
+    // A game told as a story keeps exactly the goals the story gave him.
+    const open = g.fixtures
+      .filter((m, i) => m.done && !m.star && m.gf > m.mine && !held.has(i) && i >= own)
+      .slice(-4);
+    const m = open[(left * 13 + g.year * 5 + n) % Math.max(1, open.length)];
+    if (!m) return;
+    m.mine += 1;
+    left -= 1;
+  }
+}
+
+const NUM: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+  eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
+  seventy: 70, eighty: 80, ninety: 90,
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9,
+  tenth: 10, eleventh: 11, twelfth: 12, twentieth: 20, thirtieth: 30, fortieth: 40, fiftieth: 50,
+  sixtieth: 60, seventieth: 70, eightieth: 80, ninetieth: 90,
+};
+const numOf = (w: string): number | null => {
+  const t = w.toLowerCase().replace(/(st|nd|rd|th)$/, (x) => (/^\d/.test(w) ? "" : x));
+  if (/^\d+$/.test(t)) return Number(t);
+  const parts = t.split("-");
+  let n = 0;
+  for (const p of parts) {
+    const v = NUM[p];
+    if (v === undefined) return null;
+    n += v;
+  }
+  return n;
+};
+const N = "(\\d{1,3}(?:st|nd|rd|th)?|[a-z]+(?:-[a-z]+)?)";
+const CLOCK: [RegExp, (n: number) => number][] = [
+  [new RegExp(`\\b(?:a|one) hundred and ${N} minutes?\\b`, "i"), (n) => 100 + n],
+  [new RegExp(`^${N} minutes[.,]`, "i"), (n) => n],
+  [new RegExp(`\\b${N} minutes? (?:gone|in\\b|played|on the clock)`, "i"), (n) => n],
+  [new RegExp(`\\b${N} minutes? (?:left|to go|remaining|from time|to play)`, "i"), (n) => 90 - n],
+  [new RegExp(`\\b${N} minute\\b`, "i"), (n) => n],
+];
+/**
+ * The minute a match story says it has reached ("Ninety minutes gone", "ten minutes left",
+ * "half-time"), so the clock on the board can never disagree with the words under it.
+ */
+export function minuteIn(text: string): number | null {
+  let best: [number, number] | null = null;
+  const take = (at: number, min: number) => {
+    if (min < 0 || min > 120) return;
+    if (!best || at < best[0]) best = [at, min];
+  };
+  for (const [re, fn] of CLOCK) {
+    const m = re.exec(text);
+    if (!m) continue;
+    const n = numOf(m[1] ?? "");
+    if (n !== null && n > 0) take(m.index, fn(n));
+  }
+  const fixed: [RegExp, number][] = [
+    [/\bhalf[- ]time\b/i, 45],
+    [/\b(?:stoppage|injury|added) time\b|\blast minute\b|\bminutes? added\b/i, 90],
+    [/\b(?:on|past|at|around) the hour\b|\ban hour (?:gone|played|in\b)|\bthe hour mark\b/i, 60],
+  ];
+  for (const [re, min] of fixed) {
+    const m = re.exec(text);
+    if (m) take(m.index, min);
+  }
+  return best ? (best as [number, number])[1] : null;
+}
+
+/** How the league season actually went, month by month, in a sentence for the report. */
+export function seasonArc(g: Game, club: string): string | null {
+  const L = myClub(g).league;
+  const names = monthsOf(L);
+  const months = names
+    .map((name, mi) => {
+      const ms = g.fixtures.filter((m) => m.done && m.m === mi);
+      const last = ms[ms.length - 1];
+      return {
+        name,
+        n: ms.length,
+        w: ms.filter((m) => m.gf > m.ga).length,
+        pts: ms.reduce((a, m) => a + (m.gf > m.ga ? 3 : m.gf === m.ga ? 1 : 0), 0),
+        pos: last?.pos ?? 0,
+        mine: ms.reduce((a, m) => a + m.mine, 0),
+      };
+    })
+    .filter((x) => x.n >= 2);
+  if (months.length < 3) return null;
+  const ppg = (x: { pts: number; n: number }) => x.pts / x.n;
+  const best = months.reduce((a, x) => (ppg(x) > ppg(a) ? x : a));
+  const worst = months.reduce((a, x) => (ppg(x) < ppg(a) ? x : a));
+  const early = months[1] ?? months[0];
+  if (!early) return null;
+  const ord = (n: number) => {
+    const t = n % 100;
+    return `${n}${t > 10 && t < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+  };
+  const was = early.pos >= L.size ? "bottom" : early.pos === 1 ? "top" : ord(early.pos);
+  // Where they finished is said once, further down the report.
+  const parts = [`${club} were ${was} at the end of ${early.name}.`];
+  if (ppg(best) - ppg(worst) >= 0.5)
+    parts.push(
+      `The best month was ${best.name} (${best.w} win${best.w === 1 ? "" : "s"} from ${best.n}), the worst ${worst.name} (${worst.pts} point${worst.pts === 1 ? "" : "s"} from ${worst.n}).`,
+    );
+  else parts.push("It was much the same from one month to the next.");
+  const hot = months.reduce((a, x) => (x.mine > a.mine ? x : a));
+  if (g.player.position !== "GK" && hot.mine >= 3)
+    parts.push(`His own best spell came in ${hot.name}: ${hot.mine} league goals.`);
+  return parts.join(" ");
 }
 
 export interface SoFar {

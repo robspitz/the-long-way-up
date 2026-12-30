@@ -247,7 +247,7 @@ export const MORE_LIFE: CardDef[] = [
   card(
     "l_sleep",
     "Four Hours A Night",
-    "You have not slept properly in a month. [The baby|The new flat's neighbours|Nothing you can name] has seen to that. Your sprint numbers are down and the sports scientist has put a graph in front of you with a line that goes one way.",
+    "You have not slept properly in a month. [The new flat's neighbours have|A dripping tap nobody can find has|Nothing you can name has] seen to that. Your sprint numbers are down and the sports scientist has put a graph in front of you with a line that goes one way.",
     [
       [
         "Do what the sleep coach says. All of it.",

@@ -16,7 +16,7 @@ import { mgrStanding } from "@/game/arcs";
 import { bondLabel, kidAge, kidStage } from "@/game/home";
 import { ownedList } from "@/game/shop";
 import { AGENT_BLURB, cleanHandle, handleOf, MGR_STYLES } from "@/game/people";
-import { monthsOf, oppName, seasonSoFar } from "@/game/season";
+import { goalsSoFar, monthsOf, oppName, seasonSoFar } from "@/game/season";
 import type { Game, Match, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Chip, Crest, Heading, ordinal, Panel, StickyBar, TableStrip, useCountUp } from "./ui";
@@ -161,6 +161,9 @@ export function SeasonStrip({ g }: { g: Game }) {
         <>
           <div className="mt-1 text-xs text-muted-foreground">
             Won {sf.w} · Drawn {sf.d} · Lost {sf.l}
+            {g.player.position !== "GK" && (
+              <span data-testid="goals-so-far"> · Your goals {goalsSoFar(g)}</span>
+            )}
             {g.deduction > 0 && (
               <span className="text-destructive" data-testid="deduction">
                 {" "}
@@ -211,7 +214,8 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
       l: a.l + (m.gf < m.ga ? 1 : 0),
       goals: a.goals + m.mine,
     }),
-    { w: 0, d: 0, l: 0, goals: 0 },
+    // Goals for the club he left in mid-season are already his: the count starts from them.
+    { w: 0, d: 0, l: 0, goals: r.janGoals ?? 0 },
   );
   // The months are the ones that league plays in: March to December in a summer league.
   const months = monthsOf(clubInfo(g.clubMeta, r.clubId).league).map((name, mi) => ({ name, ms: rows.filter((m) => m.m === mi) })).filter(

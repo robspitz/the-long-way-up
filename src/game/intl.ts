@@ -133,3 +133,15 @@ export function callUpWatch(g: Game): Watch | null {
   }
   return { pct, need, ovr, label, line };
 }
+
+/**
+ * What the report's international box says. An uncapped player who wasn't picked gets the
+ * call-up watch and nothing else, because the season's line would only say the same thing twice.
+ */
+export function intlBox(
+  g: Game,
+  r: { intlCalled: boolean; intlText: string },
+): { text: string | null; watch: Watch | null } {
+  const watch = r.intlCalled ? null : callUpWatch(g);
+  return { text: watch ? null : r.intlText, watch };
+}

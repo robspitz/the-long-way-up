@@ -116,7 +116,8 @@ describe("who goes into Europe", () => {
     const report = playOn(mid, rng, (g) => g.phase === "report");
     const notes = report.report?.finishNotes.join(" ") ?? "";
     expect(notes).toContain("won the FA Cup");
-    expect(notes).toMatch(/go into the (Europa|Champions) League next season/);
+    // Through the cup, or through the league if they also finished high enough.
+    expect(notes).toMatch(/into the (Europa|Champions) League next season/);
     expect(report.euro?.tier).toBeGreaterThan(0);
     expect(report.euro?.clubId).toBe(club);
 

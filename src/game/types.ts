@@ -286,6 +286,8 @@ export interface Report {
   clubId: string;
   leagueName: string;
   story: string;
+  /** League goals scored for the club he left mid-season: the ticker starts its count from here. */
+  janGoals?: number;
   apps: number;
   /** Games the club played in all competitions. Missing on older saves. */
   games?: number;

@@ -61,7 +61,7 @@ import { downloadBlob, renderLegacyImage } from "./legacyImage";
 import { Confetti, LifePanel, PeoplePanel, Post, SeasonStrip } from "./Phase2";
 import { useShop, WorthPanel } from "./Money";
 import { euroNow } from "@/game/europe";
-import { callUpWatch, capsLine } from "@/game/intl";
+import { callUpWatch, capsLine, intlBox } from "@/game/intl";
 import { budgetOf } from "@/game/shop";
 import {
   AgeBadge,
@@ -1433,9 +1433,14 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
               <Stat label="Career" value={g.caps} sub={capsLine(g.caps, g.intlGoals ?? 0)} />
             </div>
           )}
-          <p className="mt-1.5 text-[0.95rem] leading-relaxed">{r.intlText}</p>
+          {/* Said once: an uncapped player gets the call-up watch, everyone else the season's line. */}
+          {intlBox(g, r).text && (
+            <p className="mt-1.5 text-[0.95rem] leading-relaxed" data-testid="intl-text">
+              {intlBox(g, r).text}
+            </p>
+          )}
           {r.intlMark && <CapMarkCard mark={r.intlMark} nation={g.player.nation} />}
-          {!r.intlCalled && <IntlLine g={g} bare />}
+          {intlBox(g, r).watch && <IntlLine g={g} bare />}
         </Panel>
       </div>
       <StickyBar>

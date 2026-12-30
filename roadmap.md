@@ -69,3 +69,11 @@ Crash after the newspaper (29 Dec) — done
 Open from the release brief:
 - [ ] Tap responsiveness is not measured on a real phone yet; check the published site's figures after a day of traffic.
 - [ ] New nations have no kit colours of their own on the national sticker (fallback colours).
+
+## Bug batch 30 Dec (done)
+- [x] Child stories need a child; a child needs a partner; the broken-sleep story no longer blames a baby
+- [x] Goals: one count read off the games (counter, dots, ticker, report), carried across a January move
+- [x] Match clock follows the time the story states
+- [x] Season write-up built from real months and positions; the best day carries its real month
+- [x] Report savings start from the season's first day
+- [x] International box says it once
