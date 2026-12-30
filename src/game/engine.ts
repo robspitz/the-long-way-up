@@ -1045,6 +1045,14 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     g.flags["janMove"] = g.year;
     // The games he played before the move stay with the club he played them for.
     g.flags["janApps"] = appsSoFar(g);
+    // For the career history: every goal so far, the league and months he played them in.
+    g.flags["janG"] = goalsSoFar(g);
+    g.flags["janLoan"] = g.parentClubId !== null ? 1 : 0;
+    if (oldClub) {
+      g.notes["janLeague"] = clubInfo(g.clubMeta, oldClub).league.name;
+      g.notes["janM0"] = monthName(g, 0);
+      g.notes["janMid"] = midWindow(g);
+    }
     // So do his goals: the ones marked on those games come with him as a number.
     const played = g.fixtures.filter((m) => m.done && !m.star);
     g.flags["janGoals"] =
@@ -4905,10 +4913,26 @@ function simulateSeason(g: Game, rng: Rng) {
     ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
     ...(won ? { caps: won.caps, intlGoals: won.goals } : {}),
     ...(g.flags["janMove"] === g.year && g.notes["janFrom"]
-      ? { janFrom: g.notes["janFrom"], janApps: Math.min(apps, g.flags["janApps"] ?? 0) }
+      ? {
+          janFrom: g.notes["janFrom"],
+          janApps: Math.min(apps, g.flags["janApps"] ?? 0),
+          janGoals: Math.min(goals, g.flags["janG"] ?? 0),
+          janLoan: g.flags["janLoan"] === 1,
+          ...(g.notes["janLeague"] ? { janLeague: g.notes["janLeague"] } : {}),
+          janSpan: [
+            g.notes["janM0"] ?? monthName(g, 0),
+            g.notes["janMid"] ?? midWindow(g),
+            monthName(g, 9),
+          ] as [string, string, string],
+        }
       : {}),
   };
   delete g.notes["janFrom"];
+  delete g.notes["janLeague"];
+  delete g.notes["janM0"];
+  delete g.notes["janMid"];
+  delete g.flags["janG"];
+  delete g.flags["janLoan"];
   g.history.push(rec);
   const pressIds: string[] = [];
   if (apps >= 8) {

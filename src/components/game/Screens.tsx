@@ -62,6 +62,7 @@ import { Confetti, LifePanel, PeoplePanel, Post, SeasonStrip } from "./Phase2";
 import { useShop, WorthPanel } from "./Money";
 import { euroNow } from "@/game/europe";
 import { callUpWatch, capsLine, intlBox } from "@/game/intl";
+import { historyLines } from "@/game/history";
 import { budgetOf } from "@/game/shop";
 import {
   AgeBadge,
@@ -689,26 +690,34 @@ export function Hub({
                 </tr>
               </thead>
               <tbody>
-                {[...g.history].reverse().map((h) => (
-                  <tr key={h.season} className="border-t border-border">
+                {[...g.history]
+                  .reverse()
+                  .flatMap((rec) => [...historyLines(rec)].reverse())
+                  .map((h) => (
+                  <tr
+                    key={h.key}
+                    className="border-t border-border"
+                    data-testid={h.months ? "history-stint" : "history-row"}
+                  >
                     <td className="py-2 whitespace-nowrap">{h.season.slice(2)}</td>
                     <td className="min-w-0">
                       <span className="flex min-w-0 items-center gap-1">
                         <Crest clubId={h.clubId} size={16} />
                         <span className="min-w-0">
                           <span className="block truncate">
-                          {getClub(h.clubId).name}
-                          {h.loan ? " (loan)" : ""}
-                          {h.janFrom
-                            ? ` · from ${getClub(h.janFrom).name} mid-season${h.janApps ? ` (${h.janApps} of the ${h.apps} games for them)` : ""}`
-                            : ""}
-                          {h.caps ? ` · ${capsLine(h.caps, h.intlGoals ?? 0)}` : ""}
+                            {getClub(h.clubId).name}
+                            {h.loan ? " (loan)" : ""}
+                            {h.caps ? ` · ${capsLine(h.caps, h.intlGoals)}` : ""}
                           </span>
                           <span
                             className="block truncate text-[0.7rem] text-muted-foreground"
                             data-testid="history-meta"
                           >
-                            Age {h.age} · {h.leagueName}
+                            {h.months ? (
+                              <span className="font-semibold text-primary">{h.months} · </span>
+                            ) : null}
+                            Age {h.age}
+                            {h.leagueName ? ` · ${h.leagueName}` : ""}
                           </span>
                         </span>
                         {h.trophies.length > 0 && (
@@ -734,7 +743,7 @@ export function Hub({
                       </>
                     )}
                     <td className="text-right">{h.rating ? h.rating.toFixed(1) : "-"}</td>
-                    <td className="text-right font-bold text-primary">{h.ovr}</td>
+                    <td className="text-right font-bold text-primary">{h.ovr ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>

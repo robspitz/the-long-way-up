@@ -77,3 +77,4 @@ Open from the release brief:
 - [x] Season write-up built from real months and positions; the best day carries its real month
 - [x] Report savings start from the season's first day
 - [x] International box says it once
+- [x] Career history splits a season with a mid-season move or loan into one line per club, with months and each club's share of the numbers

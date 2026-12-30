@@ -259,6 +259,14 @@ export interface SeasonRecord {
   janFrom?: string;
   /** How many of the season's appearances were for the club he left. */
   janApps?: number;
+  /** How many of the season's goals were for the club he left. */
+  janGoals?: number;
+  /** The league the club he left plays in. */
+  janLeague?: string;
+  /** He was only on loan at the club he left. */
+  janLoan?: boolean;
+  /** The season's first month, the month of the move, and its last month. */
+  janSpan?: [string, string, string];
   /** Goalkeepers only. */
   saves?: number;
   conceded?: number;
