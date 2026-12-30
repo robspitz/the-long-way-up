@@ -841,6 +841,11 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
         decline at bay. The same kind of work pays less each summer you repeat it; mixing it up pays
         best.
       </Heading>
+      {g.flags["preWin"] ? (
+        <p className="mb-3 text-sm text-foreground/80" data-testid="plan-first">
+          The summer comes first. The phone, and whoever is on the other end of it, comes after.
+        </p>
+      ) : null}
       <div className="space-y-2">
         {opts.map((t, i) => (
           <button

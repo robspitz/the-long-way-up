@@ -171,6 +171,9 @@ export interface DeadlineIn {
   wage: string;
   hijack: string | null;
   hijackWage: string;
+  /** The league and country each club plays in, so no offer arrives from nowhere. */
+  where?: string;
+  hijackWhere?: string;
   fitness: number;
   prone: number;
   /** His personality, when it is the sort that plays to a camera. */
@@ -199,7 +202,7 @@ export function deadlineCard(d: DeadlineIn): Card {
       ...base,
       id: "dd_travel",
       title: d.cross ? "The Last Flight" : "The Helicopter",
-      body: `${agent} rings at five past six. ${d.club} and ${d.cur} have agreed a fee${d.fee}. The window shuts at eleven. The medical is in one place, the contract is in another, and the only person at ${d.cur} who understands the fax machine went home at five. "Don't pack," he says. "Move."`,
+      body: `${agent} rings at five past six. ${d.club}${d.where ? `, of ${d.where},` : ""} and ${d.cur} have agreed a fee${d.fee}. The window shuts at eleven. The medical is in one place, the contract is in another, and the only person at ${d.cur} who understands the fax machine went home at five. "Don't pack," he says. "Move."`,
       choices: [
         ch(
           d.cross
@@ -335,7 +338,7 @@ export function deadlineCard(d: DeadlineIn): Card {
     ...base,
     id: "dd_hijack",
     title: "The Hijack",
-    body: `${intro} Then ${agent}'s other phone goes. It's ${d.hijack}. They have heard, they have always admired you, and they will pay ${d.hijackWage} a week against ${d.club}'s ${d.wage}. Their fax machine, they add, works.`,
+    body: `${intro} Then ${agent}'s other phone goes. It's ${d.hijack}${d.hijackWhere ? `, who play in ${d.hijackWhere}` : ""}. They have heard, they have always admired you, and they will pay ${d.hijackWage} a week against ${d.club}'s ${d.wage}. Their fax machine, they add, works.`,
     choices: [
       ch(`Sign for ${d.club}. A deal's a deal.`, p, done, late),
       ch(

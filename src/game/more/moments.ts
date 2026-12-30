@@ -259,7 +259,7 @@ export const MORE_MOMENTS: CardDef[] = [
         "Scream for it.",
         "He rolls it across and you can't miss. A hat-trick. The match ball goes round the dressing room and comes back with eleven insults on it and one 'well done' from the kit man.",
         {
-          star: 1,
+          star: 3,
           fans: 12,
           form: 10,
           confidence: 10,
@@ -270,14 +270,14 @@ export const MORE_MOMENTS: CardDef[] = [
           c: { cat: "tech", bonus: { Poacher: 14, Showman: 6 } },
           l: [
             "He rolls it across. You've already started the celebration in your head. It comes off your shin and wide. Two will have to do. A win, all the same.",
-            { form: 3, confidence: -2 },
+            { star: 2, form: 3, confidence: -2 },
           ],
         },
       ],
       [
         "Let him have his. He hasn't scored since August.",
         "He scores, and runs to you, and that's the photograph in the paper. You finish on two. There are people in that dressing room who would have screamed for it, and they know you didn't.",
-        { assists: 0, trust: 8, morale: 6, legacy: 1 },
+        { star: 2, assists: 0, trust: 8, morale: 6, legacy: 1 },
       ],
     ],
     { pos: FWD, when: (g) => g.role !== "Bench" },

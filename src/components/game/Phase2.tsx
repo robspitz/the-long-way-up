@@ -214,8 +214,8 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
       l: a.l + (m.gf < m.ga ? 1 : 0),
       goals: a.goals + m.mine,
     }),
-    // Goals for the club he left in mid-season are already his: the count starts from them.
-    { w: 0, d: 0, l: 0, goals: r.janGoals ?? 0 },
+    // Goals for the club he left in mid-season, and in the cups, are already his: the count starts from them.
+    { w: 0, d: 0, l: 0, goals: (r.janGoals ?? 0) + (r.offGoals ?? 0) },
   );
   // The months are the ones that league plays in: March to December in a summer league.
   const months = monthsOf(clubInfo(g.clubMeta, r.clubId).league).map((name, mi) => ({ name, ms: rows.filter((m) => m.m === mi) })).filter(
@@ -257,7 +257,7 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
           <span>
             {getClub(r.clubId).name}: {shown} of {total} league games
           </span>
-          {g.player.position !== "GK" && <span>Your league goals: {sum.goals}</span>}
+          {g.player.position !== "GK" && <span data-testid="ticker-goals">Your goals: {sum.goals}</span>}
         </div>
       </Panel>
       <ol className="mt-3 space-y-1.5" data-testid="ticker">

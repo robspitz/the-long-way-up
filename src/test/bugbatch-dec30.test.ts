@@ -113,7 +113,7 @@ describe("his goals are one number", () => {
           if (r.goals < last) bad.push(`report ${r.goals} below the counter's ${last}`);
           const total = r.matches.reduce((a: number, m: Match) => a + m.mine, 0);
           // After a mid-season move the ticker is the new club's games; the rest came with him.
-          const before = r.janGoals ?? 0;
+          const before = (r.janGoals ?? 0) + (r.offGoals ?? 0);
           if (total + before !== r.goals)
             bad.push(`ticker adds to ${total + before}, report says ${r.goals}`);
           // Games already shown keep the goals they were shown with.

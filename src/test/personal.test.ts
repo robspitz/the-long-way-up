@@ -309,7 +309,8 @@ describe("the January window", () => {
     g0.releaseClause = 5_000_000;
     let stayed = 0;
     let sold = 0;
-    for (let i = 0; i < 30; i++) {
+    // Sixty tries: refusing works four times in ten, and thirty was too few to show it reliably.
+    for (let i = 0; i < 60; i++) {
       const rng = seeded(100 + i);
       const w = januaryWindow(g0, rng, "sold");
       const o = w.offers[0];

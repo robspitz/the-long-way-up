@@ -68,9 +68,12 @@ export function Create({
   onBack,
   challenge = null,
   seedCode = null,
+  keeping = null,
 }: {
   onDone: (p: PlayerSetup) => void;
   onBack: () => void;
+  /** The name on the career already saved here, which this one will replace once it starts. */
+  keeping?: string | null;
   challenge?: Challenge | null;
   seedCode?: string | null;
 }) {
@@ -124,6 +127,14 @@ export function Create({
         ))}
       </div>
 
+      {keeping && step === 0 && (
+        <Panel className="mb-3 border-primary/40">
+          <p className="text-sm text-foreground/85" data-testid="keeping-note">
+            {keeping}'s career, scrapbook and stickers stay on this device until this one kicks off.
+            Go back now and nothing is lost.
+          </p>
+        </Panel>
+      )}
       {(challenge || seedCode) && step === 0 && (
         <Panel className="mb-3 border-primary/40">
           <div className="label-caps text-primary">

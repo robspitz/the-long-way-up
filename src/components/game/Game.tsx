@@ -238,6 +238,7 @@ export function Game() {
   const [book, setBook] = useState<BookTab | null>(null);
   const [shop, setShop] = useState(false);
   const [tripped, setTripped] = useState(false);
+  const [askNew, setAskNew] = useState(false);
   const openShop = useCallback(() => {
     setBook(null);
     setShop(true);
@@ -400,10 +401,14 @@ export function Game() {
     if (slot === "daily") return goTitle();
     setShop(false);
     setBook(null);
-    setG(null);
+    // The old career stays on the device until the new one actually kicks off: backing out of
+    // the questions leaves it, its scrapbook and its stickers exactly where they were.
+    setAskNew(false);
     setPending({ challenge: null, seed: null });
     setView("create");
   };
+  /** A finished career is only replaced after he has been told, and has said yes. */
+  const newAfterFinish = () => (slot === "daily" ? restart() : setAskNew(true));
 
   let body = null;
   if (!ready) body = <div className="min-h-[70dvh]" />;
@@ -446,6 +451,7 @@ export function Game() {
             ? seedCode({ seed: pending.seed, challenge: pending.challenge })
             : null
         }
+        keeping={g && !g.daily ? g.player.name : null}
         onBack={() => setView("title")}
         onDone={(p) => {
           setG(startCareer(p, pending.seed ?? randomSeed(), pending.challenge));
@@ -495,17 +501,17 @@ export function Game() {
     body = <AfterScreen g={g} onPick={(id) => act((s) => chooseAfter(s, id))} />;
   else if (g.phase === "epilogue" && g.epilogue)
     body = (
-      <EpilogueScreen g={g} ep={g.epilogue} onBack={() => act(leaveEpilogue)} onNew={restart} />
+      <EpilogueScreen g={g} ep={g.epilogue} onBack={() => act(leaveEpilogue)} onNew={newAfterFinish} />
     );
   else if (g.phase === "story" && g.story)
-    body = <StoryScreen g={g} story={g.story} onBack={() => act(leaveStory)} onNew={restart} />;
+    body = <StoryScreen g={g} story={g.story} onBack={() => act(leaveStory)} onNew={newAfterFinish} />;
   else
     body = (
       <>
         {g.daily && <DailyResult g={g} />}
         <Legacy
           g={g}
-          onNew={restart}
+          onNew={newAfterFinish}
           onEpilogue={() => act(seeEpilogue)}
           onStory={() => act(seeStory)}
         />
@@ -648,6 +654,34 @@ export function Game() {
           <BookContext.Provider value={setBook}>{body}</BookContext.Provider>
         </ShopContext.Provider>
       </main>
+      <AlertDialog open={askNew} onOpenChange={setAskNew}>
+        <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-xl" data-testid="finish-warning">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Start a new career?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {g?.player.name ?? "He"}'s finished career goes with it: the legacy page, the scrapbook
+              and every sticker. It is replaced on this device the moment the new career kicks off,
+              and can't be brought back. Until then, backing out keeps all of it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:flex-col-reverse sm:space-x-0">
+            <button
+              type="button"
+              data-testid="finish-new"
+              onClick={restart}
+              className="min-h-10 rounded-lg px-3 text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              Start a new career
+            </button>
+            <AlertDialogCancel
+              data-testid="finish-keep"
+              className="mt-0 min-h-12 border-0 bg-(image:--gradient-amber) font-display text-lg font-bold uppercase tracking-wider text-primary-foreground shadow-(--shadow-glow) hover:brightness-110 hover:text-primary-foreground"
+            >
+              Keep this career
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <footer className="pb-6 pt-2 text-center text-xs text-muted-foreground">
         <a
           href="https://robspitz.com"

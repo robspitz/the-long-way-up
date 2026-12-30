@@ -522,7 +522,9 @@ export function stakeAt(g: Game, i: number, euroPlaces = 0): Stake | null {
 const LOSE_RE =
   /\b(lose|loses|lost|defeat|defeated|beaten)\b(?! (?:its|his|their|your|the) (?:mind|head|voice|minds|heads|voices|plot|footing|count)| count| for words)/gi;
 const WIN_RE = /\b(win|wins|won|winner|victory)\b/gi;
-const DRAW_RE = /\b(draw|draws|drew|a point|nil-nil|goalless)\b/gi;
+// "It finishes level" is a draw too, however the choice itself went.
+const DRAW_RE =
+  /\b(draw|draws|drew|a point|nil-nil|goalless|finish(?:es|ed)? level|ends? level|ended level|all square|honours even|a share of the points)\b/gi;
 /** How the write-up says the game ended, if it says. The result word nearest the score wins. */
 export function resultIn(text: string): "W" | "D" | "L" | null {
   const sc = SCORE_RE.exec(text) ?? WORD_RE.exec(text);
@@ -614,13 +616,13 @@ export function resolveMoment(
 }
 
 /** Hands the season's goals out to actual games, so the ticker and the totals agree. */
-export function spreadGoals(g: Game, total: number, rng: Rng, from = 0): void {
+export function spreadGoals(g: Game, total: number, rng: Rng, from = 0): number {
   const all = g.fixtures.filter((m) => m.done);
-  if (!all.length) return;
-  // Games already shown with their scorers keep them: new goals go into the games since.
-  const late = g.fixtures.filter((m, i) => m.done && i >= Math.max(from, firstOwn(g)));
-  const ms = late.length ? late : all.slice(-6);
-  let left = total - carried(g) - all.reduce((a, m) => a + m.mine, 0);
+  let left = total - carried(g) - offGoals(g) - all.reduce((a, m) => a + m.mine, 0);
+  // Games already shown with their scorers keep them: new goals go into the games since, and
+  // when every game has been shown the rest are handed back, to be counted off the league.
+  const ms = g.fixtures.filter((m, i) => m.done && i >= Math.max(from, firstOwn(g)));
+  if (!ms.length) return Math.max(0, left);
   let guard = 0;
   while (left > 0 && guard++ < 400) {
     const open = ms.filter((m) => m.gf > m.mine);
@@ -637,6 +639,7 @@ export function spreadGoals(g: Game, total: number, rng: Rng, from = 0): void {
     m.mine += 1;
     left -= 1;
   }
+  return Math.max(0, left);
 }
 
 /**
@@ -645,10 +648,20 @@ export function spreadGoals(g: Game, total: number, rng: Rng, from = 0): void {
  */
 export function goalsSoFar(g: Game): number {
   if (g.player.position === "GK") return 0;
-  const done = g.fixtures.filter((m) => m.done);
-  const marked = done.reduce((a, m) => a + m.mine, 0);
-  const told = done.reduce((a, m) => a + (m.star ? m.mine : 0), 0);
-  return carried(g) + marked + Math.max(0, g.work.goals - told);
+  const marked = g.fixtures.reduce((a, m) => a + (m.done ? m.mine : 0), 0);
+  return carried(g) + marked + offGoals(g);
+}
+/**
+ * Goals scored in stories that sit on no league game (a cup tie, a big match still being told):
+ * counted the moment they go in, and never moved onto a league game afterwards.
+ */
+export function offGoals(g: Game): number {
+  if (g.player.position === "GK") return 0;
+  const kept = g.flags["offG"];
+  if (kept !== undefined) return kept;
+  // A season begun before this was kept: work it out the way the count used to.
+  const told = g.fixtures.reduce((a, m) => a + (m.done && m.star ? m.mine : 0), 0);
+  return Math.max(0, g.work.goals - told);
 }
 /** Goals marked on the games of a club he left in the mid-season window: still his, still counted. */
 export const carried = (g: Game): number =>
@@ -657,11 +670,12 @@ export const carried = (g: Game): number =>
 const firstOwn = (g: Game): number => (g.flags["janMove"] === g.year ? (g.flags["janK"] ?? 0) : 0);
 
 /** Marks goals on recent league games until the count reaches the target. Never takes one away. */
-export function topUpGoals(g: Game, target: number): void {
+export function topUpGoals(g: Game, target: number, from = 0): void {
   let left = target - goalsSoFar(g);
   // A game with a story still to come is left alone: the story decides what he did in it.
   const held = new Set(g.cards.map((c) => c.fix).filter((x): x is number => x !== undefined));
-  const own = firstOwn(g);
+  // Only games he has not been shown yet: a goal never turns up on a result already read.
+  const own = Math.max(firstOwn(g), from);
   let n = 0;
   while (left > 0 && n++ < 60) {
     // A game told as a story keeps exactly the goals the story gave him.

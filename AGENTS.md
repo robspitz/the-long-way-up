@@ -44,6 +44,7 @@ use the editor.
 - The legacy card image draws badges through the same-site `/api/badge/$id` route, which only serves ids in the badge map. Why: the badge CDN sends no CORS headers, so a canvas cannot export them directly.
 - Sounds are synthesised in `sound.ts`, off by default. Why: no audio files or autoplay.
 - A season's league games live in `g.fixtures`, built and played by `src/game/season.ts`; cards carry the game index they sit at, and the table position, ticker and goal totals are all derived from those results. Why: scores, finish and stats can never disagree.
+- His goals this season are one number, `goalsSoFar` in `season.ts`: goals marked on league games, plus `offG` (cup and other off-league goals) and goals carried over a January move; goals are only ever marked on games not yet shown (`goalTo`). Why: a goal never appears late or on a result already read.
 - The page theme comes from the current club's two colours through `clubTheme` in `src/components/game/theme.ts`, set as CSS variables on the root; success and danger colours stay fixed. Why: any club stays readable, and red clubs don't look like errors.
 - `vite.config.ts` stamps a build id; `src/lib/fresh-build.ts` reloads a page behind `/api/version`. Screens run rules through `safeStep`. Why: no stale builds; a bug never costs a career.
 - Story spends go through `priceOf` (`wageLinked` follows the wage); shop items are data in `shop.ts` with fixed prices, bought via `buyItem`, settled by `settleYear`. Why: believable money.

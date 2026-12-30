@@ -79,3 +79,4 @@ Open from the release brief:
 - [x] International box says it once
 - [x] Career history splits a season with a mid-season move or loan into one line per club, with months and each club's share of the numbers
 - [x] Bug batch 2 (30 Dec): sacked manager gone from later scenes, share address, sacking text, home stories abroad, wage after the season, earned honours, epilogue, goal wording
+- [x] Bug batch 3 (30 Dec): level results, goals counted when scored, new-career warning, relegation wage, deadline-day club details, summer plan before the window, varied relegation lines, one Confidence tag

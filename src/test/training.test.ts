@@ -12,6 +12,8 @@ function atTraining(seed: number, season = 2): Game {
       hit = JSON.parse(JSON.stringify(g)) as Game;
   });
   if (!hit) throw new Error("no training screen");
+  // These tests are about the training itself, not about the offers that now follow the plan.
+  delete (hit as Game).flags["preWin"];
   return hit;
 }
 const planOf = (g: Game, cat: string) => {

@@ -296,6 +296,8 @@ export interface Report {
   story: string;
   /** League goals scored for the club he left mid-season: the ticker starts its count from here. */
   janGoals?: number;
+  /** Goals this season that sit on no league game: cup ties and the like. */
+  offGoals?: number;
   apps: number;
   /** Games the club played in all competitions. Missing on older saves. */
   games?: number;
