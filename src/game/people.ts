@@ -407,7 +407,8 @@ export function seasonPeople(
           ? 0.85
           : s.leagueMove === "up" || s.trophies.length
             ? 0.03
-            : (bottomHalf ? 0.28 : 0.07) + (g.year - m.since >= 4 ? 0.06 : 0);
+            : // About one club in four changes its manager in an ordinary year.
+              (bottomHalf ? 0.36 : 0.13) + (g.year - m.since >= 4 ? 0.08 : 0);
     if (rng() < pSack) {
       const old = m.name;
       const left = s.leagueMove === "up" || s.trophies.length > 0;

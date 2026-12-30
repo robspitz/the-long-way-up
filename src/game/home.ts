@@ -2,6 +2,7 @@ import { clubInfo, isHome, myClub } from "./core";
 import { faithOf, type Faith } from "./data";
 import { SERVICE_ECHOES } from "./service";
 import type { Card, CardDef, Game, Offer } from "./types";
+import { MORE_HOME } from "./more/life";
 
 /**
  * Home life: the one personal decision every season brings, the partner and children who
@@ -147,9 +148,7 @@ export function holyMonth(g: Game, body: string): string | null {
 }
 const flockOf = (g: Game): { flock: string; day: string; month?: string } => {
   const f = faithOf(g.player.nation);
-  return f
-    ? FLOCKS[f]
-    : (CLUBS_OF_HOME[h(g, 23) % CLUBS_OF_HOME.length] ?? CLUBS_OF_HOME[0]!);
+  return f ? FLOCKS[f] : (CLUBS_OF_HOME[h(g, 23) % CLUBS_OF_HOME.length] ?? CLUBS_OF_HOME[0]!);
 };
 
 const MATES = ["Gaz", "Kev", "Dan", "Liam", "Nath", "Jonno", "Sam", "Tommo"];
@@ -440,7 +439,7 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "family",
     title: "Fourteen Tickets",
     when: (g) => g.age >= 18 && isHome(g, myClub(g).league.country),
-    body: "It is the biggest home game of the season and the family group chat has woken up. Cousins you last saw at a christening have 'always followed {club}'. The running total of people who assume you are sorting them a ticket is fourteen. Your allocation is four.",
+    body: "It is the biggest home game of the season and the family group chat has woken up. Cousins you last saw at a wedding have 'always followed {club}'. The running total of people who assume you are sorting them a ticket is fourteen. Your allocation is four.",
     choices: [
       {
         label: "Buy the other ten yourself ({cost}).",
@@ -475,7 +474,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Pay your share, same as everyone ({cost}).",
         win: [
-          "It is fair. Everybody says it is fair. Your uncle says it is fair in a tone that will come out again at Christmas.",
+          "It is fair. Everybody says it is fair. Your uncle says it is fair in a tone that will come out again at new year.",
           { moneyW: -1, morale: -2 },
         ],
       },
@@ -723,7 +722,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Write back, by hand. Leave the campaign.",
         win: [
-          "It takes you four drafts, which is three more than any contract. You tell him there's no rush and no right way. A reply comes at Christmas, with a team photo and an arrow.",
+          "It takes you four drafts, which is three more than any contract. You tell him there's no rush and no right way. A reply comes at new year, with a team photo and an arrow.",
           { morale: 9, legacy: 2, memory: "Answered a letter from a lad of fifteen, by hand." },
         ],
       },
@@ -761,7 +760,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Listen to the man with one suit.",
         win: [
-          "You pay your tax like a plumber. The lads call you 'the Chancellor' for a month. Your accountant sends a card at Christmas, which he has never done before.",
+          "You pay your tax like a plumber. The lads call you 'the Chancellor' for a month. Your accountant sends a card at new year, which he has never done before.",
           { morale: -2, legacy: 1, flag: "tax_no" },
         ],
       },
@@ -1101,7 +1100,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "The local school. Do it properly.",
         win: [
-          "By Christmas {eldest} is correcting your grammar in front of waiters and has a best friend whose name you can't pronounce. You have, without quite deciding to, put down a root.",
+          "By the new year {eldest} is correcting your grammar in front of waiters and has a best friend whose name you can't pronounce. You have, without quite deciding to, put down a root.",
           { bond: 6, settle: 12, morale: 5, flag: "kid_rooted" },
         ],
       },
@@ -1642,7 +1641,13 @@ export const CONUNDRUMS: Conundrum[] = [
         label: "Walk it with her, on the first free weekend.",
         win: [
           "It takes two days at her pace, which is faster than you expected and she lets you know it. She lights the candle herself. You are photographed by a man who thinks you look like that footballer, and you agree that you do.",
-          { morale: 10, fitness: -1, legacy: 1, memory: "Walked to the shrine with his grandmother, to keep a promise she had made for him." },
+          {
+            morale: 10,
+            fitness: -1,
+            legacy: 1,
+            memory:
+              "Walked to the shrine with his grandmother, to keep a promise she had made for him.",
+          },
         ],
       },
       {
@@ -1726,9 +1731,10 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Who a personal decision is about, by name, for the top of its screen. */
 export function castOf(g: Game, def: Conundrum): NonNullable<Card["personal"]> {
   const f = fam(g);
-  const text = [def.body, ...def.choices.flatMap((c) => [c.label, c.win[0], c.lose?.[0] ?? ""])].join(
-    " ",
-  );
+  const text = [
+    def.body,
+    ...def.choices.flatMap((c) => [c.label, c.win[0], c.lose?.[0] ?? ""]),
+  ].join(" ");
   const who: { role: string; name: string }[] = [];
   if (f.partner && (text.includes("{partner}") || def.theme === "partner"))
     who.push({ role: f.married ? "Your other half" : "Your partner", name: f.partner });
@@ -1785,3 +1791,5 @@ export function pickConundrum(g: Game, rng: () => number): Conundrum | null {
   if (other.length) pool = other;
   return pool[Math.floor(rng() * pool.length)] ?? null;
 }
+
+CONUNDRUMS.push(...MORE_HOME);

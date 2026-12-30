@@ -1098,6 +1098,22 @@ const pairs: [string, string][] = [
   ["Maccabi Petah Tikva", "Hapoel Petah Tikva"],
   ["Al-Hilal", "Al-Nassr"],
   ["LAFC", "LA Galaxy"],
+  ["Am\u00e9rica", "Guadalajara"],
+  ["Monterrey", "Tigres UANL"],
+  ["Orlando Pirates", "Kaizer Chiefs"],
+  ["Shanghai Port", "Shanghai Shenhua"],
+  ["Mohun Bagan", "East Bengal"],
+  ["Wydad Casablanca", "Raja Casablanca"],
+  ["FAR Rabat", "FUS Rabat"],
+  ["Olimpia", "Motagua"],
+  ["Real Espa\u00f1a", "Marath\u00f3n"],
+  ["Pe\u00f1arol", "Nacional"],
+  ["Shakhtar Donetsk", "Dynamo Kyiv"],
+  ["Spartak Moscow", "CSKA Moscow"],
+  ["Enyimba", "Abia Warriors"],
+  ["Auckland City", "Auckland United"],
+  ["The New Saints", "Connah's Quay Nomads"],
+  ["Shamrock Rovers", "Bohemians"],
 ];
 /** Rivalries felt mostly from one side: the bigger club has a bigger one of its own. */
 const oneWay: [string, string][] = [

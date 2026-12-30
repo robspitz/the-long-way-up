@@ -80,7 +80,7 @@ describe("abroad", () => {
     }
     // Only leagues that really have no relegation keep everybody up.
     const safe = ABROAD_LEAGUES.filter((l) => !l.up && l.downN === 0).map((l) => l.id);
-    expect(safe).toEqual(["aus"]);
+    expect(safe.sort()).toEqual(["aus", "ind", "mex", "nzl"]);
   });
 
   it("gives clubs the colours of their badge", () => {

@@ -100,7 +100,7 @@ export function buildStory(g: Game, s: StoryIn): CareerStory {
     regret = `A fifty-fifty in a five-a-side that was meant to be light, and a lad of eighteen who was out for two months. Nobody blamed him. He'd still like it back.`;
   else if (lost) regret = `${lost.text} The man who ran it is believed to be in Marbella.`;
   else if (flag("kid_missed") || (f.kids.length && flag("split")))
-    regret = `The Christmases. Too many of them were built round a fixture list, and you don't get those back with a medal.`;
+    regret = `The birthdays and the weddings. Too many of them were built round a fixture list, and you don't get those back with a medal.`;
   else if (!s.caps && s.peak >= 72)
     regret = `${g.player.nation} never rang. He was 'in the conversation' for the best part of a decade and has decided the conversation was the problem.`;
   else if (!s.trophies.length)

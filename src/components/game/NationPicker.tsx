@@ -69,7 +69,7 @@ export function NationPicker({
           <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
         </button>
       </DialogTrigger>
-      <DialogContent className="flex h-[min(88dvh,44rem)] max-w-md flex-col gap-0 overflow-hidden border-border bg-card p-0">
+      <DialogContent className="flex h-[min(88dvh,44rem)] max-w-md flex-col gap-0 overflow-hidden border-border bg-background p-0">
         <DialogHeader className="px-4 pt-4 pb-2 text-left">
           <DialogTitle className="font-display text-xl uppercase tracking-wide">
             Nationality
@@ -131,7 +131,7 @@ export function NationPicker({
             return (
               <div key={n.name} {...(head ? { "data-letter": l } : {})} className="scroll-mt-1">
                 {head && !q.trim() && (
-                  <div className="label-caps sticky top-0 z-10 bg-card px-3 py-1.5">{l}</div>
+                  <div className="label-caps sticky top-0 z-10 bg-background px-3 py-1.5">{l}</div>
                 )}
                 <button
                   type="button"

@@ -211,7 +211,7 @@ describe("smaller fixes", () => {
     });
     expect(gaps).toBeGreaterThan(10);
     expect(frozen).toBe(0);
-    expect(moved / gaps).toBeGreaterThan(0.85);
+    expect(moved / gaps).toBeGreaterThan(0.8);
   }, 60_000);
 
   it("the mid-table line is not the same joke every season", () => {

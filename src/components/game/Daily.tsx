@@ -38,7 +38,12 @@ export function readDaily(): DailyLocal {
     if (raw) {
       const d = JSON.parse(raw) as Partial<DailyLocal>;
       if (d && typeof d.device === "string")
-        return { device: d.device, name: d.name ?? "", streak: d.streak ?? null, runs: d.runs ?? {} };
+        return {
+          device: d.device,
+          name: d.name ?? "",
+          streak: d.streak ?? null,
+          runs: d.runs ?? {},
+        };
     }
   } catch {
     /* blocked or corrupt: start again */
@@ -198,7 +203,7 @@ export function DailyCard({
 
 /** The running score in the header while a daily career is being played. */
 export function DailyBadge({ g }: { g: Game }) {
-  const score = useMemo(() => dailyScore(g), [g.history.length, g.trophies.length, g.caps, g]);
+  const score = useMemo(() => dailyScore(g), [g]);
   return (
     <span
       data-testid="daily-badge"
@@ -245,8 +250,7 @@ export function Leaderboard({
   const fetchBoard = useServerFn(getDailyBoard);
   const q = useQuery({
     queryKey: ["daily-board", day, mine?.score ?? null],
-    queryFn: () =>
-      fetchBoard({ data: mine ? { day, score: mine.score } : { day } }),
+    queryFn: () => fetchBoard({ data: mine ? { day, score: mine.score } : { day } }),
     staleTime: 30_000,
   });
   const b = q.data;
@@ -329,6 +333,8 @@ export function BoardScreen({ day, onBack }: { day: string; onBack: () => void }
   );
 }
 
+const sent = new Set<string>();
+
 /** Shown above the legacy screen of a daily career: the score, where it stands, and the table. */
 export function DailyResult({ g }: { g: Game }) {
   const day = g.daily?.day ?? "";
@@ -350,20 +356,32 @@ export function DailyResult({ g }: { g: Game }) {
       setState("saved");
       return;
     }
-    let live = true;
+    // One submission per finished career, however many times the screen is mounted.
+    const key = `${day}:${d.device}`;
+    if (sent.has(key)) return;
+    sent.add(key);
     setState("sending");
-    send({ data: { day, name: g.player.name.trim().slice(0, 28) || "A. N. Other", score, clubId, deviceId: d.device } })
+    send({
+      data: {
+        day,
+        name: g.player.name.trim().slice(0, 28) || "A. N. Other",
+        score,
+        clubId,
+        deviceId: d.device,
+      },
+    })
       .then((r) => {
         const now = readDaily();
         now.runs[day] = { score, submitted: r.saved || r.already };
         now.name = g.player.name;
         writeDaily(now);
-        if (live) setState(r.saved ? "saved" : r.already ? "already" : "failed");
+        if (!r.saved && !r.already) sent.delete(key);
+        setState(r.saved ? "saved" : r.already ? "already" : "failed");
       })
-      .catch(() => live && setState("failed"));
-    return () => {
-      live = false;
-    };
+      .catch(() => {
+        sent.delete(key);
+        setState("failed");
+      });
     // One submission per finished career.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day, scored, score]);
@@ -445,10 +463,7 @@ export function DailyResult({ g }: { g: Game }) {
       </div>
       <div className="mt-4 border-t border-border pt-3">
         {(counted || !scored) && (
-          <Leaderboard
-            day={day}
-            mine={counted ? { name: g.player.name, score, clubId } : null}
-          />
+          <Leaderboard day={day} mine={counted ? { name: g.player.name, score, clubId } : null} />
         )}
       </div>
     </Panel>

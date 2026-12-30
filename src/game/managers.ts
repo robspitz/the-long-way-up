@@ -280,6 +280,34 @@ const LOCAL_NAMES: Record<string, [string[], string[]]> = {
     ["Shane", "Craig", "Darren", "Brett", "Wayne"],
     ["McAllister", "Trimboli", "Hargreaves", "Petrakis", "O'Halloran"],
   ],
+  RSA: [
+    ["Sipho", "Thabo", "Pieter", "Lucky", "Mandla", "Gavin"],
+    ["Mokoena", "Dlamini", "van Rooyen", "Khumalo", "Naidoo", "Mabuza"],
+  ],
+  CHN: [
+    ["Wei", "Jian", "Lei", "Hao", "Bo"],
+    ["Zhang", "Liu", "Chen", "Sun", "Guo", "Xie"],
+  ],
+  IND: [
+    ["Rajesh", "Sunil", "Anil", "Derrick", "Pradeep", "Subrata"],
+    ["Fernandes", "Banerjee", "Singh", "Menon", "D'Souza", "Chatterjee"],
+  ],
+  MAR: [
+    ["Rachid", "Hassan", "Youssef", "Aziz", "Jamal"],
+    ["Benali", "El Amrani", "Tazi", "Bouzidi", "Chafik", "Lahlou"],
+  ],
+  UKR: [
+    ["Oleh", "Serhiy", "Vasyl", "Yuriy", "Andriy"],
+    ["Kovalenko", "Bondarenko", "Shevchuk", "Melnyk", "Tkachenko", "Hrytsenko"],
+  ],
+  RUS: [
+    ["Sergei", "Valery", "Yuri", "Dmitri", "Oleg"],
+    ["Karpenko", "Sokolov", "Lebedev", "Morozov", "Vinogradov", "Zaitsev"],
+  ],
+  NGA: [
+    ["Emeka", "Kunle", "Sunday", "Ifeanyi", "Garba", "Tunde"],
+    ["Okonkwo", "Adeyemi", "Balogun", "Nwosu", "Lawal", "Eze"],
+  ],
   SCO: [
     ["Dougie", "Hamish", "Shuggie", "Callum", "Fraser", "Gordon"],
     ["McStay", "Calder", "Strachan-Reid", "Dalziel", "Auchterlonie", "McGlashan", "Kirkwood"],
@@ -287,6 +315,12 @@ const LOCAL_NAMES: Record<string, [string[], string[]]> = {
 };
 const KIN: Record<string, string> = {
   ARG: "ESP",
+  MEX: "ESP",
+  URU: "ESP",
+  HON: "ESP",
+  WAL: "ENG",
+  IRL: "ENG",
+  NZL: "AUS",
   BRA: "POR",
   AUT: "GER",
   SUI: "GER",

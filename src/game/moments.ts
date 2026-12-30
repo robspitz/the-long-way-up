@@ -1,6 +1,7 @@
 import { clubInfo, derbyRival, myClub } from "./core";
 import { penSave } from "./keeper";
 import type { CardDef, Position } from "./types";
+import { MORE_MOMENTS, MORE_TOURNAMENT } from "./more/moments";
 
 const OUTFIELD: Position[] = ["CB", "FB", "DM", "CM", "AM", "W", "ST"];
 const FORWARD: Position[] = ["CM", "AM", "W", "ST"];
@@ -1509,3 +1510,6 @@ export const INJURIES: { name: string; weeks: string; missed: number; serious: b
     serious: true,
   },
 ];
+
+MOMENTS.push(...MORE_MOMENTS);
+TOURNAMENT_MOMENTS.push(...MORE_TOURNAMENT);

@@ -236,7 +236,9 @@ export interface Nation {
 }
 
 /** Alphabetical. Palestine is left out by the owner's decision; Israel is in. */
-export const NATIONS: Nation[] = NATION_ROWS.map(
+export const NATIONS: Nation[] = [...NATION_ROWS]
+  .sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()))
+  .map(
   ([name, flag, conf, lvl, str, faith, home, friendly]) => ({
     name,
     conf,

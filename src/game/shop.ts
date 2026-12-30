@@ -8,7 +8,17 @@ import type { Fx, Game, Rng } from "./types";
  * costs, and he buys what he can afford.
  */
 export type ShopGroup =
-  "home" | "car" | "watch" | "holiday" | "family" | "charity" | "business" | "property";
+  | "home"
+  | "car"
+  | "watch"
+  | "holiday"
+  | "partner"
+  | "family"
+  | "style"
+  | "charity"
+  | "invest"
+  | "business"
+  | "property";
 
 export interface ShopItem {
   id: string;
@@ -29,6 +39,8 @@ export interface ShopItem {
   /** Counts towards a summer the papers add up. */
   flash?: boolean;
   minAge?: number;
+  /** Somebody to buy it for: a partner, or a partner he has not yet married. */
+  needs?: "partner" | "unwed";
   fx: Fx;
   /** What is said once the money has gone. */
   said: string[];
@@ -43,8 +55,11 @@ export const SHOP_GROUPS: { id: ShopGroup; name: string; note: string }[] = [
   { id: "car", name: "Cars", note: "A car is worth half the moment it leaves the forecourt." },
   { id: "watch", name: "Watches", note: "No running costs. No use, either." },
   { id: "holiday", name: "Summer holiday", note: "One a summer." },
+  { id: "partner", name: "The two of you", note: "Cheaper than an apology." },
   { id: "family", name: "Family", note: "They never ask. That is how you know." },
+  { id: "style", name: "Bits and pieces", note: "No use at all. That is the point." },
   { id: "charity", name: "Giving it away", note: "Counts for more at the end than a car does." },
+  { id: "invest", name: "A flutter", note: "Might pay. Might vanish. Your agent has a feeling." },
   { id: "business", name: "Business", note: "Pays most years. Can fold." },
   {
     id: "property",
@@ -339,7 +354,7 @@ export const SHOP: ShopItem[] = [
     yield: 0.09,
     risk: 0.08,
     fx: { morale: 3 },
-    said: ["Your photo is above the till. The cousin has put you down for a shift at Christmas."],
+    said: ["Your photo is above the till. The cousin has put you down for a shift at new year."],
   },
   {
     id: "biz2",
@@ -380,7 +395,7 @@ export const SHOP: ShopItem[] = [
     fx: {},
     said: [
       "You are a landlord. The first message from the tenant is about the boiler. So is the second.",
-      "Another set of keys for the drawer. The letting agent now sends you a Christmas card.",
+      "Another set of keys for the drawer. The letting agent now sends you a card every December.",
     ],
   },
   {
@@ -395,6 +410,581 @@ export const SHOP: ShopItem[] = [
     fx: { legacy: 1 },
     said: [
       "It has a name on the front, in steel letters. Not yours. You asked, and the planners said no.",
+    ],
+  },
+  /* ---- the wider range: more rungs on every ladder, and things with no use at all ---- */
+  {
+    id: "home0",
+    group: "home",
+    tier: 0.5,
+    name: "Studio flat above the chip shop",
+    blurb: "One room, one window, and a permanent smell of vinegar. Yours.",
+    price: 78000,
+    upkeep: 1500,
+    minAge: 18,
+    fx: { morale: 4, flag: "house" },
+    said: [
+      "The bed folds into the wall. The man downstairs gives you scraps for nothing and tactical advice for longer than you would like.",
+    ],
+  },
+  {
+    id: "home1b",
+    group: "home",
+    tier: 1.5,
+    name: "New-build flat by the canal",
+    blurb: "Two bedrooms, a balcony big enough for one chair, and a gym nobody uses.",
+    price: 290000,
+    upkeep: 5000,
+    minAge: 18,
+    fx: { morale: 7, flag: "house" },
+    said: [
+      "The brochure said 'waterside living'. The water has a shopping trolley in it. You are very happy.",
+    ],
+  },
+  {
+    id: "home2b",
+    group: "home",
+    tier: 2.5,
+    name: "Barn conversion in the next county",
+    blurb: "Beams, a boot room, and a neighbour who has never heard of you. Bliss.",
+    price: 1100000,
+    upkeep: 20000,
+    minAge: 18,
+    fx: { morale: 9, flag: "house" },
+    said: [
+      "There is an owl. Nobody mentioned the owl. On the first night you ring the estate agent about it and he says the owl was there first.",
+    ],
+  },
+  {
+    id: "home3b",
+    group: "home",
+    tier: 3.5,
+    name: "Penthouse with a concierge",
+    blurb:
+      "The top two floors, a lift that opens into the living room, and a man called Marek who knows everything.",
+    price: 4600000,
+    upkeep: 85000,
+    flash: true,
+    minAge: 18,
+    fx: { morale: 8, media: 7, fans: -2, followers: 0.07, flag: "house" },
+    said: [
+      "Marek has your dry cleaning, your post and, somehow, your team sheet before you do. You tip him at new year out of something close to fear.",
+    ],
+  },
+  {
+    id: "home5",
+    group: "home",
+    tier: 5,
+    name: "Georgian townhouse on a famous square",
+    blurb:
+      "Six floors, a blue plaque for somebody else, and a wine cellar you will fill with squash.",
+    price: 15000000,
+    upkeep: 260000,
+    flash: true,
+    minAge: 18,
+    fx: { morale: 9, media: 9, fans: -3, followers: 0.09, flag: "house" },
+    said: [
+      "The neighbours are an embassy and a hedge fund. Neither has been round with a cake. The embassy did complain about your bins.",
+    ],
+  },
+  {
+    id: "car0",
+    group: "car",
+    tier: 0.5,
+    name: "Your nan's old runabout",
+    blurb: "Beige, 41,000 miles, and a tartan blanket that comes with it.",
+    price: 1200,
+    upkeep: 700,
+    minAge: 17,
+    fx: { morale: 3 },
+    said: [
+      "It tops out at sixty-two, downhill. There is a mint in the ashtray from before you were born. The lads have named it Doris.",
+    ],
+  },
+  {
+    id: "car1b",
+    group: "car",
+    tier: 1.5,
+    name: "Nearly-new hot hatch",
+    blurb: "Loud exhaust, louder paint, and an insurance quote that made your dad sit down.",
+    price: 24000,
+    upkeep: 2600,
+    minAge: 17,
+    fx: { morale: 5, confidence: 1 },
+    said: [
+      "You park it across two spaces at training, once. The kit man lets a tyre down, as is the custom, and you never do it again.",
+    ],
+  },
+  {
+    id: "car2b",
+    group: "car",
+    tier: 2.5,
+    name: "Big black 4x4",
+    blurb: "It has never seen mud. It has a fridge.",
+    price: 105000,
+    upkeep: 8000,
+    minAge: 17,
+    fx: { morale: 6, media: 2 },
+    said: [
+      "You can't see the bollards from up there. You find out which ones the hard way. The fridge holds four bottles of water and, for some reason, a satsuma.",
+    ],
+  },
+  {
+    id: "car3b",
+    group: "car",
+    tier: 3.5,
+    name: "Italian hypercar, one of ninety",
+    blurb: "You had to be interviewed to buy it. It does eleven miles to the gallon.",
+    price: 620000,
+    upkeep: 40000,
+    flash: true,
+    minAge: 20,
+    fx: { morale: 7, media: 7, fans: -2, followers: 0.06 },
+    said: [
+      "It will not go over the speed bump at the training ground. You leave it at the gate and walk in. {mgr} watches from his window, and enjoys it.",
+    ],
+  },
+  {
+    id: "watch0",
+    group: "watch",
+    tier: 0.5,
+    name: "Digital watch off the market",
+    blurb: "Stopwatch, backlight, alarm you can't turn off.",
+    price: 35,
+    fx: { confidence: 1 },
+    said: ["It beeps on the hour, every hour, including during the team talk."],
+  },
+  {
+    id: "watch1b",
+    group: "watch",
+    tier: 1.5,
+    name: "A proper dress watch",
+    blurb: "Thin, quiet, and noticed only by the people you would want to notice.",
+    price: 3200,
+    fx: { confidence: 3 },
+    said: [
+      "The chairman's wife says 'oh, that's rather nice'. It is the first thing she has ever said to you.",
+    ],
+  },
+  {
+    id: "watch2b",
+    group: "watch",
+    tier: 2.5,
+    name: "The Swiss one with the green dial",
+    blurb: "There is a nickname for it on the internet. You have learned the nickname.",
+    price: 32000,
+    fx: { confidence: 3, media: 2, followers: 0.01 },
+    said: [
+      "A man at a petrol station offers you double for it on the spot. You are flattered, then alarmed, then you get back in the car.",
+    ],
+  },
+  {
+    id: "watch4",
+    group: "watch",
+    tier: 4,
+    name: "One of twelve ever made",
+    blurb: "It shows the phases of the moon. It lives in a bank.",
+    price: 480000,
+    flash: true,
+    fx: { confidence: 4, media: 6, trust: -1, followers: 0.04 },
+    said: [
+      "You have worn it once, to a dinner, with a security man two tables away. He had the fish.",
+    ],
+  },
+  {
+    id: "hol0",
+    group: "holiday",
+    repeat: "summer",
+    name: "A caravan on the coast",
+    blurb: "A week of crazy golf, chips and horizontal rain.",
+    price: 380,
+    fx: { morale: 5, fitness: 1 },
+    said: [
+      "It rains for six days of the seven. You win a cuddly toy on the pier and read the same newspaper twice. Best week of the year.",
+    ],
+  },
+  {
+    id: "hol1b",
+    group: "holiday",
+    repeat: "summer",
+    name: "A ski chalet with the family",
+    blurb: "Fondue, a hot tub, and a clause in your contract that says you can't actually ski.",
+    price: 9000,
+    fx: { morale: 8, bond: 3 },
+    said: [
+      "You sit in the hot tub and watch everybody else fall over. The insurance people ring twice to make sure that is all you are doing.",
+    ],
+  },
+  {
+    id: "hol2b",
+    group: "holiday",
+    repeat: "summer",
+    name: "Safari, with a guide and a tent with a bath in it",
+    blurb: "Ten days of being the second most interesting animal for miles.",
+    price: 38000,
+    fx: { morale: 10, fitness: 1, followers: 0.03 },
+    said: [
+      "A lion walks past the jeep without looking up. It is the first time in years nobody has asked you for a photograph. You find you rather miss it.",
+    ],
+  },
+  {
+    id: "hol4",
+    group: "holiday",
+    repeat: "summer",
+    name: "Round the world, first class",
+    blurb: "Six countries, five weeks, and a man whose job is your luggage.",
+    price: 320000,
+    flash: true,
+    fx: { morale: 12, media: 9, fans: -3, fitness: -5, followers: 0.12 },
+    said: [
+      "You are recognised in four of the six countries. In the other two you are asked whether you are somebody, and say no, and enjoy it enormously.",
+    ],
+  },
+  {
+    id: "date1",
+    group: "partner",
+    repeat: "summer",
+    needs: "partner",
+    name: "Dinner somewhere with tablecloths",
+    blurb: "A babysitter, a taxi, and three hours of not talking about football.",
+    price: 180,
+    fx: { bond: 4, morale: 2 },
+    said: [
+      "You manage two and a half hours without mentioning the back four. The waiter mentions it instead, at the end, at length.",
+    ],
+  },
+  {
+    id: "date2",
+    group: "partner",
+    repeat: "summer",
+    needs: "partner",
+    name: "A weekend away, phone off",
+    blurb: "A hotel with a spa, a walk, and no fixture list.",
+    price: 1400,
+    fx: { bond: 7, morale: 4 },
+    said: [
+      "The phone stays in the glove box until Sunday night. There are sixty-one messages. None of them, it turns out, mattered.",
+    ],
+  },
+  {
+    id: "date3",
+    group: "partner",
+    repeat: "summer",
+    needs: "partner",
+    name: "A surprise trip to Paris",
+    blurb: "A car to the airport, a table by the window, and a secret you kept for nearly a day.",
+    price: 6500,
+    fx: { bond: 10, morale: 5, followers: 0.01 },
+    said: [
+      "You gave it away on the Thursday by packing a suit. It was still a surprise, you are assured, in every way that counts.",
+    ],
+  },
+  {
+    id: "ring",
+    group: "partner",
+    needs: "unwed",
+    name: "The ring, and the question",
+    blurb: "A jeweller, a small box, and four words you have practised in the car.",
+    price: 9500,
+    minAge: 20,
+    fx: { partner: "marry", bond: 12, morale: 8 },
+    said: [
+      "You get down on one knee, which the physio would not have approved. The answer is yes. The answer was always going to be yes; it was the knee that was in doubt.",
+    ],
+  },
+  {
+    id: "fam0",
+    group: "family",
+    repeat: "summer",
+    name: "A big birthday party for the folks",
+    blurb: "A function room, a buffet, and a cake with the wrong age on it.",
+    price: 2200,
+    fx: { morale: 5 },
+    said: [
+      "{Parent} says you shouldn't have, dances until one, and tells a hundred and ten people which of your goals was actually offside.",
+    ],
+  },
+  {
+    id: "fam1b",
+    group: "family",
+    repeat: "summer",
+    name: "Send your nan on a cruise",
+    blurb: "Fourteen nights, a balcony cabin, and a captain's table she will take over.",
+    price: 7500,
+    fx: { morale: 6, legacy: 1 },
+    said: [
+      "She sends one postcard. It says the food is 'all right' and that she has told the whole ship about you. The ship holds three thousand.",
+    ],
+  },
+  {
+    id: "fam2b",
+    group: "family",
+    name: "A little car for your mum",
+    blurb: "Automatic, with heated seats. In the colour you were told, not the one you chose.",
+    price: 16000,
+    fx: { morale: 6 },
+    said: [
+      "It is washed every Sunday and driven only to the shops. The old one is kept 'just in case', on the drive, for the rest of time.",
+    ],
+  },
+  {
+    id: "fam2c",
+    group: "family",
+    name: "University fees for your cousin",
+    blurb: "Three years of somebody else's reading list.",
+    price: 30000,
+    fx: { morale: 5, legacy: 1 },
+    said: [
+      "She is the first in the family to go. She is studying law, and has already told you that your image-rights deal is a disgrace.",
+    ],
+  },
+  {
+    id: "sty1",
+    group: "style",
+    name: "A suit that actually fits",
+    blurb: "Made by a man with pins in his mouth, over three fittings.",
+    price: 1800,
+    fx: { confidence: 3 },
+    said: [
+      "For the first time at an awards night you do not look as though you have borrowed it. The tailor has asked you not to put your phone in the pocket, ever.",
+    ],
+  },
+  {
+    id: "sty2",
+    group: "style",
+    name: "A tattoo sleeve",
+    blurb: "Nine sittings. A lion, a clock, a date, and a rose for your nan.",
+    price: 2600,
+    minAge: 18,
+    fx: { confidence: 2, media: 2, followers: 0.02 },
+    said: [
+      "Your nan asks why the rose has a sword through it. You don't know. The lion, on reflection, looks worried.",
+    ],
+  },
+  {
+    id: "sty3",
+    group: "style",
+    name: "A dog",
+    blurb: "Four legs, no interest in football, and thrilled to see you whatever the score.",
+    price: 1500,
+    upkeep: 1400,
+    fx: { morale: 7 },
+    said: [
+      "It has eaten a shin pad and one of the good boots. It greets you after a five-nil defeat as though you had won the league. Worth every penny.",
+    ],
+  },
+  {
+    id: "sty4",
+    group: "style",
+    name: "A pool table for the spare room",
+    blurb: "Full size. The room, it turns out, is not.",
+    price: 3500,
+    fx: { morale: 3 },
+    said: [
+      "Two of the six pockets can only be played with the short cue and the window open. The lads come round anyway.",
+    ],
+  },
+  {
+    id: "sty5",
+    group: "style",
+    name: "A private number plate",
+    blurb: "Your initials and your squad number, more or less, if you squint.",
+    price: 7000,
+    minAge: 17,
+    flash: true,
+    fx: { confidence: 2, media: 2, fans: -1 },
+    said: [
+      "It is supposed to spell your name. From behind it spells something else. A lorry driver has pointed this out, with gestures.",
+    ],
+  },
+  {
+    id: "sty6",
+    group: "style",
+    name: "A hot tub for the garden",
+    blurb: "Seats six. Lights up. The physio calls it 'hydrotherapy' so you can too.",
+    price: 6500,
+    upkeep: 500,
+    minAge: 18,
+    fx: { morale: 4, fitness: 1 },
+    said: [
+      "The neighbours have complained about the lights and then, a week later, asked whether they could have a go.",
+    ],
+  },
+  {
+    id: "sty7",
+    group: "style",
+    name: "A home cinema",
+    blurb: "Twelve reclining seats and a screen the size of a penalty area.",
+    price: 28000,
+    minAge: 18,
+    fx: { morale: 5 },
+    said: [
+      "You have watched one film in it. The rest of the time it shows your own highlights, which the family has started calling 'the news'.",
+    ],
+  },
+  {
+    id: "sty8",
+    group: "style",
+    name: "A koi pond",
+    blurb: "Eleven fish, each named after a former team-mate.",
+    price: 18000,
+    upkeep: 1200,
+    minAge: 18,
+    fx: { morale: 4 },
+    said: [
+      "A heron has had the left-back. The others are fine. You sit by it after bad games and, somehow, it helps.",
+    ],
+  },
+  {
+    id: "sty9",
+    group: "style",
+    name: "A portrait in oils",
+    blurb: "You, in full kit, six feet tall, by an artist who usually does horses.",
+    price: 12000,
+    flash: true,
+    fx: { confidence: 3, media: 2 },
+    said: [
+      "It hangs on the stairs. The eyes follow you. Your legs, it has to be said, have been painted by a man who usually does horses.",
+    ],
+  },
+  {
+    id: "sty10",
+    group: "style",
+    name: "A box at the darts, for the lads",
+    blurb: "Twelve seats, a free bar and a fancy-dress theme you will regret.",
+    price: 4000,
+    repeat: "summer",
+    minAge: 18,
+    fx: { morale: 5, trust: 1 },
+    said: [
+      "You went as a traffic cone. So, independently, did the centre-half. There is a photograph, and the club shop has asked about printing it.",
+    ],
+  },
+  {
+    id: "sty11",
+    group: "style",
+    name: "A racehorse, all four legs",
+    blurb: "Trained in a village you can't find, by a man who calls you 'the owner'.",
+    price: 85000,
+    upkeep: 30000,
+    flash: true,
+    minAge: 18,
+    fx: { morale: 5, media: 4, followers: 0.02 },
+    said: [
+      "It has run four times and finished, in order, eighth, ninth, eighth and 'pulled up'. The trainer says it is 'still learning'. It is seven.",
+    ],
+  },
+  {
+    id: "char0",
+    group: "charity",
+    repeat: "summer",
+    name: "Boots for the kids who haven't got any",
+    blurb: "Forty pairs, every size, left at the academy door with no name on.",
+    price: 900,
+    fx: { morale: 4, legacy: 1 },
+    said: [
+      "Nobody is told who it was. The kit man knows, because the kit man knows everything, and he has decided to like you.",
+    ],
+  },
+  {
+    id: "char1b",
+    group: "charity",
+    repeat: "summer",
+    name: "Keep the food bank's van on the road for a year",
+    blurb: "Fuel, insurance, tyres, and a driver called Maureen.",
+    price: 12000,
+    fx: { morale: 5, fans: 4, legacy: 1 },
+    said: [
+      "Maureen has asked whether you could do a Tuesday. You do a Tuesday. You are told you stack tins wrongly, and are shown how.",
+    ],
+  },
+  {
+    id: "char2b",
+    group: "charity",
+    name: "A sensory room at the children's hospital",
+    blurb: "Lights, sounds, soft floors, and a small plaque you asked them not to put up.",
+    price: 150000,
+    fx: {
+      morale: 7,
+      fans: 6,
+      legacy: 2,
+      memory: "Paid for a room at the children's hospital and asked for no plaque.",
+    },
+    said: [
+      "They put the plaque up anyway, very small, behind the door. A nurse sends you a photograph every new year of whoever is using it.",
+    ],
+  },
+  {
+    id: "inv1",
+    group: "invest",
+    repeat: "many",
+    max: 10,
+    name: "A dull fund your accountant likes",
+    blurb: "It tracks something. Nobody has ever got excited about it, which is the idea.",
+    price: 10000,
+    yield: 0.05,
+    risk: 0.01,
+    fx: { morale: 1 },
+    said: [
+      "Your accountant looks at you with something close to pride. It lasts until he sees the car.",
+    ],
+  },
+  {
+    id: "inv2",
+    group: "invest",
+    name: "Fine wine, in a warehouse you'll never see",
+    blurb: "Forty cases of something French. You are not allowed to drink it.",
+    price: 60000,
+    yield: 0.07,
+    risk: 0.05,
+    minAge: 18,
+    fx: { confidence: 1 },
+    said: [
+      "A certificate arrives saying you own it. You have never seen a bottle. The man on the phone says that is 'very much how it works'.",
+    ],
+  },
+  {
+    id: "inv3",
+    group: "invest",
+    repeat: "many",
+    max: 5,
+    name: "The coin your team-mate swears by",
+    blurb: "He has shown you a graph on his phone. The graph goes up.",
+    price: 20000,
+    yield: 0.3,
+    risk: 0.35,
+    minAge: 18,
+    fx: { morale: 2 },
+    said: [
+      "He says it can't go down. He also said the left-back wouldn't cut inside. You have written the password on a piece of paper and lost the paper.",
+    ],
+  },
+  {
+    id: "inv4",
+    group: "invest",
+    name: "A stake in a start-up that delivers things",
+    blurb: "Two founders, a beanbag and an app. They call you 'a strategic partner'.",
+    price: 250000,
+    yield: 0.16,
+    risk: 0.2,
+    minAge: 18,
+    fx: { media: 2 },
+    said: [
+      "You are sent a hooded top with the logo on and invited to a 'town hall'. It is held in a car park. There is a food truck.",
+    ],
+  },
+  {
+    id: "inv5",
+    group: "invest",
+    name: "A share in a non-league club",
+    blurb: "Two per cent, a seat on the board, and a say in the colour of the nets.",
+    price: 120000,
+    yield: 0.02,
+    risk: 0.1,
+    minAge: 21,
+    fx: { fans: 3, legacy: 1 },
+    said: [
+      "Your first board meeting lasts three hours and is entirely about the tea urn. You vote for the new urn. It is carried, four to three.",
     ],
   },
 ];
@@ -500,9 +1090,12 @@ export function quote(g: Game, id: string): Quote | null {
   } else if (owned > 0) why = "Yours";
   const cost = Math.max(0, it.price - tradeIn);
   if (!why && it.minAge && g.age < it.minAge) why = `Not until you're ${it.minAge}`;
+  if (!why && it.needs && !g.people.family.partner) why = "Somebody to take, first";
+  if (!why && it.needs === "unwed" && g.people.family.married) why = "Already said yes";
   // The shops are open all year. Only a holiday has to wait for the break, and nothing sells to a retired man's save.
   if (!why && OVER.includes(g.phase)) why = "The career is over";
-  if (!why && it.group === "holiday" && g.phase !== "hub") why = "Holidays wait for the summer break";
+  if (!why && it.group === "holiday" && g.phase !== "hub")
+    why = "Holidays wait for the summer break";
   if (!why && cost > g.savings) why = `${money(cost - g.savings)} short`;
   const after = g.savings - cost;
   const b = budgetOf(g);
@@ -605,7 +1198,8 @@ export function settleYear(g: Game, rng: Rng): string[] {
     if (!group) break;
     const cur = rung(g, group);
     if (!cur) break;
-    const down = group === "home" ? ladder(group).find((x) => x.tier === cur.tier! - 1) : undefined;
+    const rungs = ladder(group);
+    const down = group === "home" ? rungs[rungs.indexOf(cur) - 1] : undefined;
     const back = roundMoney(
       (cur.price - (down?.price ?? 0)) * (RESALE[group] ?? 0.5) * (group === "home" ? 0.9 : 0.8),
     );
@@ -656,7 +1250,8 @@ export function worthOf(g: Game): Worth {
   let assets = 0;
   for (const { it, n } of held(g)) {
     if (it.group === "home" || it.group === "property") assets += it.price * n;
-    else if (it.group === "business") assets += Math.round(it.price * 0.7) * n;
+    else if (it.group === "business" || it.group === "invest")
+      assets += Math.round(it.price * 0.7) * n;
     else if (it.group === "car" || it.group === "watch")
       assets += Math.round(it.price * (RESALE[it.group] ?? 0.5) * 0.8) * n;
   }

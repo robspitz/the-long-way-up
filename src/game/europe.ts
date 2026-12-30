@@ -8,7 +8,7 @@ import type { CardDef, Euro, Game, Rng } from "./types";
  * Continental football: who qualifies from each top flight, what the season
  * in it looks like, and how far the club gets.
  */
-type Conf = "UEFA" | "CONMEBOL" | "AFC" | "CONCACAF";
+type Conf = "UEFA" | "CONMEBOL" | "AFC" | "CONCACAF" | "CAF" | "OFC";
 interface Zone {
   conf: Conf;
   /** Finishing places that earn the first, second and third competition. */
@@ -24,6 +24,8 @@ const COMPS: Record<Conf, [string, string | null, string | null]> = {
   CONMEBOL: ["Copa Libertadores", "Copa Sudamericana", null],
   AFC: ["AFC Champions League Elite", "AFC Champions League Two", null],
   CONCACAF: ["CONCACAF Champions Cup", null, null],
+  CAF: ["CAF Champions League", "CAF Confederation Cup", null],
+  OFC: ["OFC Champions League", null, null],
 };
 /** How good the field is in each competition, on the same scale as club ratings. */
 const LEVEL: Record<Conf, [number, number, number]> = {
@@ -31,6 +33,8 @@ const LEVEL: Record<Conf, [number, number, number]> = {
   CONMEBOL: [73, 68, 68],
   AFC: [68, 61, 61],
   CONCACAF: [68, 68, 68],
+  CAF: [64, 58, 58],
+  OFC: [46, 46, 46],
 };
 
 const Z = (conf: Conf, a: number, b: number, c: number, cup: Zone["cup"], qual = false): Zone => ({
@@ -75,6 +79,18 @@ export const EURO_ZONES: Record<string, Zone> = {
   spl2: Z("AFC", 3, 1, 0, 1),
   qsl: Z("AFC", 2, 1, 0, 1),
   mls: Z("CONCACAF", 4, 0, 0, 1),
+  mex: Z("CONCACAF", 4, 0, 0, 1),
+  rsa: Z("CAF", 2, 1, 0, 2),
+  mar: Z("CAF", 2, 1, 0, 2),
+  nga: Z("CAF", 2, 1, 0, 2),
+  chn: Z("AFC", 2, 1, 0, 1),
+  ind: Z("AFC", 0, 1, 0, 2),
+  uru: Z("CONMEBOL", 4, 4, 0, 1),
+  ukr: Z("UEFA", 1, 0, 2, 2, true),
+  wal: Z("UEFA", 1, 0, 2, 3, true),
+  irl: Z("UEFA", 1, 0, 2, 3, true),
+  nzl: Z("OFC", 2, 0, 0, 0),
+  // Russian clubs are shut out of European competition, so the league has no places here.
 };
 
 /** The top flight whose rules cover this league: itself, or the one above with the same cup. */
@@ -237,11 +253,11 @@ const FOES: Record<string, string[]> = {};
 /** Who is still playing qualifiers in July: champions of small leagues, not the big names. */
 const QUALIFIER_SIDES: Record<Conf, string[]> = {
   UEFA: [
-    "Shamrock Rovers",
+    "Linfield",
     "Flora Tallinn",
     "KÍ Klaksvík",
     "Lincoln Red Imps",
-    "The New Saints",
+    "FC Santa Coloma",
     "HJK Helsinki",
     "Žalgiris",
     "Ludogorets",
@@ -265,6 +281,8 @@ const QUALIFIER_SIDES: Record<Conf, string[]> = {
   ],
   AFC: ["Kitchee", "Bangkok United", "Selangor", "Lion City Sailors", "Hanoi FC"],
   CONCACAF: ["Saprissa", "Alajuelense", "Comunicaciones", "Cavalier", "Forge FC"],
+  CAF: ["Simba", "Young Africans", "ASEC Mimosas", "Petro de Luanda", "Horoya", "Stade Malien"],
+  OFC: ["Hekari United", "Rewa", "AS Pirae", "Ifira Black Bird", "Lupe ole Soaga"],
 };
 
 export function euroFoe(g: Game, salt: number, qualifier = false): string {
@@ -279,7 +297,9 @@ export function euroFoe(g: Game, salt: number, qualifier = false): string {
     UEFA: [],
     CONMEBOL: ["Peñarol", "Colo-Colo", "Olimpia", "LDU Quito", "Atlético Nacional"],
     AFC: ["Persepolis", "Buriram United", "Shanghai Port", "Johor Darul Ta'zim"],
-    CONCACAF: ["Club América", "Monterrey", "Tigres", "Cruz Azul", "Toluca", "Saprissa"],
+    CONCACAF: ["Saprissa", "Alajuelense", "Herediano", "Olimpia", "Comunicaciones"],
+    CAF: ["Al Ahly", "Zamalek", "Espérance de Tunis", "TP Mazembe", "Simba", "Pyramids", "USM Alger"],
+    OFC: ["Hienghène Sport", "Rewa", "AS Tiga Sport", "Solomon Warriors", "Hekari United"],
   };
   const lv = e && e.tier > 0 ? level(e) : 72;
   const key = `${conf}:${mine}:${lv}:${g.clubId}`;

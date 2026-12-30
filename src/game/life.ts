@@ -1,5 +1,6 @@
 import { myClub } from "./core";
 import type { CardDef, Game } from "./types";
+import { MORE_LIFE } from "./more/life";
 
 const fam = (g: Game) => g.people.family;
 const flag = (g: Game, k: string) => g.flags[k] ?? 0;
@@ -1202,7 +1203,7 @@ export const CURVEBALLS: CardDef[] = [
     curve: "Divorce",
     title: "The Kitchen Table",
     when: (g) => fam(g).married !== null && g.year - (fam(g).married ?? g.year) >= 3,
-    body: "{partner} says it calmly, at the kitchen table, on a Tuesday: this isn't working, and hasn't been for some time. Too many hotels, too many Christmases built round a fixture list. Nobody has done anything dreadful. That almost makes it harder.",
+    body: "{partner} says it calmly, at the kitchen table, on a Tuesday: this isn't working, and hasn't been for some time. Too many hotels, too many family occasions built round a fixture list. Nobody has done anything dreadful. That almost makes it harder.",
     choices: [
       {
         label: "Settle it fairly and quietly. Half is half.",
@@ -1542,7 +1543,7 @@ export const CURVEBALLS: CardDef[] = [
       {
         label: "Borrow it from {mate} and call it quits.",
         win: [
-          "{mate} lends you the money without asking why, which is worse than if he had. You pay him back by Christmas. The apps are still on your phone. You both know this hasn't really been dealt with.",
+          "{mate} lends you the money without asking why, which is worse than if he had. You pay him back by the new year. The apps are still on your phone. You both know this hasn't really been dealt with.",
           {
             moneyW: -6,
             morale: -6,
@@ -1914,3 +1915,5 @@ export const AFTER_OPTIONS: { id: string; title: string; blurb: string }[] = [
     blurb: "No phone. A bar with the football on. Lunch at three.",
   },
 ];
+
+LIFE_EVENTS.push(...MORE_LIFE);

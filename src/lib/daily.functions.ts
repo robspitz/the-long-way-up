@@ -105,33 +105,42 @@ export const submitDailyScore = createServerFn({ method: "POST" })
         day: z.string().max(10),
         name: z.string().trim().min(1).max(28),
         score: z.number().int().min(0).max(DAILY_SCORE_CAP),
-        clubId: z.string().max(60).regex(/^[a-z0-9-]*$/),
-        deviceId: z.string().min(8).max(64).regex(/^[A-Za-z0-9-]+$/),
+        clubId: z
+          .string()
+          .max(60)
+          .regex(/^[a-z0-9-]*$/),
+        deviceId: z
+          .string()
+          .min(8)
+          .max(64)
+          .regex(/^[A-Za-z0-9-]+$/),
       })
       .parse(d),
   )
-  .handler(async ({ data }): Promise<{ saved: boolean; already: boolean; error: string | null }> => {
-    const today = ukDay();
-    if (!isDay(data.day) || (data.day !== today && data.day !== dayBefore(today)))
-      return { saved: false, already: false, error: "That challenge has closed." };
-    try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin.from("daily_scores").insert({
-        day: data.day,
-        name: data.name,
-        score: data.score,
-        club_id: data.clubId,
-        device_id: data.deviceId,
-      });
-      if (error) {
-        // One scored run per device per day: a second one is told so, not treated as a fault.
-        if (error.code === "23505") return { saved: false, already: true, error: null };
-        console.error("daily submit", error);
+  .handler(
+    async ({ data }): Promise<{ saved: boolean; already: boolean; error: string | null }> => {
+      const today = ukDay();
+      if (!isDay(data.day) || (data.day !== today && data.day !== dayBefore(today)))
+        return { saved: false, already: false, error: "That challenge has closed." };
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.from("daily_scores").insert({
+          day: data.day,
+          name: data.name,
+          score: data.score,
+          club_id: data.clubId,
+          device_id: data.deviceId,
+        });
+        if (error) {
+          // One scored run per device per day: a second one is told so, not treated as a fault.
+          if (error.code === "23505") return { saved: false, already: true, error: null };
+          console.error("daily submit", error);
+          return { saved: false, already: false, error: "The score couldn't be saved." };
+        }
+        return { saved: true, already: false, error: null };
+      } catch (e) {
+        console.error("daily submit", e);
         return { saved: false, already: false, error: "The score couldn't be saved." };
       }
-      return { saved: true, already: false, error: null };
-    } catch (e) {
-      console.error("daily submit", e);
-      return { saved: false, already: false, error: "The score couldn't be saved." };
-    }
-  });
+    },
+  );

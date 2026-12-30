@@ -88,10 +88,16 @@ describe("who goes into Europe", () => {
   it("does the same for every national cup in the game", () => {
     for (const id of Object.keys(EURO_ZONES)) {
       const L = getLeague(id);
+      const z = EURO_ZONES[id]!;
       const t = qualifies(L, L.size, true);
-      expect(t, id).not.toBeNull();
-      expect(t?.via, id).toBe(`${L.cup} winners`);
-      expect(qualifies(L, 1, false)?.tier, id).toBe(1);
+      // New Zealand's cup leads nowhere; everywhere else the cup winners travel.
+      if (z.cup === 0) expect(t, id).toBeNull();
+      else {
+        expect(t, id).not.toBeNull();
+        expect(t?.via, id).toBe(`${L.cup} winners`);
+      }
+      // India's champions go into the second Asian competition, not the first.
+      expect(qualifies(L, 1, false)?.tier, id).toBe(z.places[0] > 0 ? 1 : 2);
       expect(qualifies(L, L.size, false), id).toBeNull();
     }
     expect(qualifies(getLeague("spl"), 6, true)?.name).toBe("Europa League");

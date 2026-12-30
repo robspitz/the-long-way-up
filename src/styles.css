@@ -139,6 +139,15 @@
   * {
     border-color: var(--color-border);
   }
+  /* Taps answer at once: no double-tap zoom delay on anything pressable. */
+  button,
+  a,
+  [role="button"],
+  [role="option"],
+  input,
+  label {
+    touch-action: manipulation;
+  }
   html {
     background-color: var(--background);
     transition: background-color 500ms ease;

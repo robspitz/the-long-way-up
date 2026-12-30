@@ -30,7 +30,7 @@ const SUMMER_MONTHS = [
   "November",
   "December",
 ];
-const SUMMER_LANDS = new Set(["NOR", "SWE", "KOR", "BRA", "ARG"]);
+const SUMMER_LANDS = new Set(["NOR", "SWE", "KOR", "BRA", "ARG", "CHN", "URU", "NZL", "IRL"]);
 export const isSummerLeague = (L: League) => SUMMER_LANDS.has(L.country);
 /** The ten months of a league's season, in the order it plays them. */
 export const monthsOf = (L: League) => (isSummerLeague(L) ? SUMMER_MONTHS : MONTHS);

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, PiggyBank, ShoppingBag } from "lucide-react";
 import { money, pounds } from "@/game/core";
 import {
@@ -271,9 +271,13 @@ export function MoneyScreen({
   const r = g.receipt;
   const [showRest, setShowRest] = useState(false);
   // What he can pay for today comes first, cheapest first; the thing he has just bought stays put.
-  const can = SHOP.filter((it) => quote(g, it.id)?.ok || r?.id === it.id).sort(
-    (x, y) => (quote(g, x.id)?.cost ?? 0) - (quote(g, y.id)?.cost ?? 0),
+  const [grp, setGrp] = useState<string>("all");
+  const quotes = useMemo(() => new Map(SHOP.map((it) => [it.id, quote(g, it.id)])), [g]);
+  const can = SHOP.filter((it) => quotes.get(it.id)?.ok || r?.id === it.id).sort(
+    (x, y) => (quotes.get(x.id)?.cost ?? 0) - (quotes.get(y.id)?.cost ?? 0),
   );
+  const canGroups = SHOP_GROUPS.filter((gr) => can.some((it) => it.group === gr.id));
+  const shown = grp === "all" ? can : can.filter((it) => it.group === grp);
   const canIds = new Set(can.map((it) => it.id));
   const rest = SHOP.filter((it) => !canIds.has(it.id));
   const cheapest = Math.min(...rest.map((it) => it.price));
@@ -312,7 +316,30 @@ export function MoneyScreen({
             </p>
           ) : (
             <div className="space-y-2">
-              {can.map((it) => (
+              {canGroups.length > 2 && (
+                <div
+                  className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+                  data-testid="shop-filter"
+                >
+                  {[{ id: "all", name: `All (${can.length})` }, ...canGroups].map((gr) => (
+                    <button
+                      key={gr.id}
+                      type="button"
+                      aria-pressed={grp === gr.id}
+                      onClick={() => setGrp(gr.id)}
+                      className={cn(
+                        "h-9 shrink-0 rounded-full border px-3 text-sm font-semibold whitespace-nowrap",
+                        grp === gr.id
+                          ? "border-primary bg-selected text-primary"
+                          : "border-border bg-card text-muted-foreground",
+                      )}
+                    >
+                      {gr.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {(shown.length ? shown : can).map((it) => (
                 <div key={it.id}>
                   <div className="label-caps mb-0.5 px-1">{groupName(it)}</div>
                   <ItemCard g={g} it={it} onBuy={onBuy} receipt={r?.id === it.id ? r : null} />

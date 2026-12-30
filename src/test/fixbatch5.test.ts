@@ -85,7 +85,7 @@ describe("one match, one state", () => {
           bad.push(`clean sheet story at ${pill}: ${c.id}`);
         if (stakes.includes(c.id)) {
           // South America has a dozen continental places; Europe about six.
-          const st = stakeAt(g, c.fix ?? c.at ?? 0, ["BRA", "ARG"].includes(myClub(g).league.country) ? 12 : 6);
+          const st = stakeAt(g, c.fix ?? c.at ?? 0, ["BRA", "ARG", "URU"].includes(myClub(g).league.country) ? 12 : 6);
           if (!st) bad.push(`${c.id} with nothing riding on it`);
           if (st && (c.id === "sixpointer" || c.id === "survival_day") && st.kind !== "down")
             bad.push(`${c.id} for a side ${st.kind}`);

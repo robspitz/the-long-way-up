@@ -57,16 +57,15 @@ Crash after the newspaper (29 Dec) — done
 - [x] A failed move keeps the career and shows a reload notice; open tabs check for a new build on focus, every few minutes and after a crash.
 - [x] Regression tests: Continue after every back page, saves from five earlier builds, play-off follow-on.
 
-## Release brief 29-30 Dec (in progress)
-- [ ] 1. Big-match scores add up from half-time to full-time (audit + tests)
-- [ ] 1b. No "contract expiring" story after a renewal until the deal's last year
-- [ ] Retire button on offers and summer screens; league and age on season-by-season rows
-- [ ] 2. Religion stories only for nations where it applies
-- [ ] 3. All UN nations (no Palestine), searchable picker, call-up tiers
-- [ ] 7. Daily Challenge, leaderboard, streak, share image
-- [ ] 4. Bigger shop, purchases shown in the profile
-- [ ] New leagues: Mexico, South Africa, China, India, Morocco, Honduras, Uruguay, Ukraine, Russia, Nigeria, New Zealand, Wales, Ireland
-- [ ] 5. Roughly double the stories in every category
-- [ ] 6. Realism pass
-- [ ] Tap responsiveness on phones
-- [ ] Publish and check the live site
+## Release brief 29-30 Dec (done)
+- [x] Big-match scores add up from half-time to full-time; no contract-expiring story after a renewal
+- [x] Retire button on offers and summer screens; league and age on season rows
+- [x] Religion stories only where taken seriously; all UN nations (no Palestine) with a searchable picker
+- [x] Daily Challenge, leaderboard, streak, share image
+- [x] Bigger shop; 13 new leagues with real badges; stories roughly doubled
+- [x] Realism: managers change more often, veterans win fewer caps (wages, fees, ages and points checked and left)
+- [x] Taps: saving deferred off the tap
+
+Open from the release brief:
+- [ ] Tap responsiveness is not measured on a real phone yet; check the published site's figures after a day of traffic.
+- [ ] New nations have no kit colours of their own on the national sticker (fallback colours).

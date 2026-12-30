@@ -1,5 +1,6 @@
 import { clamp, myClub, overall } from "./core";
 import type { CardDef, Game } from "./types";
+import { MORE_GK_MOMENTS } from "./more/moments";
 
 /**
  * Goalkeepers live a different life. Stories written for outfield players are retold here
@@ -1488,3 +1489,5 @@ export const GK_MEMORY: Record<string, [string, string]> = {
   cup_final_pen: ["the cup final shoot-out", "the cup final shoot-out that got away"],
   debut: ["the debut in goal", "the debut nobody mentions"],
 };
+
+GK_MOMENTS.push(...MORE_GK_MOMENTS);

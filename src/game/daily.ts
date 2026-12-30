@@ -82,7 +82,11 @@ export function dailyScore(g: Game): number {
   pts += Math.round(Math.max(0, s.peak - 50) ** 2 * 3);
   for (const t of s.trophies)
     pts +=
-      t.name === "Ballon d'Or" || t.name === "World Cup" ? 2500 : MAJOR_POT.test(t.name) ? 600 : 250;
+      t.name === "Ballon d'Or" || t.name === "World Cup"
+        ? 2500
+        : MAJOR_POT.test(t.name)
+          ? 600
+          : 250;
   return Math.max(0, Math.min(DAILY_SCORE_CAP, Math.round(pts)));
 }
 

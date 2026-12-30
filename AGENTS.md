@@ -34,7 +34,7 @@ use the editor.
 ## Project rules
 
 - Game rules live in `src/game` as pure functions that take a state and an injected random source and return a new state; screens in `src/components/game` only render and call them. Why: careers can be simulated in tests with a seeded generator.
-- No backend: the whole career is one serialisable object saved to browser local storage, read only after mount. Why: free, no sign-up, and no hydration mismatch.
+- Careers are one serialisable object per slot (career, daily) in browser local storage, read only after mount; the only server data is the Daily Challenge leaderboard (`daily_scores` in Lovable Cloud, via `src/lib/daily.functions.ts`). Why: free, no sign-up, no hydration mismatch; scores need a shared table.
 - Balancing changes are checked with the career simulation in `src/test/sim.ts` (`bunx vitest run`). Why: growth, endings and peaks interact.
 - Club badges are hotlinked from TheSportsDB's CDN via the id-to-URL map in `src/game/badges.ts`; `Crest` falls back to the CSS crest when a club has no entry or the image fails. Why: no image files in the repo, and the game must still look right offline.
 - Rules that depend on career mode read it through `isNW(g)`; saves from before modes existed have no mode and count as the normal one. Why: old saves keep working.
@@ -63,3 +63,6 @@ use the editor.
 - Back pages: `press.ts` writes, engine `press` pastes into `g.pages`; the sticker album is derived by `album` in `stickers.ts`, never saved. Why: it matches the career.
 - Real managers: `managers.ts` by club id; `setManager` picks from the seed, not the dice. Why: one place to edit.
 - Home life is data in `home.ts` (`pickConundrum`, `partnerView`); January parks the season in `g.jan`, and a move re-deals the rest (`buildSeason({ from })`).
+- Stories written in the short form live in `src/game/more/` (`card()` in `build.ts`) and are pushed into their pools. Why: new content is a few lines of data.
+- Nations are rows in `nations.ts`; `faith` is set only where religion is part of daily life, and faith stories gate on `faithIs`. Why: no mismatched religion story.
+- The Daily Challenge start derives from the UK date in `daily.ts`; `dailyDay.ts` imports nothing from the game. Why: the server validates days without loading the engine.

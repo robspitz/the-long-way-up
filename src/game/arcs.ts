@@ -555,7 +555,7 @@ export const ARC_EVENTS: CardDef[] = [
       {
         label: "Make this loan the one that turns permanent.",
         win: [
-          "You stop calling it a loan. You find a flat, learn the tea lady's name and tell the local paper you'd 'love to stay'. By Christmas the chairman has started looking down the back of the sofa for a fee.",
+          "You stop calling it a loan. You find a flat, learn the tea lady's name and tell the local paper you'd 'love to stay'. By the new year the chairman has started looking down the back of the sofa for a fee.",
           { fans: 10, trust: 8, morale: 6, flag: "escape" },
         ],
       },
@@ -1978,7 +1978,7 @@ export const JANUARY_CARDS: CardDef[] = [
         label: "Ask what you'd have to do to change his mind.",
         check: { cat: "ment", diff: 0, bonus: { Quiet: 6, Professional: 6 } },
         win: [
-          "He gives you a list of three things, one of which you can fix by Friday. You fix all three by Easter.",
+          "He gives you a list of three things, one of which you can fix by Friday. You fix all three by the spring.",
           { trust: 6, grow: "ment", form: 3 },
         ],
         lose: [

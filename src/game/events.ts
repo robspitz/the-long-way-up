@@ -1,6 +1,7 @@
 import { isAbroadNow, isNW, myClub, settledNow } from "./core";
 import { euroNow } from "./europe";
 import type { CardDef, Game } from "./types";
+import { MORE_ABROAD, MORE_EVENTS } from "./more/events";
 
 const lowLeague = (g: Game) => myClub(g).league.base <= 58;
 const rich = (g: Game) => g.wage >= 8000;
@@ -721,7 +722,7 @@ export const EVENTS: CardDef[] = [
       {
         label: "Follow the rules. Help with the washing up.",
         win: [
-          "By Christmas you're getting the big Yorkshire pudding. She comes to home games and shouts at the referee on your behalf.",
+          "By the new year you're getting the big Yorkshire pudding. She comes to home games and shouts at the referee on your behalf.",
           { morale: 8, fitness: 5, fans: 2 },
         ],
       },
@@ -1536,7 +1537,7 @@ export const ABROAD_EVENTS: CardDef[] = [
       {
         label: "Go fully native.",
         win: [
-          "Within a month you can't remember doing it any other way. You go home at Christmas and are unbearable about {unbearable}.",
+          "Within a month you can't remember doing it any other way. You go home at new year and are unbearable about {unbearable}.",
           { settle: 22, morale: 6, fitness: 4 },
         ],
       },
@@ -1654,7 +1655,7 @@ export const SPAIN_EVENTS: CardDef[] = [
     id: "spain_fiesta",
     title: "Fiesta",
     when: inSpain,
-    body: "The whole town has closed for [its patron saint|the feast of somebody whose statue is carried round the square twice|a week-long party nobody can properly explain]. There are fireworks at noon. {mate} is at your door with a neckerchief and says you're coming.",
+    body: "The whole town has closed for [its annual fiesta|the week the bulls come through|a week-long party nobody can properly explain]. There are fireworks at noon. {mate} is at your door with a neckerchief and says you're coming.",
     choices: [
       {
         label: "Go. Obviously.",
@@ -1791,7 +1792,7 @@ export const PART_TIME_EVENTS: CardDef[] = [
         label: "Do extra on your own. Mornings, before work.",
         check: { cat: "phys", bonus: { Professional: 10, Engine: 8 } },
         win: [
-          "Hill sprints in the dark at half past five, watched by one dog walker who assumes you are being chased. By Christmas you are the fittest player in the division.",
+          "Hill sprints in the dark at half past five, watched by one dog walker who assumes you are being chased. By the new year you are the fittest player in the division.",
           { fitness: 8, form: 6, grow: "phys", morale: -2 },
         ],
         lose: [
@@ -2321,3 +2322,7 @@ export const NW_EVENTS: CardDef[] = [
     ],
   },
 ];
+
+// The second helping, written in the short form.
+EVENTS.push(...MORE_EVENTS);
+ABROAD_EVENTS.push(...MORE_ABROAD);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BookOpen, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import {
   AlertDialog,
@@ -40,7 +40,9 @@ import {
   swapSticker,
 } from "@/game/engine";
 import type { Game as GameState, Rng } from "@/game/types";
+import { startDaily } from "@/game/daily";
 import { Create } from "./Create";
+import { BoardScreen, DAILY_KEY, DailyBadge, DailyCard, DailyResult, beginDaily } from "./Daily";
 import { AfterScreen, ChallengesScreen, SeasonTicker } from "./Phase2";
 import { EpilogueScreen, StoryScreen } from "./Phase3";
 import { BookContext, ScrapbookScreen, type BookTab } from "./Scrapbook";
@@ -134,12 +136,18 @@ function Title({
   onNew,
   onContinue,
   onChallenges,
+  onDaily,
+  onDailyResume,
+  onBoard,
 }: {
   hasSave: boolean;
   saveName: string;
   onNew: () => void;
   onContinue: () => void;
   onChallenges: () => void;
+  onDaily: (name: string, day: string) => void;
+  onDailyResume: () => void;
+  onBoard: (day: string) => void;
 }) {
   return (
     <div className="flex min-h-[78dvh] flex-col justify-center">
@@ -173,7 +181,15 @@ function Title({
           <Crest key={id} clubId={id} size={40} eager />
         ))}
       </div>
-      <div className="rise-in mt-8 space-y-2.5" style={{ animationDelay: "250ms" }}>
+      <div className="rise-in mt-7" style={{ animationDelay: "150ms" }}>
+        <DailyCard
+          careerName={hasSave ? saveName : ""}
+          onPlay={onDaily}
+          onResume={onDailyResume}
+          onBoard={onBoard}
+        />
+      </div>
+      <div className="rise-in mt-5 space-y-2.5" style={{ animationDelay: "250ms" }}>
         {hasSave && <Btn onClick={onContinue}>Continue career</Btn>}
         {hasSave ? (
           <RestartDialog name={saveName} onConfirm={onNew}>
@@ -201,7 +217,10 @@ function Title({
 export function Game() {
   const [ready, setReady] = useState(false);
   const [g, setG] = useState<GameState | null>(null);
-  const [view, setView] = useState<"title" | "create" | "challenges" | "play">("title");
+  const [view, setView] = useState<"title" | "create" | "challenges" | "play" | "board">("title");
+  // The Daily Challenge is saved beside the career, never over it.
+  const [slot, setSlot] = useState<"career" | "daily">("career");
+  const [boardDay, setBoardDay] = useState("");
   const [pending, setPending] = useState<{ challenge: string | null; seed: number | null }>({
     challenge: null,
     seed: null,
@@ -224,15 +243,38 @@ export function Game() {
     setReady(true);
   }, []);
 
+  // Saving waits a beat so that writing the career never holds up the tap that changed it;
+  // leaving the page, or switching between the career and the daily, writes it at once.
+  const pendingSave = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!ready) return;
-    try {
-      if (g) window.localStorage.setItem(SAVE_KEY, JSON.stringify(g));
-      else window.localStorage.removeItem(SAVE_KEY);
-    } catch {
-      /* storage full or blocked: the game still plays */
-    }
-  }, [g, ready]);
+    const write = () => {
+      pendingSave.current = null;
+      try {
+        const key = slot === "daily" ? DAILY_KEY : SAVE_KEY;
+        if (g) window.localStorage.setItem(key, JSON.stringify(g));
+        else window.localStorage.removeItem(key);
+      } catch {
+        /* storage full or blocked: the game still plays */
+      }
+    };
+    pendingSave.current = write;
+    const t = window.setTimeout(write, 200);
+    return () => window.clearTimeout(t);
+  }, [g, ready, slot]);
+  useEffect(() => {
+    const flush = () => pendingSave.current?.();
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      flush();
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, []);
 
   // A page left open from an older build refreshes itself once the server has moved on.
   useEffect(() => watchForNewBuild(), []);
@@ -299,23 +341,56 @@ export function Game() {
   };
 
   // A rule that falls over must never take the page, or the career, with it.
+  // The rules run as a transition: the button answers the tap at once and the next screen
+  // follows. A second tap that lands before the first has been worked out is ignored.
+  const busy = useRef(false);
   const act = useCallback((fn: (s: GameState, rng: Rng) => GameState) => {
-    setG((s) => {
-      if (!s) return s;
-      const r = safeStep(s, fn);
-      if (r.error !== null) {
-        const error = r.error;
+    if (busy.current) return;
+    busy.current = true;
+    startTransition(() => {
+      setG((s) => {
         queueMicrotask(() => {
-          console.error(error);
-          reportLovableError(error, { boundary: "game_step" });
-          setTripped(true);
-          void reloadIfBehind("crash");
+          busy.current = false;
         });
-      }
-      return r.g;
+        if (!s) return s;
+        const r = safeStep(s, fn);
+        if (r.error !== null) {
+          const error = r.error;
+          queueMicrotask(() => {
+            console.error(error);
+            reportLovableError(error, { boundary: "game_step" });
+            setTripped(true);
+            void reloadIfBehind("crash");
+          });
+        }
+        return r.g;
+      });
     });
   }, []);
+  /** Back to the front screen; a daily run is put away and the career picked up again. */
+  const goTitle = () => {
+    pendingSave.current?.();
+    setShop(false);
+    setBook(null);
+    if (slot === "daily") {
+      setSlot("career");
+      setG(loadGame(window.localStorage.getItem(SAVE_KEY)));
+      setTicked(-1);
+    }
+    setView("title");
+  };
+  const openDaily = (dg: GameState) => {
+    pendingSave.current?.();
+    setShop(false);
+    setBook(null);
+    setSlot("daily");
+    setG(dg);
+    setTicked(dg.phase === "report" ? dg.seasonNo : -1);
+    setView("play");
+  };
   const restart = () => {
+    pendingSave.current?.();
+    if (slot === "daily") return goTitle();
     setShop(false);
     setBook(null);
     setG(null);
@@ -333,8 +408,18 @@ export function Game() {
         onContinue={() => setView("play")}
         onNew={() => (g ? restart() : setView("create"))}
         onChallenges={() => setView("challenges")}
+        onDaily={(name, day) => openDaily(startDaily(name, day, beginDaily(name, day).scored))}
+        onDailyResume={() => {
+          const dg = loadGame(window.localStorage.getItem(DAILY_KEY));
+          if (dg) openDaily(dg);
+        }}
+        onBoard={(day) => {
+          setBoardDay(day);
+          setView("board");
+        }}
       />
     );
+  else if (view === "board") body = <BoardScreen day={boardDay} onBack={() => setView("title")} />;
   else if (view === "challenges")
     body = (
       <ChallengesScreen
@@ -409,12 +494,15 @@ export function Game() {
     body = <StoryScreen g={g} story={g.story} onBack={() => act(leaveStory)} onNew={restart} />;
   else
     body = (
-      <Legacy
-        g={g}
-        onNew={restart}
-        onEpilogue={() => act(seeEpilogue)}
-        onStory={() => act(seeStory)}
-      />
+      <>
+        {g.daily && <DailyResult g={g} />}
+        <Legacy
+          g={g}
+          onNew={restart}
+          onEpilogue={() => act(seeEpilogue)}
+          onStory={() => act(seeStory)}
+        />
+      </>
     );
 
   const moneyOn =
@@ -456,11 +544,11 @@ export function Game() {
       <header className="flex h-14 items-center justify-between">
         <button
           type="button"
-          onClick={() => setView("title")}
+          onClick={goTitle}
           className="flex min-w-0 items-center gap-2 font-display text-sm font-extrabold uppercase tracking-[0.08em]"
         >
           <Logo className="size-9" decorative />
-          <span className="whitespace-nowrap">
+          <span className={view === "play" && g?.daily ? "sr-only" : "whitespace-nowrap"}>
             The Long Way <span className="text-primary">Up</span>
           </span>
         </button>
@@ -474,6 +562,7 @@ export function Game() {
           >
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </button>
+          {view === "play" && g?.daily && <DailyBadge g={g} />}
           {view === "play" && g && g.caps > 0 && (
             <span
               data-testid="caps-badge"
@@ -505,6 +594,7 @@ export function Game() {
           )}
           {view === "play" &&
             g &&
+            !g.daily &&
             g.phase !== "legacy" &&
             g.phase !== "epilogue" &&
             g.phase !== "story" && (

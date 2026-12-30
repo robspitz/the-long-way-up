@@ -1889,6 +1889,110 @@ const LOCAL: Record<string, { custom: string[]; bore: string[] }> = {
     ],
     bore: ["steak", "mate, which he will insist on pronouncing properly"],
   },
+  MEX: {
+    custom: [
+      "The season is two short seasons, each with its own champion, and nobody finds this strange.",
+      "Half the away grounds are a mile and a half up, and the ball does not come down.",
+      "Lunch is at three and lasts until it is time for dinner.",
+    ],
+    bore: ["proper tacos", "the altitude"],
+  },
+  RSA: {
+    custom: [
+      "The crowd plays a plastic horn for ninety minutes and you stop hearing it after a month.",
+      "Kick-off is at three in the heat or at half past seven in the cold, with nothing in between.",
+      "Every pre-match meal ends with a prayer and a song, and the singing is better than the football.",
+    ],
+    bore: ["a braai", "the sky"],
+  },
+  CHN: {
+    custom: [
+      "Away games are a three-hour flight and the squad sleeps through all of it.",
+      "Lunch arrives on a turntable and it is rude to stop it.",
+      "Everything is paid for with a phone, including the man who sells tea outside training.",
+    ],
+    bore: ["hot water with everything", "the high-speed trains"],
+  },
+  IND: {
+    custom: [
+      "Kick-off is at half past seven because nothing can be done outdoors before then.",
+      "Cricket is on every screen in the hotel, including the one in the lift.",
+      "The team bus has a police escort and still takes two hours.",
+    ],
+    bore: ["a proper curry", "the traffic"],
+  },
+  MAR: {
+    custom: [
+      "The supporters start singing two hours before kick-off and are still there when you leave.",
+      "Mint tea is poured from a great height and you are expected to have a third glass.",
+      "Training moves to the evening when the weather says so.",
+    ],
+    bore: ["mint tea", "the tifos"],
+  },
+  HON: {
+    custom: [
+      "Kick-off is at three in ninety-degree heat and nobody thinks to move it.",
+      "The bus to the away game takes seven hours and stops for baleadas.",
+      "The derby needs two police forces and a helicopter.",
+    ],
+    bore: ["baleadas", "the coffee"],
+  },
+  URU: {
+    custom: [
+      "Everybody carries a flask and a gourd, including the referee.",
+      "Three million people, and every one of them was a better player than you at fifteen.",
+      "Dinner is beef. Lunch was beef.",
+    ],
+    bore: ["the beef", "mate, which he carries in a leather case"],
+  },
+  UKR: {
+    custom: [
+      "Away trips are by overnight train, four to a compartment.",
+      "The canteen serves soup with every meal and it is always the right decision.",
+      "Games stop and start when they have to, and nobody complains.",
+    ],
+    bore: ["borscht", "the night trains"],
+  },
+  RUS: {
+    custom: [
+      "The longest away trip crosses seven time zones.",
+      "The league stops for three months in winter and everyone goes somewhere warm to train.",
+      "There is a sauna at the training ground and the manager holds meetings in it.",
+    ],
+    bore: ["the sauna", "the distances"],
+  },
+  NGA: {
+    custom: [
+      "Away games are a ten-hour road trip and the bus has views on potholes.",
+      "The home side has not lost here in years and the referee has noticed.",
+      "Training is at seven in the morning, before the sun gets involved.",
+    ],
+    bore: ["jollof rice", "the heat"],
+  },
+  NZL: {
+    custom: [
+      "Half the squad has a day job and training is after work.",
+      "Rugby is on in every bar and people are very kind about what you do.",
+      "The wind decides which end you want.",
+    ],
+    bore: ["flat whites", "the scenery"],
+  },
+  WAL: {
+    custom: [
+      "Training is on Tuesday and Thursday nights because everyone has work.",
+      "Most of the pitches are plastic and all of them are wet.",
+      "The league splits in two after the new year and nobody can explain it twice the same way.",
+    ],
+    bore: ["Welsh cakes", "the road signs"],
+  },
+  IRL: {
+    custom: [
+      "The season runs through the summer and the big games are on a Friday night.",
+      "Everybody knows everybody, and has an opinion on your cousin.",
+      "It rains sideways and the crowd stays out in it.",
+    ],
+    bore: ["a proper breakfast roll", "Friday night football"],
+  },
   KSA: {
     custom: [
       "Training is at ten at night because of the heat.",
@@ -2589,8 +2693,22 @@ function buildSeason(
     if (newMan?.when?.(g) && !g.recentEvents.slice(-2).includes("new_gaffer")) {
       evs.push(newMan);
       taken.add(newMan.id);
-    } else if (rng() < (quick ? 0.5 : 0.8))
-      evs.push(...drawDefs(LIFE_EVENTS, g, g.recentEvents, 1, rng, taken));
+    } else if (rng() < (quick ? 0.5 : 0.8)) {
+      // Meeting somebody, and what follows, is not left to the luck of a bigger pile of stories.
+      const due = LIFE_EVENTS.filter(
+        (d) =>
+          !taken.has(d.id) &&
+          !g.recentEvents.includes(d.id) &&
+          (g.seen[d.id] ?? 0) === 0 &&
+          d.choices.some((c) => c.win[1].partner === "meet" || c.win[1].kid) &&
+          (!d.when || d.when(g)),
+      );
+      const first = due.length && rng() < 0.5 ? due[Math.floor(rng() * due.length)] : undefined;
+      if (first) {
+        evs.push(first);
+        taken.add(first.id);
+      } else evs.push(...drawDefs(LIFE_EVENTS, g, g.recentEvents, 1, rng, taken));
+    }
   }
   evs.push(...drawDefs(EVENTS, g, g.recentEvents, Math.max(0, nE - evs.length), rng, taken));
   evs.length = Math.min(evs.length, nE);
@@ -3387,6 +3505,8 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   const card = currentCard(g);
   const ch = card?.choices[idx];
   if (!card || !ch || g.outcome) return g;
+  // Whatever the counter showed on this screen is banked before the choice can lower it.
+  if (g.cardMode === "season") bankGoal(g);
   // The till receipt is for the visit it was printed on.
   g.receipt = null;
   const lastPage = g.pages[g.pages.length - 1]?.id;
@@ -4493,11 +4613,12 @@ function simulateSeason(g: Game, rng: Rng) {
   let intlChance = 0;
   let won: ReturnType<typeof awardCaps> | null = null;
   if (g.intlActive) {
-    if (ovr1 < nat.lvl - 6 || (g.age >= 37 && ovr1 < nat.lvl)) {
+    if (ovr1 < nat.lvl - 6 || (g.age >= 35 && ovr1 < nat.lvl)) {
       g.intlActive = false;
       intlText = `${nat.name} have stopped calling. Nobody announced anything. International retirement by mutual silence, on ${g.caps} caps.`;
     } else {
-      const add = rint(rng, 4, 9);
+      // A regular plays most of the year's internationals; a veteran is picked for some of them.
+      const add = g.age >= 33 ? rint(rng, 2, 6) : rint(rng, 4, 8);
       won = awardCaps(g, add);
       intlCalled = true;
       intlChance = 1;
