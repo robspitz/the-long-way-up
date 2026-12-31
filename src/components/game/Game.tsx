@@ -272,7 +272,7 @@ export function Game() {
   // The season number whose ticker has already been watched.
   const [ticked, setTicked] = useState(-1);
   const [sound, setSoundOn] = useState(false);
-  // Playable moments (prototype): off unless this device has switched them on.
+  // Playable moments (Beta): off unless this device has switched them on.
   const [playable, setPlayable] = useState(false);
   const [book, setBook] = useState<BookTab | null>(null);
   const [shop, setShop] = useState(false);

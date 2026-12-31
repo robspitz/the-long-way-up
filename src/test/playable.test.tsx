@@ -57,12 +57,12 @@ function bigChance(keeper: boolean): { g: Game; i: number } {
 const striker = bigChance(false);
 const keeper = bigChance(true);
 
-describe("playable moments (prototype)", () => {
+describe("playable moments (Beta)", () => {
   it("is off by default, stays where it is put, and remembers a switch-on on the device", () => {
     render(<GameShell />);
     const toggle = screen.getByTestId("playable-toggle");
     expect(toggle).toHaveAttribute("aria-checked", "false");
-    expect(toggle).toHaveTextContent("Playable moments (prototype)");
+    expect(toggle).toHaveTextContent("Playable moments (Beta)");
     expect(screen.getByTestId("playable-settings")).toHaveTextContent(
       "Never used in the Daily Challenge",
     );

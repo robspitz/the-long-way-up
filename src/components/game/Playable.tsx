@@ -154,7 +154,7 @@ export function ShotGame({
       aria-label="Playable moment"
     >
       <div className="flex items-center justify-between gap-2">
-        <Chip tone="amber">Playable moment · prototype</Chip>
+        <Chip tone="amber">Playable moment · Beta</Chip>
         {spec.penalty && <Chip tone="muted">{spec.keeper ? "Penalty save" : "Penalty"}</Chip>}
       </div>
       <p className="mt-2 text-[1.02rem] font-semibold leading-snug">{title}</p>
@@ -275,7 +275,7 @@ export function PlayableSettings({ on, onToggle }: { on: boolean; onToggle: (v: 
       >
         <span className="min-w-0">
           <span className="block font-display text-base font-bold uppercase tracking-wider">
-            Playable moments (prototype)
+            Playable moments (Beta)
           </span>
           <span className="block text-sm text-muted-foreground">
             {on ? "On" : "Off"} · {on ? "you can take" : "the text decides"} penalties, finals and

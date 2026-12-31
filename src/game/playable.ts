@@ -1,7 +1,7 @@
 import type { Card, Game } from "./types";
 
 /**
- * Playable moments (prototype): an optional timing shot in place of the dice on a big chance.
+ * Playable moments (Beta): an optional timing shot in place of the dice on a big chance.
  * Nothing here is saved in a career. The switch lives on the device under its own key, and a
  * moment that is skipped is decided by the text exactly as it always was.
  */

@@ -1202,7 +1202,7 @@ export function CardScreen({
   g: Game;
   onChoose: (i: number) => void;
   onNext: () => void;
-  /** Playable moments (prototype) switched on for this device. */
+  /** Playable moments (Beta) switched on for this device. */
   playable?: boolean;
   onPlay?: (i: number, r: Played) => void;
 }) {
