@@ -10,7 +10,11 @@ import {
   type ShotSpec,
 } from "@/game/playable";
 import { cn } from "@/lib/utils";
+import { H, W, frameAt, paint, type Kit } from "./PitchScene";
 import { Btn, Chip } from "./ui";
+
+/** The kit worn in practice, and wherever a club's colours are not to hand. */
+const PRACTICE_KIT: Kit = { c1: "#f5b942", c2: "#14161c" };
 
 const LINES: Record<ShotResult, string> = {
   perfect: "Top corner. The keeper watched it go like a man watching his bus leave.",
@@ -29,8 +33,9 @@ const PASS_LINES = {
 const LIMIT_MS = 8000;
 
 /**
- * One playable moment: an aiming marker sweeps across the goal, and one tap, click or press of
- * the space bar takes the shot (or, for a goalkeeper, makes the dive).
+ * One playable moment, played out as a pixel-art match scene: he runs in on goal while an aiming
+ * marker sweeps across it, and one tap, click or press of the space bar takes the shot (or, for a
+ * goalkeeper, makes the dive). The result is read once, at the tap; the scene only shows it.
  */
 export function ShotGame({
   spec,
@@ -38,8 +43,11 @@ export function ShotGame({
   onDone,
   onSkip,
   doneLabel = "Continue",
+  kit = PRACTICE_KIT,
 }: {
   spec: ShotSpec;
+  /** His club's two colours, for the shirts and the crowd. */
+  kit?: Kit;
   title: string;
   onDone: (r: Played) => void;
   /** Given in a career: the moment can be handed back to the text, at the usual odds. */
@@ -50,8 +58,8 @@ export function ShotGame({
     onSkip ? "ask" : spec.canPass ? "pick" : "aim",
   );
   const [pass, setPass] = useState(false);
-  const [shot, setShot] = useState<{ pos: number; result: ShotResult } | null>(null);
-  const marker = useRef<HTMLDivElement>(null);
+  const [shot, setShot] = useState<{ pos: number; result: ShotResult; t: number } | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const t0 = useRef(0);
   const fired = useRef(false);
   const slow = useRef(1);
@@ -65,8 +73,9 @@ export function ShotGame({
   const shoot = useCallback(() => {
     if (fired.current) return;
     fired.current = true;
-    const pos = posAt(performance.now() - t0.current, spec.period * slow.current);
-    setShot({ pos, result: judge(spec, pos, pass) });
+    const t = performance.now() - t0.current;
+    const pos = posAt(t, spec.period * slow.current);
+    setShot({ pos, result: judge(spec, pos, pass), t });
     setStage("done");
   }, [spec, pass]);
 
@@ -76,14 +85,6 @@ export function ShotGame({
     slow.current = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 1.6 : 1;
     t0.current = performance.now();
     fired.current = false;
-    let raf = 0;
-    const tick = () => {
-      const el = marker.current;
-      if (el)
-        el.style.left = `${posAt(performance.now() - t0.current, spec.period * slow.current) * 100}%`;
-      raf = window.requestAnimationFrame(tick);
-    };
-    raf = window.requestAnimationFrame(tick);
     const limit = window.setTimeout(shoot, LIMIT_MS);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== " " && e.code !== "Space" && e.key !== "Enter") return;
@@ -95,13 +96,45 @@ export function ShotGame({
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      window.cancelAnimationFrame(raf);
       window.clearTimeout(limit);
       window.removeEventListener("keydown", onKey);
     };
   }, [stage, spec, shoot]);
 
-  const width = pass ? spec.passWidth : spec.width;
+  // The scene: redrawn every frame from the clock, so the picture can never disagree with the tap.
+  useEffect(() => {
+    const el = canvas.current;
+    // The test browser has no canvas; the rules above do not need one.
+    if (!el || /jsdom/i.test(window.navigator.userAgent)) return;
+    const ctx = el.getContext("2d");
+    if (!ctx) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const aiming = stage === "aim";
+    let raf = 0;
+    const draw = () => {
+      const now = performance.now();
+      const t = aiming || shot ? now - t0.current : 0;
+      paint(
+        ctx,
+        frameAt({
+          spec,
+          pass,
+          aiming,
+          t,
+          pos: aiming ? posAt(t, spec.period * slow.current) : null,
+          shot,
+          tick: now,
+          still,
+        }),
+        kit,
+      );
+      // Once the celebration has run its course the last frame simply stays up.
+      if (!shot || still || t - shot.t < 5000) raf = window.requestAnimationFrame(draw);
+    };
+    draw();
+    return () => window.cancelAnimationFrame(raf);
+  }, [stage, spec, pass, shot, kit]);
+
   const ok = shot ? came(shot.result) : false;
   const verb = spec.keeper ? "dive" : pass ? "pass" : "shoot";
   const line = shot
@@ -111,8 +144,6 @@ export function ShotGame({
         : PASS_LINES.off
       : LINES[shot.result]
     : "";
-  // Where the keeper ends up: across to the ball when he saves it, the wrong way when he doesn't.
-  const keeperAt = !shot ? 0.5 : shot.result === "saved" ? shot.pos : spec.at < 0.5 ? 0.68 : 0.32;
 
   return (
     <section
@@ -139,74 +170,23 @@ export function ShotGame({
         }}
         onClick={shoot}
         aria-label={`Tap to ${verb}`}
-        className="relative mt-3 block h-48 w-full touch-none select-none overflow-hidden rounded-xl bg-pitch-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="relative mt-3 block w-full touch-none select-none overflow-hidden rounded-xl bg-pitch-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        {/* The goal: posts, bar and a net. */}
-        <span
-          className="absolute inset-x-4 bottom-8 top-4 rounded-t-sm border-4 border-b-0 border-foreground/90"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg, color-mix(in oklab, var(--foreground) 14%, transparent) 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, color-mix(in oklab, var(--foreground) 14%, transparent) 0 1px, transparent 1px 9px)",
-          }}
-        >
-          {stage !== "ask" && stage !== "pick" && (
-            <>
-              <span
-                data-testid="shot-zone"
-                className="absolute inset-y-0 border-x-2 border-pitch bg-pitch/40"
-                style={{ left: `${(spec.at - width / 2) * 100}%`, width: `${width * 100}%` }}
-              />
-              <span
-                className="absolute inset-y-0 bg-primary/75"
-                style={{
-                  left: `${(spec.at - spec.gold / 2) * 100}%`,
-                  width: `${spec.gold * 100}%`,
-                }}
-              />
-            </>
-          )}
-          {!spec.keeper && (
-            <span
-              className="absolute bottom-0 h-16 w-7 -translate-x-1/2 rounded-t-full transition-[left] duration-300"
-              style={{ left: `${keeperAt * 100}%`, background: "color-mix(in oklab, var(--foreground) 72%, transparent)" }}
-            />
-          )}
-          {stage === "aim" && (
-            <span
-              ref={marker}
-              data-testid="shot-marker"
-              className={cn(
-                "absolute inset-y-0 -translate-x-1/2 bg-foreground shadow-[0_0_10px_var(--foreground)]",
-                spec.keeper ? "w-3 rounded-full" : "w-1.5",
-              )}
-              style={{ left: "0%" }}
-            />
-          )}
-          {shot && (
-            <span
-              className={cn(
-                "absolute size-5 -translate-x-1/2 rounded-full border-2 border-background bg-foreground",
-                shot.result === "wide" ? "top-[-14px] opacity-70" : "top-[38%]",
-              )}
-              style={{ left: `${shot.pos * 100}%` }}
-            />
-          )}
-        </span>
-        <span className="absolute inset-x-0 bottom-1.5 text-center font-display text-sm font-bold uppercase tracking-wider text-foreground/90">
-          {stage === "aim"
-            ? `Tap, click or press space to ${verb}`
-            : stage === "done"
-              ? ok
-                ? spec.keeper
-                  ? "Saved"
-                  : pass
-                    ? "Assist"
-                    : "Goal"
-                : spec.keeper
-                  ? "Goal against"
-                  : "No goal"
+        <canvas
+          ref={canvas}
+          width={W}
+          height={H}
+          aria-hidden="true"
+          data-testid="shot-scene"
+          className="block h-auto w-full [image-rendering:pixelated]"
+        />
+        {stage !== "done" && (
+          <span className="absolute inset-x-0 bottom-0 bg-background/70 py-1.5 text-center font-display text-sm font-bold uppercase tracking-wider text-foreground">
+            {stage === "aim"
+              ? `Tap, click or press space to ${verb}`
               : "Green is on target · gold is perfect"}
-        </span>
+          </span>
+        )}
       </button>
 
       <div className="mt-3 min-h-40" aria-live="polite">
@@ -252,13 +232,17 @@ export function ShotGame({
         {stage === "aim" && (
           <p className="text-center text-sm text-muted-foreground">
             {spec.keeper
-              ? "Stop your gloves in the green: that's where it's going."
-              : "Stop the marker in the green. Miss towards the middle and the keeper has it."}
+              ? "You're the keeper under the arrow. Dive when you're in the green: that's where it's going."
+              : pass
+                ? "Release it when the marker is in the green and he's through."
+                : "Shoot when the marker is in the green. Towards the middle and the keeper has it."}
           </p>
         )}
         {stage === "done" && shot && (
           <div className="space-y-3">
             <p
+              // Held back a beat so the words do not beat the ball to the net.
+              style={{ animation: "pop-in 0.3s ease-out 1s both" }}
               data-testid="shot-result"
               data-result={shot.result}
               className={cn(

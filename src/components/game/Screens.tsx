@@ -1381,6 +1381,7 @@ export function CardScreen({
           <ShotGame
             key={handKey}
             spec={shotSpec(g, card, handNow)}
+            kit={{ c1: getClub(g.clubId).c1, c2: getClub(g.clubId).c2 }}
             title={card.choices[handNow]?.label ?? card.title}
             onSkip={() => {
               setHand(null);

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Game as GameShell } from "@/components/game/Game";
+import { H, W, frameAt, goalX, paint, palette, type SceneIn } from "@/components/game/PitchScene";
 import { PlayableSettings, ShotGame } from "@/components/game/Playable";
 import { CardScreen } from "@/components/game/Screens";
 import { seeded } from "@/game/core";
@@ -248,6 +249,11 @@ describe("playable moments (prototype)", () => {
     fireEvent.keyDown(window, { key: " ", code: "Space" });
     expect(screen.getByTestId("shot-result")).toHaveAttribute("data-result", "perfect");
     fireEvent.click(screen.getByRole("button", { name: "Another go" }));
+    // The second go is a penalty; the third is a two-on-one, with a square ball on.
+    expect(screen.getByTestId("shot-game")).toHaveAttribute("data-stage", "aim");
+    now += 10;
+    fireEvent.click(screen.getByTestId("shot-goal"));
+    fireEvent.click(screen.getByRole("button", { name: "Another go" }));
     expect(screen.getByTestId("shot-game")).toHaveAttribute("data-stage", "pick");
     fireEvent.click(screen.getByRole("button", { name: /Shoot/ }));
     now += 10;
@@ -288,6 +294,160 @@ describe("playable moments (prototype)", () => {
     expect(screen.getByTestId("shot-game")).toHaveAttribute("data-stage", "done");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the pixel scene", () => {
+    const base = (over: Partial<SceneIn>): SceneIn => ({
+      spec: practiceSpec(0, false),
+      pass: false,
+      aiming: true,
+      t: 1200,
+      pos: 0.4,
+      shot: null,
+      tick: 1200,
+      still: false,
+      ...over,
+    });
+    const who = (f: ReturnType<typeof frameAt>, side: string) => {
+      const m = f.men.find((x) => x.side === side);
+      if (!m) throw new Error(`no ${side} in the scene`);
+      return m;
+    };
+    const inGoal = (b: { x: number; y: number }) => b.x > 42 && b.x < 118 && b.y < 34;
+
+    it("mid run-up: he is running at goal with the ball at his feet, a defender closing, the keeper on his line", () => {
+      const early = frameAt(base({ t: 300, tick: 300 }));
+      const mid = frameAt(base({}));
+      expect(mid.phase).toBe("run");
+      const me = who(mid, "me");
+      expect(me.pose).toBe("run");
+      expect(me.you).toBe(true);
+      expect(me.y).toBeLessThan(who(early, "me").y);
+      expect(Math.hypot(mid.ball.x - me.x, mid.ball.y - me.y)).toBeLessThan(8);
+      expect(who(mid, "opp").x - me.x).toBeLessThan(who(early, "opp").x - who(early, "me").x);
+      expect(who(mid, "oppgk").y).toBeGreaterThanOrEqual(34);
+      expect(mid.marker).toBe(0.4);
+      expect(mid.zone).not.toBeNull();
+      expect(mid.headline).toBeNull();
+    });
+
+    it("shows the result that was judged: goal in the net with a celebration, save in his gloves, wide past the post", () => {
+      const spec = practiceSpec(0, false);
+      const after = (pos: number) => {
+        const result = judge(spec, pos);
+        return { result, f: frameAt(base({ spec, t: 3000, tick: 3000, shot: { pos, result, t: 1200 } })) };
+      };
+      const goal = after(spec.at);
+      expect(goal.result).toBe("perfect");
+      expect(goal.f.headline).toBe("GOAL!");
+      expect(goal.f.party).toBeGreaterThan(0);
+      expect(goal.f.ripple).not.toBeNull();
+      expect(inGoal(goal.f.ball)).toBe(true);
+      expect(who(goal.f, "me").pose).toBe("up");
+      expect(who(goal.f, "oppgk").pose).toBe("dive");
+
+      const saved = after(0.5);
+      expect(saved.result).toBe("saved");
+      expect(saved.f.headline).toBe("SAVED!");
+      expect(saved.f.party).toBe(-1);
+      expect(Math.abs(saved.f.ball.x - who(saved.f, "oppgk").x)).toBeLessThan(16);
+
+      const wide = after(spec.at < 0.5 ? 0 : 1);
+      expect(wide.result).toBe("wide");
+      expect(wide.f.headline).toBe("WIDE!");
+      expect(inGoal(wide.f.ball)).toBe(false);
+      // Mid-flight there is no verdict on screen yet.
+      const flying = frameAt(base({ spec, t: 1400, tick: 1400, shot: { pos: spec.at, result: "perfect", t: 1200 } }));
+      expect(flying.phase).toBe("flight");
+      expect(flying.headline).toBeNull();
+    });
+
+    it("a penalty is a spot-kick: ball on the spot until the run-up reaches it", () => {
+      const spec = practiceSpec(1, false);
+      expect(spec.penalty).toBe(true);
+      const wait = frameAt(base({ spec }));
+      expect(wait.ball).toEqual({ x: 80, y: 62 });
+      expect(who(wait, "me").y).toBeGreaterThan(70);
+      expect(wait.men.some((m) => m.side === "opp")).toBe(false);
+      const runUp = frameAt(base({ spec, t: 1400, tick: 1400, shot: { pos: spec.at, result: "goal", t: 1200 } }));
+      expect(runUp.ball).toEqual({ x: 80, y: 62 });
+      expect(who(runUp, "me").y).toBeLessThan(who(wait, "me").y);
+    });
+
+    it("a square ball goes to the team-mate: tucked away for an assist, or cut out by the defender", () => {
+      const spec = practiceSpec(2, false);
+      expect(spec.canPass).toBe(true);
+      const on = frameAt(base({ spec, pass: true, t: 4000, tick: 4000, shot: { pos: spec.at, result: "goal", t: 1200 } }));
+      expect(on.headline).toBe("ASSIST!");
+      expect(inGoal(on.ball)).toBe(true);
+      expect(who(on, "mate").pose).toBe("up");
+      const off = frameAt(base({ spec, pass: true, t: 4000, tick: 4000, shot: { pos: 0.5, result: "saved", t: 1200 } }));
+      expect(off.headline).toBe("CUT OUT");
+      expect(Math.abs(off.ball.x - who(off, "opp").x)).toBeLessThan(12);
+    });
+
+    it("a goalkeeper is the one in goal: he follows the marker, and holds, parries or is beaten", () => {
+      const spec = practiceSpec(0, true);
+      const live = frameAt(base({ spec, pos: 0.25 }));
+      const me = who(live, "megk");
+      expect(me.you).toBe(true);
+      expect(me.x).toBeCloseTo(goalX(0.25));
+      expect(live.men.some((m) => m.side === "oppgk")).toBe(false);
+      const end = (pos: number) => {
+        const result = judge(spec, pos);
+        return frameAt(base({ spec, t: 3200, tick: 3200, shot: { pos, result, t: 1200 } }));
+      };
+      expect(end(spec.at).headline).toBe("HELD!");
+      expect(end(spec.at).party).toBeGreaterThan(0);
+      const beaten = end(spec.at < 0.5 ? 0.95 : 0.05);
+      expect(beaten.headline).toBe("BEATEN");
+      expect(inGoal(beaten.ball)).toBe(true);
+      expect(beaten.party).toBe(-1);
+    });
+
+    it("reduced motion gets a still scene and the result at once, with no confetti", () => {
+      const spec = practiceSpec(0, false);
+      const f = frameAt(base({ spec, still: true, t: 1201, shot: { pos: spec.at, result: "perfect", t: 1200 } }));
+      expect(f.headline).toBe("GOAL!");
+      expect(f.party).toBe(-1);
+      expect(frameAt(base({ still: true, t: 0 })).men.find((m) => m.side === "me")?.y).toBe(
+        frameAt(base({ still: true, t: 5000 })).men.find((m) => m.side === "me")?.y,
+      );
+    });
+
+    it("paints every variant inside the canvas, in the club's colours, and never in grass green", () => {
+      const rects: { x: number; y: number; c: string }[] = [];
+      const ctx = {
+        fillStyle: "" as unknown,
+        fillRect(x: number, y: number) {
+          rects.push({ x, y, c: String(this.fillStyle) });
+        },
+      };
+      const kit = { c1: "#0a4fa3", c2: "#ffffff" };
+      for (const keeper of [false, true])
+        for (let n = 0; n < 3; n++) {
+          const spec = practiceSpec(n, keeper);
+          for (const pos of [spec.at, 0.5, 0.02]) {
+            const result = judge(spec, pos);
+            paint(ctx, frameAt(base({ spec, t: 2600, tick: 2600, shot: { pos, result, t: 1200 } })), kit);
+          }
+          paint(ctx, frameAt(base({ spec })), kit);
+        }
+      expect(rects.length).toBeGreaterThan(2000);
+      expect(rects.some((r) => r.c === "#0a4fa3")).toBe(true);
+      expect(rects.every((r) => Number.isInteger(r.x) && Number.isInteger(r.y))).toBe(true);
+      expect(rects.every((r) => r.x >= -24 && r.x <= W + 24 && r.y >= -12 && r.y <= H + 4)).toBe(true);
+      // A club in green does not vanish into the pitch.
+      expect(palette({ c1: "#0b7a3b", c2: "#ffffff" }).me.shirt).toBe("#ffffff");
+    });
+
+    it("the playable moment shows the scene in the club's kit, not a bar", () => {
+      render(<ShotGame spec={practiceSpec(0, false)} title="Practice" onDone={() => {}} />);
+      const scene = screen.getByTestId("shot-scene");
+      expect(scene.tagName).toBe("CANVAS");
+      expect(scene).toHaveAttribute("width", String(W));
+      expect(screen.getByTestId("shot-goal")).toContainElement(scene);
+    });
   });
 
   it("old saves load and carry on, with nothing new to backfill", () => {

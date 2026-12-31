@@ -129,10 +129,11 @@ export function practiceSpec(n: number, keeper: boolean): ShotSpec {
   return specFrom({
     p,
     keeper,
-    penalty: n % 2 === 0,
+    // A run on goal first, then a penalty, then (for an outfield player) a two-on-one.
+    penalty: n % 3 === 1,
     pressure: (n % 3) * 0.5,
     edge: 0,
-    canPass: !keeper && n % 2 === 1,
+    canPass: !keeper && n % 3 === 2,
     key: `practice|${keeper ? "k" : "o"}|${n}`,
   });
 }

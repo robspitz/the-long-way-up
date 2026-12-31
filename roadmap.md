@@ -132,3 +132,10 @@ Open from the release brief:
 - [x] 370 existing regression tests passed; all 17 prototype tests passed after correcting the timer-test flush
 - [x] Published and checked the live phone view: off by default, practice shot resolves, switch remembers on
 - [ ] Rob to decide: keep, change or drop. Known prototype limits: any risky choice on a big moment is played as a shot (or a dive), whatever its wording; a squared goal keeps the story's own text with a line added.
+
+## Playable moments: pixel-scene rebuild (31 Dec 2026)
+- [x] Timing bar replaced by a pixel-art match scene (`PitchScene.ts`): run on goal, penalty, two-on-one pass, goalkeeper version, celebrations
+- [x] Rules unchanged (off by default, skip costs nothing, never in the Daily Challenge, counted once); 25 prototype tests pass
+- [x] Phone check with pictures of the run-up and the goal celebration
+- [ ] Publish and check the live version
+- [ ] Rob to decide: keep, change or drop
