@@ -78,22 +78,24 @@ function renderOffers(g: Game) {
 afterEach(() => cleanup());
 
 describe("Stay / Renew transfer-window card", () => {
-  it("shows the current deal and new contract together, with no duplicate PAOK offer", () => {
+  it("puts the current deal and renewal inside one Stay card, with no PAOK offer row", () => {
     const g = careerWindow();
     const { onStay, onAccept } = renderOffers(g);
 
-    expect(screen.getByTestId("stay-renew-options")).toBeVisible();
+    expect(screen.getByTestId("stay-card")).toBeVisible();
     expect(screen.getByTestId("current-deal")).toHaveTextContent("£14k/wk");
     expect(screen.getByTestId("current-deal")).toHaveTextContent("1 yr left");
-    expect(screen.getByTestId("new-contract")).toHaveTextContent("£15k/wk");
+    expect(screen.getByTestId("renewal-section")).toHaveTextContent("Renew at PAOK - new contract");
+    expect(screen.getByTestId("new-contract")).toHaveTextContent("£15k");
     expect(screen.getByTestId("new-contract")).toHaveTextContent("4 yrs");
+    expect(screen.getByTestId("new-contract")).toHaveTextContent("Starter");
 
     const heads = screen.getAllByTestId("offer-head");
-    expect(heads).toHaveLength(2);
-    expect(heads.filter((head) => head.textContent?.includes("PAOK"))).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "Stay put" })).not.toBeInTheDocument();
+    expect(heads).toHaveLength(1);
+    expect(heads.filter((head) => head.textContent?.includes("PAOK"))).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Stay put on current deal" })).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Stay on current deal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stay put on current deal" }));
     expect(onStay).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Sign new contract" }));
     expect(onAccept).toHaveBeenCalledWith(g.offers[0], false);
@@ -102,10 +104,23 @@ describe("Stay / Renew transfer-window card", () => {
   it("uses the same single Stay / Renew card in the Daily Challenge", () => {
     renderOffers(careerWindow(true));
 
-    expect(screen.getByTestId("stay-renew-options")).toBeVisible();
+    expect(screen.getByTestId("stay-card")).toBeVisible();
     expect(screen.getByTestId("current-deal")).toHaveTextContent("£14k/wk");
-    expect(screen.getByTestId("new-contract")).toHaveTextContent("£15k/wk");
-    expect(screen.getAllByTestId("offer-head")).toHaveLength(2);
+    expect(screen.getByTestId("renewal-section")).toHaveTextContent("Renew at PAOK - new contract");
+    expect(screen.getByTestId("new-contract")).toHaveTextContent("£15k");
+    expect(screen.getAllByTestId("offer-head")).toHaveLength(1);
+    expect(screen.queryByTestId("offer-head")).not.toHaveTextContent("PAOK");
+  });
+
+  it("removes every current-club offer row, not only renewals", () => {
+    const g = careerWindow();
+    g.offers.push(offer("current-transfer", "paok", "transfer", 20_000, 3));
+    renderOffers(g);
+
+    const heads = screen.getAllByTestId("offer-head");
+    expect(heads).toHaveLength(1);
+    expect(heads[0]).toHaveTextContent("Olympiacos");
+    expect(heads[0]).not.toHaveTextContent("PAOK");
   });
 
   it("keeps an expired-contract renewal available without offering an invalid Stay action", () => {
@@ -113,9 +128,14 @@ describe("Stay / Renew transfer-window card", () => {
     g.contractYears = 0;
     renderOffers(g);
 
-    expect(screen.queryByTestId("stay-renew-options")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Stay on current deal" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^PAOK Greek Super League/ }));
-    expect(screen.getByRole("button", { name: "Sign the new deal" })).toBeVisible();
+    expect(screen.getByTestId("stay-card")).toBeVisible();
+    expect(screen.queryByTestId("current-deal")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Stay put on current deal" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("renewal-section")).toHaveTextContent("Renew at PAOK - new contract");
+    expect(screen.getByRole("button", { name: "Sign new contract" })).toBeVisible();
+    expect(screen.getAllByTestId("offer-head")).toHaveLength(1);
+    expect(screen.queryByTestId("offer-head")).not.toHaveTextContent("PAOK");
   });
 });

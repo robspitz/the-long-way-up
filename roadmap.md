@@ -97,8 +97,8 @@ Open from the release brief:
 - [x] Cup draws before cup ties, and a giant-killing run to the quarter-final
 
 ## Transfer window UX (31 Dec 2026)
-- [x] Current-club renewal merged into one Stay/Renew card, with current-deal and new-contract choices
-- [x] Normal career and Daily Challenge regression tests, plus browser checks for staying and signing
-- [x] Full regression suite: all 341 tests passed; final type check passed
-- [x] Publish requested after all checks passed
-- [ ] Verify live update — waiting for deployment; latest check still served build 202612310734
+- [x] Current club removed from the other-offers list for every offer type, in normal careers and Daily Challenge
+- [x] One Stay card: current wage and years left, "Stay put on current deal", and "Renew at [Club] - new contract" with wage, years, role and "Sign new contract"
+- [x] Four focused regression tests, including expired contracts and a non-renewal current-club offer
+- [x] Phone-sized Daily Challenge browser check and screenshots prove there is no duplicate current-club row
+- [ ] Full regression suite and publish — suite running
