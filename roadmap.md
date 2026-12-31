@@ -107,3 +107,9 @@ Open from the release brief:
 - [x] Rules in `src/game/roletalk.ts`, UI in offer detail and renewal section, tests in `src/test/role-talk.test.tsx`
 - [x] Phone check in the Daily Challenge
 - [x] Full regression suite and publish
+
+## New career name check (31 Dec 2026)
+- [x] Warnings use the last saved career name on the device, with a generic no-save fallback; no universal Rob Spitz name
+- [x] Fresh creation keeps an empty name, grey "e.g. Rob Spitz" placeholder and disabled Next; an existing save can prefill its own editable name
+- [x] Three regression tests and phone-sized browser checks cover fresh and existing devices
+- [ ] Full regression suite and publish

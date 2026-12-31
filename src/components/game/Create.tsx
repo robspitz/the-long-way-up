@@ -68,7 +68,7 @@ export function Create({
 }: {
   onDone: (p: PlayerSetup) => void;
   onBack: () => void;
-  /** The name on the career already saved here, which this one will replace once it starts. */
+  /** The last saved career name on this device; empty or null means there is no saved career. */
   keeping?: string | null;
   /** A club chosen through "Start at your club"; null keeps the ordinary random offers. */
   startClub?: string | null;
@@ -76,8 +76,10 @@ export function Create({
   seedCode?: string | null;
 }) {
   const [step, setStep] = useState(0);
+  const previousName = keeping?.trim() ?? "";
   const [p, setP] = useState<PlayerSetup>({
-    name: "",
+    // A returning player may reuse their own name; a fresh device never gets one invented.
+    name: previousName,
     nation: "England",
     position: "CM",
     foot: "Right",
@@ -127,11 +129,12 @@ export function Create({
         ))}
       </div>
 
-      {keeping && step === 0 && (
+      {step === 0 && (
         <Panel className="mb-3 border-primary/40">
           <p className="text-sm text-foreground/85" data-testid="keeping-note">
-            {keeping}'s career, scrapbook and stickers stay on this device until this one kicks off.
-            Go back now and nothing is lost.
+            {previousName
+              ? `${previousName}'s career, scrapbook and stickers stay on this device until this one kicks off. Go back now and nothing is lost.`
+              : "Your player's career starts here. There is no saved career on this device to replace."}
           </p>
         </Panel>
       )}
@@ -179,8 +182,18 @@ export function Create({
                 onChange={(e) => set("name", e.target.value.slice(0, 28))}
                 placeholder="e.g. Rob Spitz"
                 autoComplete="off"
+                aria-describedby={previousName ? "name-prefill-note" : undefined}
                 className="h-12 w-full rounded-xl border border-input bg-muted/60 px-4 text-lg outline-hidden placeholder:text-muted-foreground/60 focus-visible:border-primary"
               />
+              {previousName && (
+                <p
+                  id="name-prefill-note"
+                  data-testid="name-prefill-note"
+                  className="mt-1.5 text-xs text-muted-foreground"
+                >
+                  Using your last saved name. You can edit it.
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
               <div className="min-w-0">

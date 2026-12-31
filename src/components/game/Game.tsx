@@ -96,6 +96,7 @@ function RestartDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [sure, setSure] = useState(false);
+  const career = name.trim() ? `${name.trim()}'s career` : "Your player's career";
   return (
     <AlertDialog
       open={open}
@@ -109,7 +110,7 @@ function RestartDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Abandon this career?</AlertDialogTitle>
           <AlertDialogDescription>
-            {name} will vanish without so much as a testimonial. The whole career is deleted from
+            {career} will vanish without so much as a testimonial. The whole career is deleted from
             this device and can't be brought back.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -249,6 +250,8 @@ function Title({
 export function Game() {
   const [ready, setReady] = useState(false);
   const [g, setG] = useState<GameState | null>(null);
+  // The name belongs to the career saved on this device, never to a default player.
+  const [lastCareerName, setLastCareerName] = useState("");
   const [view, setView] = useState<"title" | "create" | "challenges" | "play" | "board" | "hall">(
     "title",
   );
@@ -276,10 +279,15 @@ export function Game() {
   useEffect(() => {
     const saved = loadGame(window.localStorage.getItem(SAVE_KEY));
     setG(saved);
+    setLastCareerName(saved?.player.name.trim() ?? "");
     if (saved?.phase === "report") setTicked(saved.seasonNo);
     setHall(readHall(window.localStorage.getItem(HALL_KEY)));
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    if (slot === "career" && g && !g.daily) setLastCareerName(g.player.name.trim());
+  }, [g, slot]);
 
   // A finished career goes on the wall the moment it ends, and stays when a new one starts.
   const done = useMemo(
@@ -541,10 +549,10 @@ export function Game() {
   else if (view === "title")
     body = (
       <Title
-        hasSave={g !== null}
-        saveName={g?.player.name ?? "He"}
+        hasSave={g !== null && !g.daily}
+        saveName={lastCareerName}
         onContinue={() => setView("play")}
-        onNew={() => (g ? restart() : setView("create"))}
+        onNew={() => (g && !g.daily ? restart() : setView("create"))}
         onClubStart={(clubId) => {
           const pick: CareerStart = { challenge: null, seed: null, startClub: clubId };
           // Choosing a club uses the same warning as every other way of replacing a career.
@@ -600,7 +608,7 @@ export function Game() {
             ? seedCode({ seed: pending.seed, challenge: pending.challenge })
             : null
         }
-        keeping={g && !g.daily ? g.player.name : null}
+        keeping={lastCareerName}
         startClub={pending.startClub}
         onBack={() => {
           setPending(blankStart());
@@ -855,8 +863,10 @@ export function Game() {
             <AlertDialogTitle>Start a new career?</AlertDialogTitle>
             <AlertDialogDescription>
               {g && !g.ending
-                ? `${g.player.name}'s career is still going, and ${askPick?.startClub ? "starting at your club starts a new one in its place" : askPick ? "a challenge or seed code starts a new one in its place" : "a new one takes its place"}: the career, the scrapbook and every sticker.`
-                : `${g?.player.name ?? "He"}'s finished career goes with it: the legacy page, the scrapbook and every sticker.`}{" "}
+                ? `${lastCareerName.trim() ? `${lastCareerName.trim()}'s career` : "Your player's career"} is still going, and ${askPick?.startClub ? "starting at your club starts a new one in its place" : askPick ? "a challenge or seed code starts a new one in its place" : "a new one takes its place"}: the career, the scrapbook and every sticker.`
+                : lastCareerName.trim()
+                  ? `${lastCareerName.trim()}'s finished career goes with it: the legacy page, the scrapbook and every sticker.`
+                  : "Your player's finished career goes with it: the legacy page, the scrapbook and every sticker."}{" "}
               It is replaced on this device the moment the new career kicks off, and can't be
               brought back. Until then, backing out keeps all of it.
             </AlertDialogDescription>
