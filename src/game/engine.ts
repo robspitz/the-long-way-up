@@ -940,13 +940,20 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
   ) {
     const foe = CLUBS.filter((c) => isRivalClub(g.clubId, c.id) && (!nw || c.nw))
       .map((c) => clubInfo(g.clubMeta, c.id))
-      .filter((ci) => !ci.league.money && ovr - ci.rating >= -8 && ovr - ci.rating <= 12)
+      .filter(
+        (ci) =>
+          !ci.league.money &&
+          ovr - ci.rating >= -8 &&
+          ovr - ci.rating <= 12 &&
+          israeliOfferAllowed(g, ci, "transfer"),
+      )
       .sort((a, b) => b.rating - a.rating)[0];
     if (foe && !have(foe.club.id)) {
       const o = mkOffer(g, foe.club.id, "transfer", side);
       o.rival = true;
       o.stance = "open";
-      o.wage = roundMoney(o.wage * 1.1);
+      // They pay over the odds for the trouble, but never over what the club says it pays.
+      o.wage = Math.max(o.wage, Math.min(roundMoney(o.wage * 1.1), roundMoney(wageBand(foe)[1])));
       o.note = `${foe.club.name}: the one club ${cur.club.name} supporters would rather you never mentioned. ${cur.club.name} will not sell you there over your head. If you go, it is because you chose to, and it will not be forgiven.`;
       out.splice(Math.min(1, out.length), 0, o);
     }

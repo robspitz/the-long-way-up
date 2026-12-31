@@ -38,6 +38,7 @@ import {
 } from "@/game/hall";
 import { historyLines } from "@/game/history";
 import { isCaptain, loyaltySummer, nextLoyalty, renewalFloor, saleFactor } from "@/game/loyalty";
+import { setManager } from "@/game/people";
 import { ORIGINS, prologue } from "@/game/prologue";
 import type { Game, Origin, PlayerSetup, SeasonRecord } from "@/game/types";
 import { playCareer } from "./sim";
@@ -159,7 +160,11 @@ describe("2. the prologue", () => {
     newGame({ ...setup, ...extra, ...(origin ? { origin } : {}) }, rngFrom(77).rng);
 
   it("the plain start is exactly the career it always was", () => {
-    const strip = (g: Game) => ({ ...g, offers: g.offers.map(({ id: _id, ...o }) => o), player: 0 });
+    const strip = (g: Game) => ({
+      ...g,
+      offers: g.offers.map(({ id: _id, ...o }) => o),
+      player: 0,
+    });
     expect(strip(start("scouted"))).toEqual(strip(start()));
   });
 
@@ -201,7 +206,8 @@ describe("3. a one-club career", () => {
   it("a man who stays is offered a better deal a year early, every time", () => {
     let asked = 0;
     stayer(11, 14, "stockport-county", (g) => {
-      if (g.contractYears !== 1 || g.clubSeasons < 3 || g.role === "Bench" || g.parentClubId) return;
+      if (g.contractYears !== 1 || g.clubSeasons < 3 || g.role === "Bench" || g.parentClubId)
+        return;
       asked++;
       const deal = g.offers.find((o) => o.kind === "renewal");
       expect(deal, `season ${g.seasonNo}`).toBeTruthy();
@@ -239,13 +245,27 @@ describe("3. a one-club career", () => {
     expect(g.savings).toBe(saved);
   }, 120_000);
 
+  it("never runs out of new managers, however long he stays", () => {
+    const g = copy(stayer(11, 3, "stockport-county"));
+    delete g.notes["gaffers"];
+    const rng = seeded(4);
+    const names = [g.manager];
+    for (let i = 0; i < 20; i++) {
+      setManager(g, rng, g.year, true);
+      expect(names, `after ${i} sackings`).not.toContain(g.manager);
+      names.push(g.manager);
+    }
+  }, 120_000);
+
   it("makes renewals competitive and forced sales rare for a man who has stayed", () => {
     const base = copy(stayer(11, 3, "stockport-county"));
     const fresh: Game = { ...base, clubSeasons: 1, age: 24 };
     const loyal: Game = { ...base, clubSeasons: 8, age: 24 };
     expect(renewalFloor(fresh)).toBeLessThan(1);
     expect(renewalFloor(loyal)).toBeGreaterThan(1);
-    expect(renewalFloor({ ...loyal, age: 34 })).toBeGreaterThan(renewalFloor({ ...fresh, age: 34 }));
+    expect(renewalFloor({ ...loyal, age: 34 })).toBeGreaterThan(
+      renewalFloor({ ...fresh, age: 34 }),
+    );
     expect(JAN.sold).toBeLessThanOrEqual(0.07);
     expect(saleFactor(fresh)).toBe(1);
     expect(saleFactor(loyal)).toBeLessThanOrEqual(0.2);
@@ -319,7 +339,11 @@ describe("4. rival clubs", () => {
     const from = foe ? g0.clubId : "burnley";
     const to = foe ? foe.id : "blackburn-rovers";
     expect(isRivalClub(from, to)).toBe(true);
-    const start: Game = { ...copy(w), clubId: from, offers: [{ ...o, clubId: to, kind: "free", fee: null }] };
+    const start: Game = {
+      ...copy(w),
+      clubId: from,
+      offers: [{ ...o, clubId: to, kind: "free", fee: null }],
+    };
     const before = start.legacyPts;
     let g = acceptOffer(start, o.id, seeded(9));
     for (let i = 0; i < 12 && g.cardMode === "deadline"; i++)
@@ -327,7 +351,9 @@ describe("4. rival clubs", () => {
     expect(g.clubId).toBe(to);
     expect(g.flags["judas"]).toBe(g.year);
     expect(g.legacyPts).toBe(before - 2);
-    expect(g.memories.some((m) => /Crossed the divide/.test(m.text) && m.good === false)).toBe(true);
+    expect(g.memories.some((m) => /Crossed the divide/.test(m.text) && m.good === false)).toBe(
+      true,
+    );
   }, 120_000);
 });
 
@@ -457,7 +483,9 @@ describe("6. cup draws and the giant-killing run", () => {
     expect(g.flags["giantkiller"]).toBeTruthy();
     expect(g.memories.some((m) => /cup semi-final/.test(m.text))).toBe(true);
     // Three different clubs on the way.
-    expect(new Set([cupSide(g0, false), cupSide(g0, false, 1), cupSide(g0, false, 2)]).size).toBe(3);
+    expect(new Set([cupSide(g0, false), cupSide(g0, false, 1), cupSide(g0, false, 2)]).size).toBe(
+      3,
+    );
   }, 240_000);
 
   it("every card in the run is written for keepers and outfield players alike", () => {

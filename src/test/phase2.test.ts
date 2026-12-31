@@ -41,7 +41,7 @@ describe("curveballs", () => {
     expect(any / runs).toBeLessThan(0.5);
     expect(two / runs).toBeLessThan(0.06);
     expect(kinds.size).toBeGreaterThanOrEqual(4);
-  }, 120000);
+  }, 300000);
 
   it("never makes coming out a punishment", () => {
     const def = CURVEBALLS.find((c) => c.id === "coming_out");

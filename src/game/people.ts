@@ -205,7 +205,7 @@ export function setManager(g: Game, rng: Rng, since: number, replace = false): v
   // Managers this career has already seen the back of do not walk back in.
   const gone = (g.notes["gaffers"] ?? "").split("|").filter(Boolean);
   if (replace && g.manager && !gone.includes(g.manager)) gone.push(g.manager);
-  if (gone.length) g.notes["gaffers"] = gone.slice(-12).join("|");
+  if (gone.length) g.notes["gaffers"] = gone.slice(-60).join("|");
   let name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, [g.manager, ...gone]);
   const style = pick(rng, MGR_STYLES).id;
   const real = realAt(g, g.clubId);

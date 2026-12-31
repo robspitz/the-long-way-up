@@ -205,7 +205,16 @@ export function comeback(g: Game, clubId: string): string | null {
 const LOCAL_NAMES: Record<string, [string[], string[]]> = {
   ESP: [
     ["Julio", "Rafael", "Emilio", "Paco", "Andoni", "Chema", "Manolo", "Gorka"],
-    ["Arrieta", "Ibarra", "Quintana", "Larrazabal", "Robledo", "Villalonga", "Cascante", "Belmonte"],
+    [
+      "Arrieta",
+      "Ibarra",
+      "Quintana",
+      "Larrazabal",
+      "Robledo",
+      "Villalonga",
+      "Cascante",
+      "Belmonte",
+    ],
   ],
   ITA: [
     ["Marco", "Sandro", "Gianluca", "Ezio", "Renzo", "Fausto"],
@@ -360,12 +369,27 @@ export function localManager(
     let name: string;
     if (country === "ENG") name = at(BRITISH);
     else {
-      const land =
-        country === "KSA" || country === "QAT" ? at(HIRED) : (KIN[country] ?? country);
+      const land = country === "KSA" || country === "QAT" ? at(HIRED) : (KIN[country] ?? country);
       const pool = LOCAL_NAMES[land];
       name = pool ? `${at(pool[0])} ${at(pool[1])}` : at(BRITISH);
     }
     if (!clash(name)) return name;
   }
-  return clash("Graham Pickles") ? "Norman Aldred" : "Graham Pickles";
+  // A club that has been through the whole list still gets somebody new, without another throw.
+  const left = BRITISH.find((n) => !clash(n));
+  if (left) return left;
+  for (const f of SPARE_FIRST)
+    for (const l of SPARE_LAST) if (!clash(`${f} ${l}`)) return `${f} ${l}`;
+  return `${SPARE_FIRST[barred.length % SPARE_FIRST.length]} ${SPARE_LAST[0]} Jr`;
 }
+const SPARE_FIRST = ["Dennis", "Malcolm", "Clive", "Derek", "Trevor", "Roy"];
+const SPARE_LAST = [
+  "Hargreaves",
+  "Entwistle",
+  "Ramsbottom",
+  "Birtwistle",
+  "Clegg",
+  "Openshaw",
+  "Garside",
+  "Fazackerley",
+];
