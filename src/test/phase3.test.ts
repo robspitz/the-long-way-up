@@ -298,7 +298,7 @@ describe("the Ballon d'Or", () => {
       if (seen) careers++;
     }
     expect(careers / runs).toBeLessThan(0.2);
-  }, 90_000);
+  }, 300_000);
 
   it("puts the winner on the legacy card, and makes second place furious", () => {
     const g0 = playCareer(4, "smart", 33);

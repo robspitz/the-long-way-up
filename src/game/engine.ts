@@ -1,4 +1,14 @@
 import { CLUBS, type League } from "./clubs";
+import { CUP_DRAWS, CUP_NEXT } from "./cups";
+import {
+  handBack,
+  isCaptain,
+  longServing,
+  loyaltySummer,
+  renewalFloor,
+  saleFactor,
+} from "./loyalty";
+import { originOf } from "./prologue";
 import {
   capFirst,
   attrDefs,
@@ -8,6 +18,7 @@ import {
   clubInfo,
   compact,
   derbyRival,
+  isRivalClub,
   fill,
   fresh,
   landOf,
@@ -373,7 +384,65 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
   g.offers = opts.startClub
     ? [mkOffer(g, opts.startClub, "free", rng, "youthLow")]
     : firstOffers(g, rng);
+  applyOrigin(g);
   return g;
+}
+
+/** How he got here changes what he starts with. The plain start changes nothing, and no dice are thrown. */
+function applyOrigin(g: Game): void {
+  const o = originOf(g.player);
+  if (o === "scouted") return;
+  const defs = ATTRS[g.player.position];
+  const bump = (cat: Cat, v: number) => {
+    g.attrs = g.attrs.map((a, i) => (defs[i]?.[1] === cat ? clamp(a + v, 30, 85) : a));
+  };
+  if (o === "released") {
+    bump("ment", 2);
+    g.meters.confidence = clamp(g.meters.confidence - 6, 0, 100);
+    g.meters.morale = clamp(g.meters.morale - 5, 0, 100);
+    g.flags["released"] = g.year;
+    // The big academies have already had their look.
+    const keep = g.offers.filter((x) => clubInfo(g.clubMeta, x.clubId).league.base < 76);
+    if (keep.length) g.offers = keep;
+  } else if (o === "trial") {
+    g.offers = g.offers.slice(0, 2);
+  } else if (o === "late") {
+    bump("phys", -2);
+    g.potential += 2;
+    g.meters.fitness = clamp(g.meters.fitness + 4, 0, 100);
+  } else {
+    g.meters.media = clamp(g.meters.media + 10, 0, 100);
+    g.followers *= 3;
+    g.meters.confidence = clamp(g.meters.confidence - 5, 0, 100);
+  }
+  g.peakOvr = overallOf(g.attrs);
+}
+
+/** The first contract, coloured by how he came to be offered it. */
+function arriveOrigin(g: Game): void {
+  const o = originOf(g.player);
+  const club = getClub(g.clubId).name;
+  if (o === "trial") {
+    g.contractYears = 1;
+    g.meters.trust = clamp(g.meters.trust + 8, 0, 100);
+    g.news.push(
+      `${club} have given you one year, off the back of the trial: ${g.manager} picked you himself, and has said so in front of people. Twelve months to make him right.`,
+    );
+  } else if (o === "released") {
+    g.meters.morale = clamp(g.meters.morale + 6, 0, 100);
+    g.news.push(
+      "The letter from the academy that let you go is in the kit bag, folded small. Nobody else needs to know it is there.",
+    );
+  } else if (o === "family") {
+    g.meters.fans = clamp(g.meters.fans + 5, 0, 100);
+    g.meters.trust = clamp(g.meters.trust - 3, 0, 100);
+    g.news.push(
+      `The man on the gate at ${club} saw the surname and told you three stories about your grandad before letting you in. ${g.manager} would like it known that names do not pick his team.`,
+    );
+  } else if (o === "late")
+    g.news.push(
+      "The kit they gave you is the size you were measured for in March. It no longer reaches your wrists.",
+    );
 }
 
 /* ------------------------------------------------------------------ offers */
@@ -526,7 +595,8 @@ function mkOffer(
     );
   // An offer never goes over what the club says it pays.
   wage = Math.min(wage, roundMoney(wageBand(ci)[1] * youthWage(g.age)));
-  if (kind === "renewal") wage = roundMoney(Math.max(wage, g.wage * (g.age >= 32 ? 0.7 : 0.95)));
+  // A man who has stayed is paid to keep staying: the renewal is never the worst offer on the table.
+  if (kind === "renewal") wage = roundMoney(Math.max(wage, g.wage * renewalFloor(g)));
   if (kind === "loan") wage = g.wage;
   const years = kind === "loan" ? 1 : contractYearsFor(g.age, rng);
   const value = marketValue(g);
@@ -726,11 +796,28 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
 
   if (expired && p > 0) {
     const role = roleFor(ovr - cur.rating);
-    if (
+    const asked =
       (role !== "Bench" || g.meters.trust >= 60 || g.meters.fans >= 75) &&
-      rng() < Math.min(1, p + 0.15)
-    )
+      rng() < Math.min(1, p + 0.15);
+    // A long-serving man with anything left is always asked to stay.
+    if (asked || (longServing(g) && (role !== "Bench" || g.meters.fans >= 60 || isCaptain(g))))
       out.push(mkOffer(g, g.clubId, "renewal", rng));
+  }
+  // Dice of their own for the offers below, so that nothing else in the summer moves.
+  const side = rngFrom(((g.seed >>> 0) + g.seasonNo * 7919 + g.year * 97) >>> 0).rng;
+  // A club does not let a servant run his contract down: it comes to him a year early.
+  if (
+    !expired &&
+    g.contractYears === 1 &&
+    !g.parentClubId &&
+    g.clubSeasons >= 3 &&
+    p > 0 &&
+    (ROLE_RANK[g.role] >= 1 || g.meters.fans >= 65)
+  ) {
+    const o = mkOffer(g, g.clubId, "renewal", side);
+    o.years = Math.max(2, o.years);
+    o.note = `${cur.club.name} have come to you a year early, with a better number than the one you are on. They would rather not find out what you are worth to somebody else.`;
+    out.push(o);
   }
 
   let n = expired
@@ -843,6 +930,27 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
     if (ci) out.push(mkOffer(g, ci.club.id, "free", rng, "last"));
   }
   const have = (id: string) => out.some((o) => o.clubId === id);
+  // Now and then the old enemy rings. Nobody can make him go there: it is only ever his choice.
+  if (
+    !expired &&
+    !g.parentClubId &&
+    g.age >= 19 &&
+    ROLE_RANK[g.role] >= 2 &&
+    ((g.seed >>> 0) + g.seasonNo * 7 + g.player.name.length) % 4 === 0
+  ) {
+    const foe = CLUBS.filter((c) => isRivalClub(g.clubId, c.id) && (!nw || c.nw))
+      .map((c) => clubInfo(g.clubMeta, c.id))
+      .filter((ci) => !ci.league.money && ovr - ci.rating >= -8 && ovr - ci.rating <= 12)
+      .sort((a, b) => b.rating - a.rating)[0];
+    if (foe && !have(foe.club.id)) {
+      const o = mkOffer(g, foe.club.id, "transfer", side);
+      o.rival = true;
+      o.stance = "open";
+      o.wage = roundMoney(o.wage * 1.1);
+      o.note = `${foe.club.name}: the one club ${cur.club.name} supporters would rather you never mentioned. ${cur.club.name} will not sell you there over your head. If you go, it is because you chose to, and it will not be forgiven.`;
+      out.splice(Math.min(1, out.length), 0, o);
+    }
+  }
   // The loan club that wants to keep him.
   const prev = g.prevClubId;
   if (
@@ -1160,6 +1268,33 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
       g.meters.fans = clamp(g.meters.fans - 6, 0, 100);
     }
     arriveAt(g, o.clubId, rng, first ? "first" : "move");
+    const armband = handBack(g, oldClub);
+    if (armband) g.news.push(armband);
+    if (!first && isRivalClub(oldClub, o.clubId)) {
+      // Crossing the divide is allowed. It is not forgiven.
+      const was = getClub(oldClub).name;
+      const now = getClub(o.clubId).name;
+      g.flags["judas"] = g.year;
+      g.notes["judas"] = oldClub;
+      g.legacyPts -= 2;
+      g.meters.fans = clamp(g.meters.fans - 8, 0, 100);
+      g.meters.media = clamp(g.meters.media + 8, 0, 100);
+      g.followers = Math.round(g.followers * 0.9);
+      if (g.chant && g.chant.clubId === oldClub) {
+        g.chant = null;
+        g.flags["chant_lost"] = g.year;
+      }
+      g.news.push(
+        `You have signed for ${now}, which at ${was} is the one thing a man does not do. Your shirt has come out of the club shop window and somebody has been at the mural with a roller. The supporters of ${now} are not sure about you yet either.`,
+      );
+      g.memories.push({
+        year: g.year,
+        text: `Crossed the divide from ${was} to ${now}. Neither end has quite forgiven it.`,
+        kind: "life",
+        clubId: o.clubId,
+        good: false,
+      });
+    }
     if (lastHere) {
       // Going back is not the same as arriving.
       const yrs = g.year - Number(lastHere.season.slice(0, 4)) - 1;
@@ -1241,6 +1376,7 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
       `${pp.agent.name} is your agent (${pp.agent.style}. ${AGENT_BLURB[pp.agent.style]}) and ${pp.mentor.name}, ${pp.mentor.role}, has told you to ring him whenever.`,
     );
   }
+  if (first) arriveOrigin(g);
   g.phase = first ? "hub" : "training";
   if (g.jan) resumeJan(g, rng, o.kind !== "renewal");
 }
@@ -1471,7 +1607,7 @@ function januaryDue(g: Game): boolean {
 }
 
 /** How often January brings a call, by how the season is going. */
-export const JAN = { sold: 0.12, hot: 0.3, frozen: 0.75, quiet: 0.06 };
+export const JAN = { sold: 0.07, hot: 0.3, frozen: 0.75, quiet: 0.06 };
 
 /** Who rings in January: buyers for a man in form, loans for a man in the cold. */
 function januaryOffers(g: Game, rng: Rng): Offer[] {
@@ -1513,8 +1649,14 @@ function januaryOffers(g: Game, rng: Rng): Offer[] {
   };
   // The clause is met: the club takes the money, and tells him afterwards.
   const broke = g.deduction > 0 || g.flags["crisis"] === g.year;
-  if (g.releaseClause !== null && up.length && rng() < (broke ? 0.5 : JAN.sold)) {
-    const ci = weightedPick(rng, up, near);
+  // Being sold over his head is rare, rarer still for a man who has stayed, and never to the rivals.
+  const buyers = up.filter((ci) => !isRivalClub(g.clubId, ci.club.id));
+  if (
+    g.releaseClause !== null &&
+    buyers.length &&
+    rng() < (broke ? 0.5 : JAN.sold) * saleFactor(g)
+  ) {
+    const ci = weightedPick(rng, buyers, near);
     if (ci) {
       const o = term(mkOffer(g, ci.club.id, "transfer", rng));
       o.stance = "clause";
@@ -1606,7 +1748,14 @@ function openJanuary(g: Game, rng: Rng, force?: Offer[]): boolean {
     const def = fewest.length ? pick(rng, fewest) : undefined;
     if (def) g.notes["janLast"] = def.id;
     if (def && !g.parentClubId) {
-      const card = buildCard(def, g, "event", `${midWindow(g)} · the window`, rng, myClub(g).league.base);
+      const card = buildCard(
+        def,
+        g,
+        "event",
+        `${midWindow(g)} · the window`,
+        rng,
+        myClub(g).league.base,
+      );
       card.at = at;
       if (midWindow(g) !== "January") {
         card.title = card.title.replace(/January/g, "August");
@@ -1636,7 +1785,9 @@ export function januaryWindow(g0: Game, rng: Rng, kind?: "sold" | "loan" | "bid"
   const cur = myClub(g);
   const all = CLUBS.filter((c) => c.id !== g.clubId && (!isNW(g) || c.nw))
     .map((c) => clubInfo(g.clubMeta, c.id))
-    .filter((ci) => !ci.league.money && ci.league.country === cur.league.country);
+    .filter((ci) => !ci.league.money && ci.league.country === cur.league.country)
+    // Nobody is sold to the rivals over his head.
+    .filter((ci) => kind !== "sold" || !isRivalClub(g.clubId, ci.club.id));
   const want = (lo: number, hi: number) => {
     const fit = all.filter((ci) => ci.rating - cur.rating >= lo && ci.rating - cur.rating <= hi);
     return (fit.length ? fit : all)[Math.floor(rng() * (fit.length || all.length))];
@@ -1683,6 +1834,8 @@ function resumeJan(g: Game, rng: Rng, moved: boolean): void {
   const rest = hold.cards.slice(hold.index + 1);
   const loose = rest
     .filter((c) => [...FOLLOW_UPS, ...ARC_FOLLOW, ...SERVICE_FOLLOW].some((d) => d.id === c.id))
+    // The old club's cup run stays at the old club.
+    .filter((c) => !c.id.startsWith("cup"))
     .map((c) => c.id);
   g.queue.unshift(...loose);
   // Dealt but never reached: it will be dealt again, and is counted once.
@@ -2125,7 +2278,7 @@ export function trophyLabel(t: { year: number; name: string }): string {
 }
 
 /** A real cup opponent from the other end of the pyramid, chosen without touching the dice. */
-export function cupSide(g: Game, small: boolean): string {
+export function cupSide(g: Game, small: boolean, skip = 0): string {
   const me = myClub(g);
   const mine = me.league.base;
   const land = me.league.country;
@@ -2153,7 +2306,9 @@ export function cupSide(g: Game, small: boolean): string {
         return o.league.id === me.league.id && o.tier <= Math.max(1, me.tier - 1);
       }).map((c) => c.name),
     );
-  const c = pool[(g.seasonNo * 37 + g.year * 11 + g.player.name.length) % Math.max(1, pool.length)];
+  // A second and third opponent in the same cup run are different clubs where there are any.
+  const c =
+    pool[(g.seasonNo * 37 + g.year * 11 + g.player.name.length + skip) % Math.max(1, pool.length)];
   return c ?? (small ? "a village side from four divisions down" : "the cup holders");
 }
 
@@ -2170,6 +2325,8 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     crowd: crowdWords(ci.rating),
     minnow: cupSide(g, true),
     giant: cupSide(g, false),
+    giant2: cupSide(g, false, 1),
+    giant3: cupSide(g, false, 2),
     finalOpp: cupSide(g, false),
     comp: g.euro?.name || "cup",
     foe: euroFoe(g, 1),
@@ -3113,6 +3270,10 @@ function buildSeason(
       );
       if (k === "cup" || k === "none") {
         const final = d.id === "cup_final_pen";
+        // A cup tie starts with the draw: who, and where, before a ball is kicked.
+        const draw = final ? undefined : CUP_DRAWS[d.id];
+        if (draw && L.cup)
+          slots.push({ def: draw, kind: "event", at: target, label: `${L.cup} draw` });
         slots.push({
           def: d,
           kind: "moment",
@@ -3188,7 +3349,9 @@ function buildSeason(
   slots.sort((a, b) => a.at - b.at || order[a.kind] - order[b.kind]);
 
   const injChance =
-    0.07 + Math.max(0, g.age - 29) * 0.012 + (g.meters.fitness < 45 ? 0.08 : 0) +
+    0.07 +
+    Math.max(0, g.age - 29) * 0.012 +
+    (g.meters.fitness < 45 ? 0.08 : 0) +
     g.prone * 0.03 +
     // A third summer on the same work is how players break down in October.
     ((g.flags["strain"] ?? 0) >= 4 ? 0.2 : (g.flags["strain"] ?? 0) >= 3 ? 0.12 : 0);
@@ -3287,6 +3450,10 @@ function gkSkipsEcho(g: Game, id: string): boolean {
 /** Deals a card that follows from a choice into what is left of the season. */
 function insertFollow(g: Game, id: string, from: Card, rng: Rng): void {
   const def = ARC_FOLLOW.find((d) => d.id === id);
+  const cupDraw = id.startsWith("cupdraw_");
+  const cupTie = id.startsWith("cupr_");
+  // A cup run belongs to its season: it is never carried over to the next one.
+  if ((cupDraw || cupTie) && (!def || g.cardMode !== "season" || !g.fixtures.length)) return;
   if (!def || g.cardMode !== "season" || !g.fixtures.length) {
     if (def) g.queue.push(id);
     return;
@@ -3323,6 +3490,17 @@ function insertFollow(g: Game, id: string, from: Card, rng: Rng): void {
     card.fix = fix;
     card.minute = minuteIn(card.body) ?? MOMENT_MIN[id] ?? 4;
     card.score = [0, 0];
+  } else if (cupDraw) {
+    const at = clamp(cur + 1, 0, total);
+    card = buildCard(def, g, "event", `${monthAt(at)} · ${myClub(g).league.cup} draw`, rng, level);
+    card.at = at;
+  } else if (cupTie) {
+    const at = clamp(cur + Math.max(2, Math.round(0.08 * total)), 0, total);
+    card = buildCard(def, g, "moment", `${monthAt(at)} · ${myClub(g).league.cup}`, rng, level);
+    card.at = at;
+    card.minute = minuteIn(card.body) ?? 60;
+    card.score = stateIn(`${card.title}. ${card.body}`) ?? [0, 0];
+    card.opp = cupSide(g, false, id === "cupr_qf" ? 2 : 1);
   } else {
     const at =
       id === "precontract"
@@ -3427,8 +3605,7 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
   if (card.fix !== undefined) {
     settle(g, card.fix, sc[0], sc[1], g.flags["bmStars"] ?? 0);
     lastDayJustice(g, card.fix);
-  }
-  else if (res === "D") {
+  } else if (res === "D") {
     // A final has to end somehow.
     res = rng() < 0.5 ? "W" : "L";
     tail = ` ${sc[0]}-${sc[1]} after extra time, and ${res === "W" ? `${club} win it 5-4 on penalties` : `${opp} win it 5-4 on penalties`}.`;
@@ -3500,7 +3677,11 @@ function jumpShip(g: Game, card: Card, rng: Rng): string {
   const all = CLUBS.filter((c) => c.id !== g.clubId && (!nw || c.nw))
     .map((c) => clubInfo(g.clubMeta, c.id))
     .filter(
-      (ci) => !ci.league.money && isSummerLeague(ci.league) === isSummerLeague(myClub(g).league),
+      (ci) =>
+        !ci.league.money &&
+        isSummerLeague(ci.league) === isSummerLeague(myClub(g).league) &&
+        // Wherever he lands in a hurry, it is not at the rivals.
+        !isRivalClub(g.clubId, ci.club.id),
     );
   const near = all.filter((ci) => ovr - ci.rating >= -4 && ovr - ci.rating <= 9);
   const ci = weightedPick(rng, near.length ? near : all, (c) => {
@@ -3746,7 +3927,9 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
 }
 
 /** One tag for each thing a result changed: two Confidence changes are shown as their sum. */
-export function mergeDeltas<T extends { label: string; amount: string; good: boolean }>(ds: T[]): T[] {
+export function mergeDeltas<T extends { label: string; amount: string; good: boolean }>(
+  ds: T[],
+): T[] {
   const num = /^[+-]\d+(?:\.\d+)?$/;
   const out: T[] = [];
   for (const d of ds) {
@@ -3760,8 +3943,7 @@ export function mergeDeltas<T extends { label: string; amount: string; good: boo
       const sum = Math.round((Number(same.amount) + Number(d.amount)) * 100) / 100;
       same.amount = sum > 0 ? `+${sum}` : `${sum}`;
       same.good = sum > 0;
-    }
-    else out.push({ ...d });
+    } else out.push({ ...d });
   }
   return out.filter((d) => d.amount !== "0");
 }
@@ -3837,6 +4019,14 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   if (g.player.position === "GK" && /penalty/i.test(`${card.title} ${card.body} ${out.text}`))
     g.flags["pen_first"] = g.flags["pen_first"] || g.year;
   if (out.fx.then) insertFollow(g, out.fx.then, card, rng);
+  else {
+    // A small club that wins its cup tie is in the next draw: once a season, the run goes on.
+    const on = out.fx.cup ? CUP_NEXT[card.id] : undefined;
+    if (on && g.flags["cupRun"] !== g.year) {
+      g.flags["cupRun"] = g.year;
+      insertFollow(g, on, card, rng);
+    }
+  }
   let bigMoment = false;
   if (out.fx.jump) {
     const landed = jumpShip(g, card, rng);
@@ -3886,8 +4076,7 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
         success !== false
       )
         bigMoment = true;
-    } else if (card.kind === "moment" && card.fix !== undefined)
-    {
+    } else if (card.kind === "moment" && card.fix !== undefined) {
       resolveMoment(g, card, success, out.text, out.fx);
       lastDayJustice(g, card.fix);
     } else if (card.kind === "moment" && card.opp && card.id !== "po_semi") {
@@ -3896,7 +4085,17 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
       if (/shoot-out|penalties/i.test(out.text)) card.ft = "After penalties";
       else {
         const at = g.fixtures.length;
-        g.fixtures.push({ opp: "", name: card.opp, home: true, gf: 0, ga: 0, mine: 0, done: false, pos: 0, m: 0 } as Match);
+        g.fixtures.push({
+          opp: "",
+          name: card.opp,
+          home: true,
+          gf: 0,
+          ga: 0,
+          mine: 0,
+          done: false,
+          pos: 0,
+          m: 0,
+        } as Match);
         resolveMoment(g, { ...card, fix: at }, success, out.text, out.fx);
         const told = g.fixtures.pop();
         if (told) card.score = [told.gf, told.ga];
@@ -4293,7 +4492,14 @@ function playoffStep(g: Game, rng: Rng): boolean {
   g.notes["poOpp"] = opp;
   add([
     dress(
-      buildCard(PLAYOFF_SEMI, g, "moment", `${monthName(g, 9)} · ${L.name} play-off semi-final`, rng, L.base),
+      buildCard(
+        PLAYOFF_SEMI,
+        g,
+        "moment",
+        `${monthName(g, 9)} · ${L.name} play-off semi-final`,
+        rng,
+        L.base,
+      ),
       opp,
       place,
     ),
@@ -4337,7 +4543,9 @@ function slump(g: Game, rng: Rng): void {
     myClub(g).league.base,
   );
   const words = ["no", "one", "two", "three", "four", "five", "Six", "Seven", "Eight"];
-  card.body = card.body.replace("{slumpL}", words[lost] ?? "Six").replace("{sackedMgr}", oldMgr || "The manager");
+  card.body = card.body
+    .replace("{slumpL}", words[lost] ?? "Six")
+    .replace("{sackedMgr}", oldMgr || "The manager");
   if (!dropped) {
     const nm = g.people.manager;
     card.body += ` ${nm.name} is a ${nm.style}. ${mgrBlurb(nm.style)}`;
@@ -4692,9 +4900,7 @@ function simulateSeason(g: Game, rng: Rng) {
   const bank = (kind: string, n: number) => (g.goal?.kind === kind ? Math.max(n, banked) : n);
   // League games are the ones he was marked as playing; the cups are reckoned on top.
   const lateFrac =
-    g.flags["late"] === g.year
-      ? 1 - (g.flags["janK"] ?? 0) / Math.max(1, g.fixtures.length)
-      : 1;
+    g.flags["late"] === g.year ? 1 - (g.flags["janK"] ?? 0) / Math.max(1, g.fixtures.length) : 1;
   const apps = bank(
     "apps",
     Math.max(
@@ -5128,7 +5334,10 @@ function simulateSeason(g: Game, rng: Rng) {
     const conceded =
       mine.length > 0 && g.flags["janMove"] !== g.year
         ? // Every game that was not a clean sheet let at least one in.
-          Math.max(apps - (cs ?? 0), lgConceded + Math.round(Math.max(0, apps - mine.length) * perGame))
+          Math.max(
+            apps - (cs ?? 0),
+            lgConceded + Math.round(Math.max(0, apps - mine.length) * perGame),
+          )
         : Math.max(apps - (cs ?? 0), Math.round(apps * perGame));
     const saves = Math.max(
       apps,
@@ -5752,7 +5961,14 @@ export function afterTournament(g0: Game, rng: Rng): Game {
 }
 
 /** A nation's strength measured against its own confederation: New Zealand are giants at home. */
-const CONF_TOP: Record<string, number> = { UEFA: 5, CONMEBOL: 5, CAF: 4, AFC: 3, CONCACAF: 3, OFC: 2 };
+const CONF_TOP: Record<string, number> = {
+  UEFA: 5,
+  CONMEBOL: 5,
+  CAF: 4,
+  AFC: 3,
+  CONCACAF: 3,
+  OFC: 2,
+};
 export function confStr(nat: { str: number; conf: string }): number {
   if (nat.str === 0) return 0;
   return clamp(nat.str + 5 - (CONF_TOP[nat.conf] ?? 5), 0, 5);
@@ -5811,6 +6027,8 @@ function startSummer(g: Game, rng: Rng) {
       );
     }
   }
+  // What staying has earned, before anybody else rings.
+  g.news.push(...loyaltySummer(g));
   g.offers = fairBids(g, generateOffers(g, rng));
   g.fixtures = [];
   g.training = null;
@@ -5997,8 +6215,11 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
   if (s.permClubs.length === 1 && s.seasons >= 10)
     return {
       title: "One-Club Legend",
-      blurb:
-        "One club, one badge, and a stand that will probably be named after you once the paperwork clears.",
+      blurb: g.notes["statue"]
+        ? "One club, one badge, a stand with your name on it and a statue outside that looks a bit like the chairman."
+        : g.notes["stand"]
+          ? "One club, one badge, and a stand with your name on it in letters four feet high."
+          : "One club, one badge, and a stand that will probably be named after you once the paperwork clears.",
     };
   if (
     (s.seasons >= 6 && low >= s.seasons * 0.5) ||
@@ -6373,10 +6594,7 @@ function migrate(g: Game): Game {
 
 /** Runs one step of a career with the career's own saved random stream. */
 /** One move that cannot lose the career: if the rule throws, the state comes back untouched with the error. */
-export function safeStep(
-  g: Game,
-  fn: (s: Game, rng: Rng) => Game,
-): { g: Game; error: unknown } {
+export function safeStep(g: Game, fn: (s: Game, rng: Rng) => Game): { g: Game; error: unknown } {
   try {
     return { g: step(g, fn), error: null };
   } catch (error) {

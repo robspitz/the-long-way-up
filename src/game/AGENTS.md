@@ -1,0 +1,6 @@
+# src/game
+
+- Finished careers are kept as small entries in their own local storage key through `src/game/hall.ts` (`hallEntry`, `addToHall`), separate from the save slots. Why: a new career never wipes the Hall of Fame.
+- Loyalty rewards (`loyalty.ts`), origins (`prologue.ts`) and offers added on top of a summer's ordinary ones (early renewals, rival bids) throw no dice from the career's stream; extra offers use their own generator. Why: existing seeds and balance stay as they were.
+- "Is this club a rival" is `isRivalClub` in `core.ts`; forced moves filter on it. Why: one rule for who can never be sold where.
+- Cup draws and the giant-killing run are cards in `src/game/cups.ts`, dealt by `insertFollow` and never carried into another season. Why: a cup run belongs to its season.

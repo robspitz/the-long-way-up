@@ -1,8 +1,16 @@
 import { BACKGROUNDS, PERSONALITIES, POSITIONS, traitsFor } from "./data";
+import { ORIGINS } from "./prologue";
 import type { PlayerSetup } from "./types";
 
 /** The questions "Surprise me with the rest" is allowed to answer. */
-export const SURPRISE_KEYS = ["position", "trait", "personality", "background", "foot"] as const;
+export const SURPRISE_KEYS = [
+  "position",
+  "trait",
+  "personality",
+  "background",
+  "foot",
+  "origin",
+] as const;
 export type SurpriseKey = (typeof SURPRISE_KEYS)[number];
 
 /** Fills in only what the player has not chosen himself; a chosen position is never changed. */
@@ -20,5 +28,7 @@ export function surpriseFill(
   if (!chosen.has("personality")) n.personality = any(PERSONALITIES).id;
   if (!chosen.has("background")) n.background = any(BACKGROUNDS).id;
   if (!chosen.has("foot")) n.foot = any(["Left", "Right", "Right", "Both"] as const);
+  // Asked last, so the answers above come out exactly as they did before this question existed.
+  if (!chosen.has("origin")) n.origin = any(ORIGINS).id;
   return n;
 }

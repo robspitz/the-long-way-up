@@ -38,7 +38,9 @@ import {
   seasonLabel,
   settledNow,
   wageBand,
-  wageText, landOf } from "@/game/core";
+  wageText,
+  landOf,
+} from "@/game/core";
 import { PACES } from "@/game/data";
 import { challengeResult, seedCode } from "@/game/challenges";
 import {
@@ -64,6 +66,8 @@ import { useShop, WorthPanel } from "./Money";
 import { euroNow } from "@/game/europe";
 import { callUpWatch, capsLine, intlBox } from "@/game/intl";
 import { historyLines } from "@/game/history";
+import { isCaptain, nextLoyalty } from "@/game/loyalty";
+import { prologue } from "@/game/prologue";
 import { budgetOf } from "@/game/shop";
 import {
   AgeBadge,
@@ -285,14 +289,16 @@ function OfferCard({
                 </p>
               </>
             ) : (
-              <Btn onClick={() => onAccept(o, false)}>
-                {o.kind === "renewal"
-                  ? "Sign the new deal"
-                  : o.kind === "loan"
-                    ? "Go on loan"
-                    : o.forced
-                      ? `Go to ${ci.club.name}`
-                      : `Sign for ${ci.club.name}`}
+              <Btn variant={o.rival ? "danger" : "primary"} onClick={() => onAccept(o, false)}>
+                {o.rival
+                  ? `Cross the divide to ${ci.club.name}`
+                  : o.kind === "renewal"
+                    ? "Sign the new deal"
+                    : o.kind === "loan"
+                      ? "Go on loan"
+                      : o.forced
+                        ? `Go to ${ci.club.name}`
+                        : `Sign for ${ci.club.name}`}
               </Btn>
             )}
           </div>
@@ -373,6 +379,18 @@ export function OffersScreen({
         </p>
       )}
       <div className="space-y-3">
+        {first && (
+          <Panel className="border-primary/30">
+            <div data-testid="prologue">
+              <div className="label-caps mb-1.5 text-primary">Prologue · How you got here</div>
+              {prologue(g).map((line) => (
+                <p key={line} className="mt-1.5 text-[0.95rem] leading-relaxed first:mt-0">
+                  {line}
+                </p>
+              ))}
+            </div>
+          </Panel>
+        )}
         {!first && !expired && !sold && (
           <Panel pitch>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
@@ -422,8 +440,8 @@ export function OffersScreen({
             {quit ? (
               <>
                 <p className="mt-1 text-[0.95rem]">
-                  Hang up the {g.player.position === "GK" ? "gloves" : "boots"} at {g.age}? There
-                  is no coming back, except possibly as a pundit.
+                  Hang up the {g.player.position === "GK" ? "gloves" : "boots"} at {g.age}? There is
+                  no coming back, except possibly as a pundit.
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Btn variant="ghost" onClick={() => setQuit(false)}>
@@ -539,7 +557,21 @@ export function Hub({
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <Chip>{g.player.position}</Chip>
                   <Chip tone="pitch">{g.role}</Chip>
+                  {isCaptain(g) && (
+                    <span data-testid="captain-chip">
+                      <Chip tone="amber">Captain</Chip>
+                    </span>
+                  )}
                 </div>
+                {!g.parentClubId && g.clubSeasons >= 2 && (
+                  <p className="mt-1.5 text-xs text-foreground/75" data-testid="loyalty-line">
+                    {g.clubSeasons} seasons here
+                    {(() => {
+                      const nx = nextLoyalty(g);
+                      return nx ? ` · ${nx.what} at ${nx.seasons}` : "";
+                    })()}
+                  </p>
+                )}
               </div>
             </div>
             <div className="text-center">
@@ -695,58 +727,58 @@ export function Hub({
                   .reverse()
                   .flatMap((rec) => [...historyLines(rec)].reverse())
                   .map((h) => (
-                  <tr
-                    key={h.key}
-                    className="border-t border-border"
-                    data-testid={h.months ? "history-stint" : "history-row"}
-                  >
-                    <td className="py-2 whitespace-nowrap">{h.season.slice(2)}</td>
-                    <td className="min-w-0">
-                      <span className="flex min-w-0 items-center gap-1">
-                        <Crest clubId={h.clubId} size={16} />
-                        <span className="min-w-0">
-                          <span className="block truncate">
-                            {getClub(h.clubId).name}
-                            {h.loan ? " (loan)" : ""}
-                            {h.caps ? ` · ${capsLine(h.caps, h.intlGoals)}` : ""}
+                    <tr
+                      key={h.key}
+                      className="border-t border-border"
+                      data-testid={h.months ? "history-stint" : "history-row"}
+                    >
+                      <td className="py-2 whitespace-nowrap">{h.season.slice(2)}</td>
+                      <td className="min-w-0">
+                        <span className="flex min-w-0 items-center gap-1">
+                          <Crest clubId={h.clubId} size={16} />
+                          <span className="min-w-0">
+                            <span className="block truncate">
+                              {getClub(h.clubId).name}
+                              {h.loan ? " (loan)" : ""}
+                              {h.caps ? ` · ${capsLine(h.caps, h.intlGoals)}` : ""}
+                            </span>
+                            <span
+                              className="block truncate text-[0.7rem] text-muted-foreground"
+                              data-testid="history-meta"
+                            >
+                              {h.months ? (
+                                <span className="font-semibold text-primary">{h.months} · </span>
+                              ) : null}
+                              Age {h.age}
+                              {h.leagueName ? ` · ${h.leagueName}` : ""}
+                            </span>
                           </span>
-                          <span
-                            className="block truncate text-[0.7rem] text-muted-foreground"
-                            data-testid="history-meta"
-                          >
-                            {h.months ? (
-                              <span className="font-semibold text-primary">{h.months} · </span>
-                            ) : null}
-                            Age {h.age}
-                            {h.leagueName ? ` · ${h.leagueName}` : ""}
-                          </span>
+                          {h.trophies.length > 0 && (
+                            <Trophy
+                              className="size-3 shrink-0 text-primary"
+                              aria-label={h.trophies.join(", ")}
+                            />
+                          )}
                         </span>
-                        {h.trophies.length > 0 && (
-                          <Trophy
-                            className="size-3 shrink-0 text-primary"
-                            aria-label={h.trophies.join(", ")}
-                          />
-                        )}
-                      </span>
-                    </td>
-                    <td className="text-right">{h.apps}</td>
-                    {gk ? (
-                      <>
-                        <td className="text-right">{h.cs ?? "-"}</td>
-                        <td className="text-right">{h.saves ?? "-"}</td>
-                        <td className="text-right">{h.conceded ?? "-"}</td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="text-right">{h.goals}</td>
-                        <td className="text-right">{h.assists}</td>
-                        {showCs && <td className="text-right">{h.cs ?? "-"}</td>}
-                      </>
-                    )}
-                    <td className="text-right">{h.rating ? h.rating.toFixed(1) : "-"}</td>
-                    <td className="text-right font-bold text-primary">{h.ovr ?? "-"}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="text-right">{h.apps}</td>
+                      {gk ? (
+                        <>
+                          <td className="text-right">{h.cs ?? "-"}</td>
+                          <td className="text-right">{h.saves ?? "-"}</td>
+                          <td className="text-right">{h.conceded ?? "-"}</td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="text-right">{h.goals}</td>
+                          <td className="text-right">{h.assists}</td>
+                          {showCs && <td className="text-right">{h.cs ?? "-"}</td>}
+                        </>
+                      )}
+                      <td className="text-right">{h.rating ? h.rating.toFixed(1) : "-"}</td>
+                      <td className="text-right font-bold text-primary">{h.ovr ?? "-"}</td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           )}
@@ -910,18 +942,18 @@ function Scoreboard({ g, minute, score, fix, opp: other, after, ft }: Scoreline 
     : after && ft
       ? ft
       : after
-      ? minute < 45
-        ? "First half"
-        : minute < 90
-          ? "Second half"
-          : "Late on"
-      : minute === 0
-      ? "Kick-off"
-      : minute === 45
-        ? "Half-time"
-        : minute >= 120
-          ? "Penalties"
-          : `${minute}'`;
+        ? minute < 45
+          ? "First half"
+          : minute < 90
+            ? "Second half"
+            : "Late on"
+        : minute === 0
+          ? "Kick-off"
+          : minute === 45
+            ? "Half-time"
+            : minute >= 120
+              ? "Penalties"
+              : `${minute}'`;
   return (
     <div
       data-testid="scoreboard"
@@ -1035,7 +1067,9 @@ export function CardScreen({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={cn("label-caps", personal ? "text-home" : "text-primary")}>
-                  {personal ? `${personal.theme} · ${card.stage.replace(/^Home · /, "")}` : card.stage}
+                  {personal
+                    ? `${personal.theme} · ${card.stage.replace(/^Home · /, "")}`
+                    : card.stage}
                 </span>
                 {card.curve && <Chip tone="amber">Curveball</Chip>}
                 {card.rare && <Chip tone="amber">Once in a blue moon</Chip>}
@@ -1094,14 +1128,21 @@ export function CardScreen({
             </div>
           )}
           {personal && personal.who.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2" data-testid="personal-who" aria-label="Who this is about">
+            <ul
+              className="mt-3 flex flex-wrap gap-2"
+              data-testid="personal-who"
+              aria-label="Who this is about"
+            >
               {personal.who.map((w) => (
                 <li
                   key={w.role + w.name}
                   className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-full bg-background/40 py-1 pl-1 pr-3"
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-home font-display text-base font-extrabold text-background">
-                    {w.name.replace(/^Your /, "").charAt(0).toUpperCase()}
+                    {w.name
+                      .replace(/^Your /, "")
+                      .charAt(0)
+                      .toUpperCase()}
                   </span>
                   <span className="min-w-0 leading-tight">
                     <span className="block text-[0.65rem] font-bold uppercase tracking-wider text-home">
@@ -1290,7 +1331,8 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
                 <Chip tone={r.goal.met ? "pitch" : "bad"}>{r.goal.met ? "Done" : "Missed"}</Chip>
               </div>
               <p className="mt-1 text-[0.95rem]">
-                {r.goal.text}. <span className="text-muted-foreground" data-testid="goal-outcome">
+                {r.goal.text}.{" "}
+                <span className="text-muted-foreground" data-testid="goal-outcome">
                   You finished on: {r.goal.result}.
                 </span>
               </p>
@@ -1521,11 +1563,14 @@ export function Legacy({
   onNew,
   onEpilogue,
   onStory,
+  hall,
 }: {
   g: Game;
   onNew: () => void;
   onEpilogue: () => void;
   onStory: () => void;
+  /** Where this career stands in the Hall of Fame on this device. */
+  hall?: { score: number; rank: number; of: number; onOpen: () => void };
 }) {
   const s = careerSummary(g);
   const gk = g.player.position === "GK";
@@ -1762,6 +1807,30 @@ export function Legacy({
             <Share2 className="size-5" /> Share
           </Btn>
         </div>
+        {hall && (
+          <Panel className="border-primary/40">
+            <div
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
+              data-testid="hall-line"
+            >
+              <div className="min-w-0">
+                <div className="label-caps text-primary">Hall of Fame</div>
+                <p className="mt-0.5 text-sm">
+                  Legacy score{" "}
+                  <strong className="tabular-nums">{hall.score.toLocaleString("en-GB")}</strong>
+                  {hall.rank > 0
+                    ? hall.of > 1
+                      ? `: number ${hall.rank} of the ${hall.of} careers finished on this device.`
+                      : ": the first career in your Hall of Fame."
+                    : "."}
+                </p>
+              </div>
+              <Btn variant="ghost" className="w-auto px-4 text-base" onClick={hall.onOpen}>
+                Open
+              </Btn>
+            </div>
+          </Panel>
+        )}
         <WorthPanel g={g} />
         <AlbumLine g={g} />
         <Panel>
@@ -1862,7 +1931,10 @@ function IntlLine({ g, bare }: { g: Game; bare?: boolean }) {
         <div className="h-full rounded-full bg-primary" style={{ width: `${w.pct * 100}%` }} />
       </div>
       {/* What the bar measures, in numbers, so the threshold is never a secret. */}
-      <p className="mt-1 text-xs font-semibold tabular-nums text-muted-foreground" data-testid="callup-numbers">
+      <p
+        className="mt-1 text-xs font-semibold tabular-nums text-muted-foreground"
+        data-testid="callup-numbers"
+      >
         Your overall {w.ovr} · {g.player.nation} pick from about {w.need}
         {g.role === "Star" || g.role === "Starter" ? "" : " · and from players who start"}
       </p>

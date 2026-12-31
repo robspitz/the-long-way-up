@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { BookOpen, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import {
   AlertDialog,
@@ -60,6 +68,8 @@ import {
   TrainingScreen,
 } from "./Screens";
 import { getClub } from "@/game/core";
+import { HALL_KEY, addToHall, hallEntry, hallRank, readHall, type HallEntry } from "@/game/hall";
+import { HallScreen } from "./HallOfFame";
 import { MoneyBar, MoneyScreen, ShopContext } from "./Money";
 import { capsLine } from "@/game/intl";
 import { clubTheme } from "./theme";
@@ -144,7 +154,11 @@ function Title({
   onDaily,
   onDailyResume,
   onBoard,
+  onHall,
+  hallCount,
 }: {
+  onHall: () => void;
+  hallCount: number;
   hasSave: boolean;
   saveName: string;
   onNew: () => void;
@@ -220,6 +234,9 @@ function Title({
         <Btn variant="ghost" onClick={onChallenges}>
           Challenges and seed codes
         </Btn>
+        <Btn variant="ghost" onClick={onHall}>
+          <span data-testid="hall-open">Hall of Fame{hallCount > 0 ? ` (${hallCount})` : ""}</span>
+        </Btn>
         <p className="pt-1 text-center text-sm text-muted-foreground">
           Free. No sign-up. Saves on this device.
         </p>
@@ -231,7 +248,12 @@ function Title({
 export function Game() {
   const [ready, setReady] = useState(false);
   const [g, setG] = useState<GameState | null>(null);
-  const [view, setView] = useState<"title" | "create" | "challenges" | "play" | "board">("title");
+  const [view, setView] = useState<"title" | "create" | "challenges" | "play" | "board" | "hall">(
+    "title",
+  );
+  // Every career finished on this device, kept beside the save and never replaced by it.
+  const [hall, setHall] = useState<HallEntry[]>([]);
+  const [hallFrom, setHallFrom] = useState<"title" | "play">("title");
   // The Daily Challenge is saved beside the career, never over it.
   const [slot, setSlot] = useState<"career" | "daily">("career");
   const [boardDay, setBoardDay] = useState("");
@@ -254,8 +276,30 @@ export function Game() {
     const saved = loadGame(window.localStorage.getItem(SAVE_KEY));
     setG(saved);
     if (saved?.phase === "report") setTicked(saved.seasonNo);
+    setHall(readHall(window.localStorage.getItem(HALL_KEY)));
     setReady(true);
   }, []);
+
+  // A finished career goes on the wall the moment it ends, and stays when a new one starts.
+  const done = useMemo(
+    () => (ready && g && g.ending && !g.daily && slot === "career" ? hallEntry(g) : null),
+    [g, ready, slot],
+  );
+  const doneId = done?.id ?? null;
+  useEffect(() => {
+    if (!done) return;
+    setHall((old) => {
+      const kept = old.find((x) => x.id === done.id);
+      if (kept && kept.score === done.score && kept.title === done.title) return old;
+      const list = addToHall(old, done);
+      try {
+        window.localStorage.setItem(HALL_KEY, JSON.stringify(list));
+      } catch {
+        /* storage full or blocked: the career is still on screen */
+      }
+      return list;
+    });
+  }, [done]);
 
   // Saving waits a beat so that writing the career never holds up the tap that changed it;
   // leaving the page, or switching between the career and the daily, writes it at once.
@@ -436,6 +480,10 @@ export function Game() {
       return true;
     }
     if (view === "title") return false;
+    if (view === "hall" && hallFrom === "play") {
+      setView("play");
+      return true;
+    }
     if (view === "play" && book) {
       setBook(null);
       return true;
@@ -483,6 +531,10 @@ export function Game() {
     return () => window.removeEventListener("popstate", onPop);
   }, [ready, view]);
 
+  const openHall = () => {
+    setHallFrom("play");
+    setView("hall");
+  };
   let body = null;
   if (!ready) body = <div className="min-h-[70dvh]" />;
   else if (view === "title")
@@ -509,9 +561,22 @@ export function Game() {
           setBoardDay(day);
           setView("board");
         }}
+        hallCount={hall.length}
+        onHall={() => {
+          setHallFrom("title");
+          setView("hall");
+        }}
       />
     );
   else if (view === "board") body = <BoardScreen day={boardDay} onBack={() => setView("title")} />;
+  else if (view === "hall")
+    body = (
+      <HallScreen
+        hall={hall}
+        current={hallFrom === "play" ? doneId : null}
+        onBack={() => setView(hallFrom)}
+      />
+    );
   else if (view === "challenges")
     body = (
       <ChallengesScreen
@@ -593,6 +658,7 @@ export function Game() {
         ep={g.epilogue}
         onBack={() => act(leaveEpilogue)}
         onNew={newAfterFinish}
+        {...(g.daily ? {} : { onHall: openHall })}
       />
     );
   else if (g.phase === "story" && g.story)
@@ -608,6 +674,16 @@ export function Game() {
           onNew={newAfterFinish}
           onEpilogue={() => act(seeEpilogue)}
           onStory={() => act(seeStory)}
+          {...(done && !g.daily
+            ? {
+                hall: {
+                  score: done.score,
+                  rank: hallRank(hall, done.id),
+                  of: hall.length,
+                  onOpen: openHall,
+                },
+              }
+            : {})}
         />
       </>
     );

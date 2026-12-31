@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Copy, Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { getClub } from "@/game/core";
+import { careerPath } from "@/game/hall";
 import { finalClubOf, seasonsAt } from "@/game/history";
 import type { CareerStory, Epilogue, Game } from "@/game/types";
 import { downloadBlob, renderEpilogueImage, renderStoryImage } from "./legacyImage";
+import { CareerPath } from "./CareerPath";
 import { Logo } from "./Logo";
 import { BackPageView, useBook } from "./Scrapbook";
 import { AgeBadge, Btn, Crest, Flag, StickyBar } from "./ui";
@@ -24,11 +26,13 @@ export function EpilogueScreen({
   ep,
   onBack,
   onNew,
+  onHall,
 }: {
   g: Game;
   ep: Epilogue;
   onBack: () => void;
   onNew: () => void;
+  onHall?: () => void;
 }) {
   const [img, setImg] = useState<Blob | null>(null);
   useEffect(() => {
@@ -143,6 +147,21 @@ export function EpilogueScreen({
           <Copy className="size-4" /> Copy
         </Btn>
       </div>
+      {g.history.length > 0 && (
+        <section className="panel mt-4 p-4" data-testid="epilogue-path">
+          <div className="label-caps text-primary">The road you took</div>
+          <p className="mt-1 mb-1 text-sm text-muted-foreground">
+            {g.history.length} season{g.history.length === 1 ? "" : "s"}, start to finish, with
+            every club, loan and mid-season move.
+          </p>
+          <CareerPath rows={careerPath(g.history)} gk={g.player.position === "GK"} />
+          {onHall && (
+            <Btn variant="ghost" className="mt-3" onClick={onHall}>
+              Hall of Fame
+            </Btn>
+          )}
+        </section>
+      )}
       <StickyBar>
         <div className="grid grid-cols-2 gap-2">
           <Btn variant="ghost" onClick={onBack}>

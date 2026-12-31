@@ -1,4 +1,5 @@
 import { CLUBS } from "./clubs";
+import { CUP_FOLLOW } from "./cups";
 import { clubInfo, getClub, isAbroadNow, isHome, isNW, myClub, overall } from "./core";
 import { SURNAMES } from "./data";
 import type { CardDef, Game, Position, SeasonGoal } from "./types";
@@ -1379,7 +1380,7 @@ export const RARE_EVENTS: CardDef[] = [
   {
     id: "rare_testimonial",
     title: "The Testimonial",
-    when: (g) => g.clubSeasons >= 8 && g.age >= 30 && !g.parentClubId,
+    when: (g) => g.clubSeasons >= 8 && g.age >= 30 && !g.parentClubId && !g.flags["testimonial"],
     body: "{club} have given you a testimonial: a {club} XI against an 'All-Star Legends' side, proceeds to a cause of your choosing. So far the All-Stars are: [a man who was on a reality show|the chairman's dentist|a snooker player], two of your uncles, and {mentor}, who is seventy and has insisted on starting. {rivalP} has been invited. Kick-off is in an hour and the referee has brought the wrong ball.",
     choices: [
       {
@@ -1989,3 +1990,6 @@ export const JANUARY_CARDS: CardDef[] = [
     ],
   },
 ];
+
+// The giant-killing cup run is dealt the same way as any other follow-up.
+ARC_FOLLOW.push(...CUP_FOLLOW);

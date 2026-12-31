@@ -128,6 +128,16 @@ export function derbyRival(g: Game): Club | null {
   );
   return local ? getClub(local) : null;
 }
+/** Two clubs who cannot stand each other: old enemies, or neighbours. */
+export function isRivalClub(a: string, b: string): boolean {
+  if (!a || !b || a === b) return false;
+  return (
+    RIVALS[a] === b ||
+    RIVALS[b] === a ||
+    (NEIGHBOURS[a] ?? []).includes(b) ||
+    (NEIGHBOURS[b] ?? []).includes(a)
+  );
+}
 function hash(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -257,4 +267,5 @@ export function fresh(g: Game, key: string, opts: string[], rng: Rng): string {
 }
 
 /** A line shown on its own starts with a capital, whatever sentence it was lifted from. */
-export const capFirst = (s: string): string => s.replace(/^(\s*['"‘“(]?)([a-z])/, (_, a: string, b: string) => a + b.toUpperCase());
+export const capFirst = (s: string): string =>
+  s.replace(/^(\s*['"‘“(]?)([a-z])/, (_, a: string, b: string) => a + b.toUpperCase());

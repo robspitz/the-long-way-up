@@ -87,3 +87,11 @@ Open from the release brief:
 - [x] The existing new-career warning protects a live career before a club start replaces it
 - [x] Daily leaderboard labelled Top 100, with gold, silver and bronze medals for the top three
 - [x] Regression tests and phone-sized browser checks for the picker, warning, first offer and leaderboard
+
+## Feature batch (31 Dec 2026) — done
+- [x] Career path under the epilogue: every season with club, months, league, age, games, goals, trophies and split seasons
+- [x] Prologue: five ways the career can start, each with its own effect, and the chosen foot named
+- [x] One-club career: loyalty bonus, captaincy, testimonial, statue fund, stand, statue; early renewals on better money; forced sales rarer
+- [x] Rivals: never a forced sale to them; a rival's bid is the player's choice, with backlash
+- [x] Hall of Fame: finished careers kept on the device, ranked by legacy score, two compared side by side
+- [x] Cup draws before cup ties, and a giant-killing run to the quarter-final

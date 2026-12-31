@@ -13,6 +13,8 @@ export type Trait =
   | "Cross Claimer";
 export type Personality = "Professional" | "Maverick" | "Quiet" | "Showman";
 export type Background = "Big Academy" | "Non-League Kid" | "Late Developer" | "Street Footballer";
+/** How he got to his first contract. Saves from before this existed count as "scouted". */
+export type Origin = "scouted" | "released" | "trial" | "late" | "family";
 export type Role = "Star" | "Starter" | "Rotation" | "Bench";
 export type Cat = "phys" | "tech" | "ment";
 export type MeterKey = "morale" | "fitness" | "trust" | "fans" | "media" | "confidence";
@@ -34,6 +36,7 @@ export interface PlayerSetup {
   background: Background;
   mode: Mode;
   pace?: Pace;
+  origin?: Origin;
 }
 
 /** Effects a choice can have. All optional; omitted means no change. */
@@ -241,6 +244,8 @@ export interface Offer {
   gone?: boolean;
   /** His club has already said yes: the release clause was met. */
   forced?: boolean;
+  /** The bid is from his club's rivals: only ever his own choice, and never forgiven. */
+  rival?: boolean;
   /** What was said across the table, line by line. */
   talk?: string[];
 }

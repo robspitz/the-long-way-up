@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ORIGINS, originOf } from "@/game/prologue";
 import { surpriseFill } from "@/game/create";
 import { getClub, getLeague } from "@/game/core";
 import { ArrowLeft, ArrowRight, Shuffle } from "lucide-react";
@@ -302,6 +303,21 @@ export function Create({
                   blurb={t.blurb}
                   extra={`${t.start[0]}-${t.start[1]}`}
                   onClick={() => set("background", t.id)}
+                />
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="label-caps mb-1.5">How it started</div>
+            <div className="space-y-2" data-testid="origins">
+              {ORIGINS.map((o) => (
+                <Option
+                  key={o.id}
+                  small
+                  active={originOf(p) === o.id}
+                  title={o.name}
+                  blurb={`${o.blurb} ${o.effect}`}
+                  onClick={() => set("origin", o.id)}
                 />
               ))}
             </div>

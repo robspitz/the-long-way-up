@@ -575,7 +575,7 @@ export const MORE_LIFE: CardDef[] = [
         { fans: 8, morale: 8, savingsPct: 0.05, legacy: 1 },
       ],
     ],
-    { when: (g) => g.clubSeasons >= 10 },
+    { when: (g) => g.clubSeasons >= 10 && !g.flags["testimonial"] },
   ),
   card(
     "l_last_contract",
