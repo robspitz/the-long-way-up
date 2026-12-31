@@ -1114,6 +1114,7 @@ const pairs: [string, string][] = [
   ["Auckland City", "Auckland United"],
   ["The New Saints", "Connah's Quay Nomads"],
   ["Shamrock Rovers", "Bohemians"],
+  ["Red Star Belgrade", "Partizan"],
 ];
 /** Rivalries felt mostly from one side: the bigger club has a bigger one of its own. */
 const oneWay: [string, string][] = [

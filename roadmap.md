@@ -26,6 +26,8 @@ National service stories are complete: a rare call-up letter for Israeli players
 
 Partner wording is complete: a straight player's partner is his girlfriend (wife once married) with she/her throughout, and the pregnancy and labour stories say so plainly; boyfriend and he/him appear only in a career where the coming-out story has happened, which is still written respectfully; a gay couple gets an adoption story instead of the pregnancy ones; the wedding story only comes up with an unmarried partner; three lines that said "your partner" for a single player now mention a parent, cousins or everyone at home. 362 tests pass; the pregnancy story and a personal moment checked on a phone-sized screen.
 
+Serbian SuperLiga is complete: the real 2026/27 league (14 clubs, 33 games, four down), real badges, the First League below with TSC, Napredak, Spartak Subotica and Javor-Matis, European places, Serbia as home for Serbian players, and Red Star v Partizan played every Full season as The Eternal Derby. Checked on a phone-sized screen.
+
 Ideas for later (not started)
 
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).

@@ -81,6 +81,7 @@ export const ABROAD_LEAGUES: League[] = [
   L("nzl", "New Zealand National League", "NZL", "New Zealand", 44, 300, "Chatham Cup"),
   L("wal", "Cymru Premier", "WAL", "Wales", 46, 450, "Welsh Cup"),
   L("irl", "League of Ireland Premier Division", "IRL", "Ireland", 55, 1100, "FAI Cup"),
+  L("srb", "Serbian SuperLiga", "SRB", "Serbia", 60, 3200, "Serbian Cup"),
 ];
 
 export const ABROAD_CLUBS: Club[] = [
@@ -580,6 +581,136 @@ export const ABROAD_CLUBS: Club[] = [
       "#6CABDD",
       "#FFFFFF",
       "A hill, a neighbourhood and a stadium built for a World Cup they still talk about.",
+    ],
+  ]),
+  ...league("srb", [
+    [
+      "Red Star Belgrade",
+      1,
+      "#E3001B",
+      "#FFFFFF",
+      "Champions of Europe in 1991 and of Serbia most years since. The ground is called the Marakana and behaves like it.",
+    ],
+    [
+      "Partizan",
+      1,
+      "#000000",
+      "#FFFFFF",
+      "The black-and-white half of Belgrade, four hundred yards up the road from the other half. An academy that never stops.",
+    ],
+    [
+      "Vojvodina",
+      2,
+      "#E2001A",
+      "#FFFFFF",
+      "Novi Sad's old lady. Third most years, and tired of being told so.",
+    ],
+    [
+      "\u010cukari\u010dki",
+      2,
+      "#000000",
+      "#FFFFFF",
+      "A small Belgrade club on a hill that sells a player every summer and somehow finishes fourth anyway.",
+    ],
+    [
+      "\u017delezni\u010dar Pan\u010devo",
+      3,
+      "#1C3F94",
+      "#FFFFFF",
+      "The railwaymen. Arrived in the top flight on time and have been ahead of schedule since.",
+    ],
+    [
+      "Novi Pazar",
+      3,
+      "#1E4AA8",
+      "#FFFFFF",
+      "A long bus ride south and the loudest small ground in the country.",
+    ],
+    [
+      "OFK Beograd",
+      3,
+      "#1A3F8F",
+      "#FFFFFF",
+      "The romantics. Belgrade's third club, with better stories than either of the big two.",
+    ],
+    [
+      "Radni\u010dki 1923",
+      3,
+      "#D2001E",
+      "#FFFFFF",
+      "Kragujevac. A car-factory town whose club put the year in its name so nobody would argue.",
+    ],
+    [
+      "IMT",
+      3,
+      "#0057A8",
+      "#FFFFFF",
+      "Named after a tractor factory. Play like it: slow to start, hard to stop.",
+    ],
+    [
+      "Radni\u010dki Ni\u0161",
+      3,
+      "#C8102E",
+      "#FFFFFF",
+      "The south's club. Once reached a European semi-final and will tell you the year.",
+    ],
+    [
+      "Radnik Surdulica",
+      4,
+      "#005BAC",
+      "#FFFFFF",
+      "A town of ten thousand in the hills. Half of them are at the game and the rest can hear it.",
+    ],
+    [
+      "Mladost Lu\u010dani",
+      4,
+      "#1D4F9C",
+      "#FFFFFF",
+      "A village with a chemical works and a top-flight football club. Nobody is sure how.",
+    ],
+    [
+      "Ma\u010dva \u0160abac",
+      4,
+      "#D71920",
+      "#FFFFFF",
+      "Back up after five years away and determined to stay longer than a weekend.",
+    ],
+    [
+      "Zemun",
+      4,
+      "#00843D",
+      "#FFFFFF",
+      "Across the river from Belgrade proper, and they would thank you not to call it Belgrade.",
+    ],
+  ]),
+  ...league("srb2", [
+    [
+      "TSC",
+      1,
+      "#1E3A8A",
+      "#FFFFFF",
+      "Ba\u010dka Topola. A small town with a very good pitch, a Europa League campaign behind it and a plan to get back.",
+    ],
+    [
+      "Spartak Subotica",
+      2,
+      "#0057B8",
+      "#FFFFFF",
+      "Up by the Hungarian border. The pigeons on the badge have seen better days and expect to again.",
+    ],
+    [
+      "Javor-Matis",
+      2,
+      "#B5121B",
+      "#FFFFFF",
+      "Ivanjica. Up, down, up, down. They keep the bunting in a cupboard by the door.",
+    ],
+    [
+      "Napredak Kru\u0161evac",
+      2,
+      "#D71920",
+      "#FFFFFF",
+      "The name means progress. This is not always a description.",
     ],
   ]),
   ...league("ukr", [
@@ -2547,6 +2678,24 @@ export const ABROAD_BADGES: Record<string, string> = {
   kristiansund: "https://r2.thesportsdb.com/images/media/team/badge/wzrjhc1690695847.png",
   "lillestr-m": "https://r2.thesportsdb.com/images/media/team/badge/txpuvv1448823342.png",
   sandefjord: "https://r2.thesportsdb.com/images/media/team/badge/3tzlt31691821291.png",
+  "red-star-belgrade": "https://r2.thesportsdb.com/images/media/team/badge/osgmbz1781157114.png",
+  "partizan": "https://r2.thesportsdb.com/images/media/team/badge/xe41k11781157208.png",
+  "vojvodina": "https://r2.thesportsdb.com/images/media/team/badge/adh59u1703173053.png",
+  "cukaricki": "https://r2.thesportsdb.com/images/media/team/badge/sk6owo1512571250.png",
+  "imt": "https://r2.thesportsdb.com/images/media/team/badge/8c705p1725171761.png",
+  "macva-sabac": "https://r2.thesportsdb.com/images/media/team/badge/lk6w571578920696.png",
+  "mladost-lucani": "https://r2.thesportsdb.com/images/media/team/badge/6ypddz1578920686.png",
+  "novi-pazar": "https://r2.thesportsdb.com/images/media/team/badge/qc4e101595000305.png",
+  "ofk-beograd": "https://r2.thesportsdb.com/images/media/team/badge/r25fik1691128690.png",
+  "radnicki-1923": "https://r2.thesportsdb.com/images/media/team/badge/30a8an1624623873.png",
+  "radnicki-nis": "https://r2.thesportsdb.com/images/media/team/badge/luu0ta1578920639.png",
+  "radnik-surdulica": "https://r2.thesportsdb.com/images/media/team/badge/obaapf1578920625.png",
+  "zemun": "https://r2.thesportsdb.com/images/media/team/badge/u766x01632246360.png",
+  "zeleznicar-pancevo": "https://r2.thesportsdb.com/images/media/team/badge/h4nw5d1624714466.png",
+  "tsc": "https://r2.thesportsdb.com/images/media/team/badge/1bnnu81703173169.png",
+  "spartak-subotica": "https://r2.thesportsdb.com/images/media/team/badge/cty1ud1578920617.png",
+  "javor-matis": "https://r2.thesportsdb.com/images/media/team/badge/lauev01578921035.png",
+  "napredak-krusevac": "https://r2.thesportsdb.com/images/media/team/badge/keu55i1578920675.png",
   "dinamo-zagreb": "https://r2.thesportsdb.com/images/media/team/badge/zcb6f61784988620.png",
   "hajduk-split": "https://r2.thesportsdb.com/images/media/team/badge/23mvtk1579955412.png",
   rijeka: "https://r2.thesportsdb.com/images/media/team/badge/z8bxvi1603310975.png",
@@ -2855,6 +3004,9 @@ const FORMATS: Record<string, [number, number, number, number]> = {
   nzl: [12, 22, 0, 0],
   wal: [16, 30, 2, 0],
   irl: [10, 36, 1, 1],
+  // Fourteen clubs: 26 games, then the bottom eight play each other once more (the top six play five).
+  // Four go down, with no play-off, as the league shrinks.
+  srb: [14, 33, 4, 0],
 };
 
 /** The division below each top flight: [id, parent, name, clubs, games, promoted, play-offs]. */
@@ -2885,6 +3037,7 @@ const SECOND: [string, string, string, number, number, number, number][] = [
   ["nga2", "nga", "Nigeria National League", 20, 38, 4, 0],
   ["wal2", "wal", "Cymru North", 16, 30, 1, 0],
   ["irl2", "irl", "League of Ireland First Division", 10, 36, 1, 4],
+  ["srb2", "srb", "Serbian First League", 16, 30, 2, 0],
 ];
 
 for (const lg of ABROAD_LEAGUES) {
@@ -3212,6 +3365,21 @@ export const ABROAD_FILLERS: Record<string, string[]> = {
     "H\u00f8dd",
     "Str\u00f8mmen",
   ],
+  srb2: [
+    "Vo\u017edovac",
+    "Jedinstvo Ub",
+    "Tekstilac Od\u017eaci",
+    "Vr\u0161ac",
+    "Borac \u010ca\u010dak",
+    "Dubo\u010dica",
+    "Trayal Kru\u0161evac",
+    "Smederevo 1924",
+    "Kabel Novi Sad",
+    "Loznica",
+    "Grafi\u010dar",
+    "U\u0161\u0107e",
+    "Sloboda U\u017eice",
+  ],
   cro2: [
     "Vukovar",
     "Dubrava",
@@ -3512,3 +3680,16 @@ export const ABROAD_FILLERS: Record<string, string[]> = {
     "Hapoel Holon",
   ],
 };
+
+/**
+ * Derbies with a name of their own: [one club, the other, what the game is called, the week before it].
+ * The title of the derby stories and the scene before the game come from here.
+ */
+export const NAMED_DERBIES: [string, string, string, string][] = [
+  [
+    "red-star-belgrade",
+    "partizan",
+    "The Eternal Derby",
+    "{rival}. The two grounds are four hundred yards apart and the city has been split down the middle since 1947. [The man who sells you bread has served you in silence since Monday.|Your landlord has asked, politely, which way you intend to celebrate.|There are flares going off outside the hotel and it is Thursday.] The police have closed three roads, the ends were full an hour before kick-off, and the smoke will reach the pitch before the ball does.",
+  ],
+];

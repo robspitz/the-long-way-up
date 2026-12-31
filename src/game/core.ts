@@ -7,6 +7,7 @@ import {
   type Club,
   type League,
 } from "./clubs";
+import { NAMED_DERBIES } from "./abroad";
 import { ATTRS, ATTR_WEIGHTS, NATION_BY_NAME, type Nation } from "./data";
 import type { Cat, Game, Position, Rng, Role } from "./types";
 
@@ -127,6 +128,15 @@ export function derbyRival(g: Game): Club | null {
     (id) => CLUBS.some((c) => c.id === id) && clubInfo(g.clubMeta, id).league.id === me.league.id,
   );
   return local ? getClub(local) : null;
+}
+/** A derby famous enough to have a name: what it is called and the scene before it, or null. */
+export function namedDerby(g: Game): { name: string; body: string } | null {
+  const r = derbyRival(g);
+  if (!r) return null;
+  const d = NAMED_DERBIES.find(
+    ([x, y]) => (x === g.clubId && y === r.id) || (y === g.clubId && x === r.id),
+  );
+  return d ? { name: d[2], body: d[3] } : null;
 }
 /** Two clubs who cannot stand each other: old enemies, or neighbours. */
 export function isRivalClub(a: string, b: string): boolean {

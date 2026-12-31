@@ -300,6 +300,7 @@ export const NATION_KIT: Record<string, [string, string]> = {
   Poland: ["#FFFFFF", "#DC143C"],
   Portugal: ["#C8102E", "#046A38"],
   Scotland: ["#0B1F4B", "#FFFFFF"],
+  Serbia: ["#C7363D", "#FFFFFF"],
   Senegal: ["#FFFFFF", "#00853F"],
   "South Korea": ["#CD2E3A", "#0047A0"],
   Spain: ["#C60B1E", "#FFC400"],

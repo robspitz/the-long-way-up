@@ -87,6 +87,7 @@ export const EURO_ZONES: Record<string, Zone> = {
   ind: Z("AFC", 0, 1, 0, 2),
   uru: Z("CONMEBOL", 4, 4, 0, 1),
   ukr: Z("UEFA", 1, 0, 2, 2, true),
+  srb: Z("UEFA", 1, 0, 2, 2, true),
   wal: Z("UEFA", 1, 0, 2, 3, true),
   irl: Z("UEFA", 1, 0, 2, 3, true),
   nzl: Z("OFC", 2, 0, 0, 0),

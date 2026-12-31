@@ -305,6 +305,10 @@ const LOCAL_NAMES: Record<string, [string[], string[]]> = {
     ["Rachid", "Hassan", "Youssef", "Aziz", "Jamal"],
     ["Benali", "El Amrani", "Tazi", "Bouzidi", "Chafik", "Lahlou"],
   ],
+  SRB: [
+    ["Dragan", "Zoran", "Nenad", "Slavoljub", "Milan", "Vladan"],
+    ["Jovanovic", "Petrovic", "Stojanovic", "Milosevic", "Lazarevic", "Zivkovic", "Tasic"],
+  ],
   UKR: [
     ["Oleh", "Serhiy", "Vasyl", "Yuriy", "Andriy"],
     ["Kovalenko", "Bondarenko", "Shevchuk", "Melnyk", "Tkachenko", "Hrytsenko"],

@@ -6,3 +6,4 @@
 - Cup draws and the giant-killing run are cards in `src/game/cups.ts`, dealt by `insertFollow` and never carried into another season. Why: a cup run belongs to its season.
 - Squad-role talks on an offer live in `src/game/roletalk.ts` (`roleChance`, `negotiateRole`, `answerCounter`); a counter waits on the offer until answered. Why: the odds on screen and the dice use one formula.
 - Words for his partner come from `src/game/partner.ts` (`{gf}`, `{pshe}`, `{pher}`, `{phers}`, `{pwoman}`): girlfriend/wife by default, boyfriend/husband once a coming-out flag is set (`isGay`). Stories never write "partner" or "they" for that person; pregnancy cards gate on `!isGay`. Why: one place decides the wording.
+- A derby with a name of its own is a row in `NAMED_DERBIES` in `abroad.ts`; `namedDerby` in `core.ts` gives the derby cards their title and scene, and a Full season never leaves that game out. Why: a famous derby is data, not a new story.

@@ -18,6 +18,7 @@ import {
   clubInfo,
   compact,
   derbyRival,
+  namedDerby,
   isRivalClub,
   fill,
   fresh,
@@ -2188,6 +2189,14 @@ const LOCAL: Record<string, { custom: string[]; bore: string[] }> = {
     ],
     bore: ["the beef", "mate, which he carries in a leather case"],
   },
+  SRB: {
+    custom: [
+      "Coffee is taken sitting down, for an hour, and anyone seen drinking one on the move is assumed to be foreign.",
+      "Lunch is grilled meat, with a side of grilled meat, and a salad that is mostly cheese.",
+      "Everybody you meet has an opinion on the derby and a cousin who nearly signed for one of them.",
+    ],
+    bore: ["the grilled meat", "how long a coffee ought to take"],
+  },
   UKR: {
     custom: [
       "Away trips are by overnight train, four to a compartment.",
@@ -2545,6 +2554,16 @@ export function buildCard(
 ): Card {
   const told = g.player.position === "GK" ? gkTelling(def.id) : undefined;
   if (told) def = { ...def, ...told };
+  // A derby with a name of its own is called by it, and set in its own city.
+  if (def.id === "derby" || def.id.startsWith("bm_derby")) {
+    const nd = namedDerby(g);
+    if (nd)
+      def = {
+        ...def,
+        title: def.title.replace("Derby Day", nd.name),
+        ...(def.id === "derby" ? { body: nd.body } : {}),
+      };
+  }
   if (g.player.position === "GK")
     def = {
       ...def,
@@ -2977,7 +2996,7 @@ function train(g: Game, id: string, rng: Rng, opts: { crisis?: string } = {}): v
 }
 
 /** Deals the season's cards and puts each one at its place among the league games. */
-function buildSeason(
+export function buildSeason(
   g: Game,
   rng: Rng,
   opts: { crisis?: string; lead?: Card; from?: number } = {},
@@ -3174,6 +3193,8 @@ function buildSeason(
       }
     }
     if (nwDerby) need("derby");
+    // A derby the whole country stops for is not left out of the season.
+    else if (namedDerby(g)) need("derby");
     if (g.contractYears === 1 && !g.parentClubId) need("contract_year");
   }
   if (dueMoment) forced.unshift(dueMoment);
@@ -3659,7 +3680,7 @@ function playAct(g: Game, card: Card, success: boolean | null, fx: Fx, rng: Rng)
   if (big && big.id !== "bm_playoff" && (res === "W" || (res === "L" && success === false))) {
     const label =
       big.where === "rival"
-        ? "the derby"
+        ? (namedDerby(g)?.name.replace(/^The /, "the ") ?? "the derby")
         : big.where === "last"
           ? "the last-day decider"
           : `the ${myClub(g).league.cup} final`;
