@@ -21,7 +21,7 @@ import {
 import { TRAINING } from "@/game/data";
 import { finalClubOf, firstClubOf, historyLines, seasonsAt } from "@/game/history";
 import { setManager } from "@/game/people";
-import { isSummerLeague, sheetsSoFar } from "@/game/season";
+import { isSummerLeague, scoreIn, sheetsSoFar } from "@/game/season";
 import type { Game, Offer, SeasonRecord } from "@/game/types";
 import { playCareer } from "./sim";
 
@@ -43,6 +43,8 @@ let lateN = 0;
 let sackings = 0;
 let blockedSeen = 0;
 let lossesWatched = 0;
+let cupTies = 0;
+const cupBad: string[] = [];
 
 /** The months a season record covers, counted from January of year 0. */
 function span(g: Game, r: SeasonRecord): [number, number] {
@@ -89,6 +91,15 @@ for (let s = 1; s <= 16; s++) {
           if (o.stance === "open" && (o.fee ?? 0) <= no)
             bidBad.push(`${s}/${g.year}: ${o.fee} open after ${no} was refused`);
         if (!g.jan && summers.length < 8 && g.seasonNo > 1 && g.clubId) summers.push(clone(g));
+      }
+      // A cup tie's strip ends on the score its words gave it, at full time.
+      const tie = currentCard(g);
+      if (g.phase === "cards" && g.outcome && tie?.kind === "moment" && tie.opp && tie.fix === undefined && !tie.act) {
+        cupTies++;
+        if (!tie.ft) cupBad.push(`${s}/${g.year} ${tie.id}: the strip still shows a minute`);
+        const sc = scoreIn(g.outcome.text);
+        if (sc && tie.ft === "Full time" && Math.max(...sc) !== Math.max(...(tie.score ?? [0, 0])))
+          cupBad.push(`${s}/${g.year} ${tie.id}: words say ${sc.join("-")}, strip ${tie.score?.join("-")}`);
       }
       if (g.phase === "cards" && g.cardMode === "season" && g.fixtures.length) {
         // A new season, or a new club half-way through one, is a new set of games.
@@ -337,6 +348,11 @@ describe("5. the play-offs: score strip, final and season page", () => {
       expect(note).toMatch(/Final: beat /);
       expect(g.history[g.history.length - 1]?.finish).toMatch(/promoted through the play-offs/);
     }
+  });
+
+  it("ends a cup tie's score strip on the score the words gave it", () => {
+    expect(cupTies).toBeGreaterThan(5);
+    expect(cupBad).toEqual([]);
   });
 
   it("says how a lost final was lost", () => {

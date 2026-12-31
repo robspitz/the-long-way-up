@@ -195,6 +195,7 @@ import {
 import { pickService, SERVICE_FOLLOW, serviceCtx } from "./service";
 import { awardCaps, capsLine } from "./intl";
 import type {
+  Match,
   SeasonRecord,
   AttrChange,
   Card,
@@ -3889,6 +3890,19 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
     {
       resolveMoment(g, card, success, out.text, out.fx);
       lastDayJustice(g, card.fix);
+    } else if (card.kind === "moment" && card.opp && card.id !== "po_semi") {
+      // A cup tie has no league game behind it, but its strip still ends on the score the
+      // words gave it, at full time: worked out exactly as a league game's would be.
+      if (/shoot-out|penalties/i.test(out.text)) card.ft = "After penalties";
+      else {
+        const at = g.fixtures.length;
+        g.fixtures.push({ opp: "", name: card.opp, home: true, gf: 0, ga: 0, mine: 0, done: false, pos: 0, m: 0 } as Match);
+        resolveMoment(g, { ...card, fix: at }, success, out.text, out.fx);
+        const told = g.fixtures.pop();
+        if (told) card.score = [told.gf, told.ga];
+        card.ft = "Full time";
+      }
+      if (nextUp) nextUp.note = card.title;
     } else if (card.kind === "moment" && nextUp) nextUp.note = card.title;
     else if (card.kind === "injury" && nextUp && g.work.injury)
       nextUp.note = `Injured: ${g.work.injury}`;
@@ -5107,7 +5121,15 @@ function simulateSeason(g: Game, rng: Rng) {
   if (pos === "GK" && apps > 0) {
     const lg = g.fixtures.length || 1;
     const perGame = g.fixtures.reduce((a, m) => a + m.ga, 0) / lg;
-    const conceded = Math.max(apps - (cs ?? 0), Math.round(apps * perGame));
+    // What he let in is what went in while he was playing: the league games as they finished,
+    // and the going rate for the cup ties on top.
+    const mine = g.fixtures.filter((m) => m.done && m.app);
+    const lgConceded = mine.reduce((a, m) => a + m.ga, 0);
+    const conceded =
+      mine.length > 0 && g.flags["janMove"] !== g.year
+        ? // Every game that was not a clean sheet let at least one in.
+          Math.max(apps - (cs ?? 0), lgConceded + Math.round(Math.max(0, apps - mine.length) * perGame))
+        : Math.max(apps - (cs ?? 0), Math.round(apps * perGame));
     const saves = Math.max(
       apps,
       Math.round(conceded * clamp(2.3 + (rating - 6.6) * 1.2, 1.5, 4.2)),

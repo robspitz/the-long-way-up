@@ -93,7 +93,7 @@ for (let s = 1; s <= 14; s++) {
             wageBad.push(`${s}/${r.season}: relegated, wage ${r.wageWas ?? r.wageFrom} -> ${r.wageTo}`);
           const wl = (r.wageNote ?? "").split(/ Role: /)[0] ?? "";
           if (!g.parentClubId && /relegation|division/i.test(wl))
-            relNotes.set(g.seed, [...(relNotes.get(g.seed) ?? []), wl]);
+            relNotes.set(s, [...(relNotes.get(s) ?? []), wl]);
           const club = getClub(r.clubId).name;
           const told = r.story
             .split(/(?<=[.!?])\s+/)
@@ -348,12 +348,8 @@ describe("8. one tag for each thing a result changes", () => {
 
 describe("the same rules elsewhere", () => {
   it("varies the wage line that comes with relegation too", () => {
-    for (const g of ends) {
-      const notes = g.history.length ? relNotes.get(g.seed) ?? [] : [];
-      // A relegation while out on loan uses up a line without being listed here, so the first
-      // four listed may include one repeat; the same line never comes twice running.
-      expect(new Set(notes.slice(0, 4)).size).toBeGreaterThanOrEqual(Math.min(3, notes.length));
-      notes.forEach((n, i) => expect(i > 0 && notes[i - 1] === n).toBe(false));
-    }
+    // One list per career: the first four relegations each get a different line.
+    for (const notes of relNotes.values())
+      expect(new Set(notes.slice(0, 4)).size).toBe(Math.min(4, notes.length));
   });
 });
