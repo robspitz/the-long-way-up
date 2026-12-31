@@ -44,10 +44,15 @@ export function NationPicker({
     }
     return m;
   }, [shown]);
-  const jump = (l: string) =>
-    list.current
-      ?.querySelector(`[data-letter="${l}"]`)
-      ?.scrollIntoView({ block: "start", behavior: "smooth" });
+  const jump = (l: string) => {
+    const el = list.current;
+    const target = el?.querySelector<HTMLElement>(`[data-letter="${l}"]`);
+    if (!el || !target) return;
+    // Scroll only the list: scrollIntoView can also move the dialog or the page on phones.
+    const top =
+      target.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 4;
+    el.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  };
 
   return (
     <Dialog
@@ -118,7 +123,7 @@ export function NationPicker({
           ref={list}
           role="listbox"
           aria-label="Nations"
-          className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-2 pb-3 [-webkit-overflow-scrolling:touch]"
+          className="mt-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 pb-3 [-webkit-overflow-scrolling:touch]"
         >
           {shown.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">
