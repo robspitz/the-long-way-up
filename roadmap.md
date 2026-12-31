@@ -28,7 +28,7 @@ Partner wording is complete: a straight player's partner is his girlfriend (wife
 
 Serbian SuperLiga is built: the 2026/27 league (14 clubs, four down), real badges, the First League below with TSC, Napredak, Spartak Subotica and Javor-Matis, European places, Serbia as home for Serbian players, and Red Star v Partizan played every Full season as The Eternal Derby. The game uses 33 matches for all clubs rather than the real split's 31 for the top six and 33 for the bottom eight. Eight focused tests and a phone-sized check pass.
 - [x] Published and verified live: build 202612311524 serves the Serbian league (SuperLiga, First League, the Eternal Derby).
-- [ ] Full regression suite result after publish; fix and republish if it fails.
+- [x] Full regression suite passed after publish: 370 tests across 37 files; no fixes or republish needed.
 
 Ideas for later (not started)
 
