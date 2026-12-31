@@ -137,5 +137,5 @@ Open from the release brief:
 - [x] Timing bar replaced by a pixel-art match scene (`PitchScene.ts`): run on goal, penalty, two-on-one pass, goalkeeper version, celebrations
 - [x] Rules unchanged (off by default, skip costs nothing, never in the Daily Challenge, counted once); 25 prototype tests pass
 - [x] Phone check with pictures of the run-up and the goal celebration
-- [ ] Publish and check the live version
+- [x] Published and checked on the live site (build 202612311748): shot, penalty, pass and save all play as the pixel scene
 - [ ] Rob to decide: keep, change or drop
