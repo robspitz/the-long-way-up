@@ -216,37 +216,94 @@ export function DailyBadge({ g }: { g: Game }) {
   );
 }
 
-function Rows({ board, mine }: { board: Board; mine: { name: string; score: number } | null }) {
+const MEDALS = [
+  { icon: "🥇", label: "Gold" },
+  { icon: "🥈", label: "Silver" },
+  { icon: "🥉", label: "Bronze" },
+] as const;
+
+type BoardMine = { name: string; score: number; clubId: string };
+
+function Rows({ board, mine }: { board: Board; mine: BoardMine | null }) {
   // The first row that matches his name and score is his.
   const at = mine ? board.top.findIndex((r) => r.name === mine.name && r.score === mine.score) : -1;
   return (
     <ol className="divide-y divide-border" data-testid="daily-rows">
-      {board.top.map((r, i) => (
-        <li
-          key={`${i}-${r.name}`}
-          className={cn(
-            "grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-2 py-2 text-[0.95rem]",
-            i === at && "rounded-lg bg-selected px-2 font-semibold text-primary",
-          )}
-        >
-          <span className="tabular-nums text-muted-foreground">{i + 1}</span>
-          <Crest clubId={r.clubId} size={22} />
-          <span className="truncate">{r.name}</span>
-          <span className="font-bold tabular-nums">{fmt(r.score)}</span>
-        </li>
-      ))}
+      {board.top.map((r, i) => {
+        const medal = MEDALS[i];
+        return (
+          <li
+            key={`${i}-${r.name}`}
+            className={cn(
+              "grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-2 py-2 text-[0.95rem]",
+              i === at && "rounded-lg bg-selected px-2 font-semibold text-primary",
+            )}
+          >
+            <span
+              className="text-center tabular-nums text-muted-foreground"
+              data-testid={`daily-place-${i + 1}`}
+            >
+              {medal ? (
+                <span role="img" aria-label={`${medal.label} medal`} title={`${medal.label} medal`}>
+                  {medal.icon}
+                </span>
+              ) : (
+                i + 1
+              )}
+            </span>
+            <Crest clubId={r.clubId} size={22} />
+            <span className="truncate">{r.name}</span>
+            <span className="font-bold tabular-nums">{fmt(r.score)}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
+/** The table itself, kept separate from the request so its labels and medals can be tested. */
+export function BoardTable({ board, mine }: { board: Board; mine: BoardMine | null }) {
+  return (
+    <div>
+      {mine && board.rank !== null && (
+        <div
+          data-testid="daily-rank"
+          className="mb-3 grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-primary/50 bg-selected px-3 py-2.5 font-semibold text-primary"
+        >
+          <span className="tabular-nums">#{board.rank}</span>
+          <Crest clubId={mine.clubId} size={22} />
+          <span className="truncate">{mine.name}</span>
+          <span className="tabular-nums">{fmt(mine.score)}</span>
+        </div>
+      )}
+      <div className="label-caps mb-1" data-testid="daily-top-label">
+        Top 100 <span className="text-muted-foreground">· {fmt(board.total)} today</span>
+      </div>
+      {board.top.length === 0 ? (
+        <p className="py-4 text-center text-sm text-muted-foreground">
+          Nobody has finished today's challenge yet. Somebody has to be first.
+        </p>
+      ) : (
+        <Rows board={board} mine={mine} />
+      )}
+      {board.yesterday && (
+        <div className="mt-4 border-t border-border pt-3" data-testid="daily-yesterday">
+          <div className="label-caps mb-1.5">Yesterday's winner</div>
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-[0.95rem]">
+            <Crest clubId={board.yesterday.clubId} size={22} />
+            <span className="truncate font-semibold">{board.yesterday.name}</span>
+            <span className="font-bold tabular-nums text-primary">
+              {fmt(board.yesterday.score)}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Today's top hundred, his own place pinned above it, and yesterday's winner. */
-export function Leaderboard({
-  day,
-  mine,
-}: {
-  day: string;
-  mine: { name: string; score: number; clubId: string } | null;
-}) {
+export function Leaderboard({ day, mine }: { day: string; mine: BoardMine | null }) {
   const fetchBoard = useServerFn(getDailyBoard);
   const q = useQuery({
     queryKey: ["daily-board", day, mine?.score ?? null],
@@ -269,43 +326,7 @@ export function Leaderboard({
         </button>
       </div>
     );
-  return (
-    <div>
-      {mine && b.rank !== null && (
-        <div
-          data-testid="daily-rank"
-          className="mb-3 grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-primary/50 bg-selected px-3 py-2.5 font-semibold text-primary"
-        >
-          <span className="tabular-nums">#{b.rank}</span>
-          <Crest clubId={mine.clubId} size={22} />
-          <span className="truncate">{mine.name}</span>
-          <span className="tabular-nums">{fmt(mine.score)}</span>
-        </div>
-      )}
-      {b.top.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">
-          Nobody has finished today's challenge yet. Somebody has to be first.
-        </p>
-      ) : (
-        <>
-          <div className="label-caps mb-1">
-            Top {Math.min(100, b.top.length)} of {fmt(b.total)} today
-          </div>
-          <Rows board={b} mine={mine} />
-        </>
-      )}
-      {b.yesterday && (
-        <div className="mt-4 border-t border-border pt-3" data-testid="daily-yesterday">
-          <div className="label-caps mb-1.5">Yesterday's winner</div>
-          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-[0.95rem]">
-            <Crest clubId={b.yesterday.clubId} size={22} />
-            <span className="truncate font-semibold">{b.yesterday.name}</span>
-            <span className="font-bold tabular-nums text-primary">{fmt(b.yesterday.score)}</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  return <BoardTable board={b} mine={mine} />;
 }
 
 export function BoardScreen({ day, onBack }: { day: string; onBack: () => void }) {

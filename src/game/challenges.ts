@@ -91,11 +91,17 @@ export function parseCode(raw: string): { challenge: string | null; seed: number
   return ch ? { challenge: ch.id, seed } : null;
 }
 
-export function startCareer(p: PlayerSetup, seed: number, challengeId: string | null): Game {
+export function startCareer(
+  p: PlayerSetup,
+  seed: number,
+  challengeId: string | null,
+  startClub: string | null = null,
+): Game {
   const ch = challengeById(challengeId);
   const r = rngFrom(seed);
   const g = newGame({ ...p, mode: ch?.mode ?? p.mode }, r.rng, {
-    startClub: ch?.startClub ?? null,
+    // A challenge's own start still wins; an ordinary career still gets its original random offers.
+    startClub: ch?.startClub ?? startClub,
   });
   g.seed = seed >>> 0;
   g.challenge = ch?.id ?? null;

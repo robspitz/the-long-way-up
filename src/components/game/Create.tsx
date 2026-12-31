@@ -1,19 +1,13 @@
 import { useState } from "react";
 import { surpriseFill } from "@/game/create";
+import { getClub, getLeague } from "@/game/core";
 import { ArrowLeft, ArrowRight, Shuffle } from "lucide-react";
-import {
-  BACKGROUNDS,
-  MODES,
-  PACES,
-  PERSONALITIES,
-  POSITIONS,
-  traitsFor,
-} from "@/game/data";
+import { BACKGROUNDS, MODES, PACES, PERSONALITIES, POSITIONS, traitsFor } from "@/game/data";
 import type { Challenge } from "@/game/challenges";
 import type { PlayerSetup } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { NationPicker } from "./NationPicker";
-import { Btn, Flag, Heading, Panel, StickyBar } from "./ui";
+import { Btn, Crest, Flag, Heading, Panel, StickyBar } from "./ui";
 
 function Option({
   active,
@@ -69,11 +63,14 @@ export function Create({
   challenge = null,
   seedCode = null,
   keeping = null,
+  startClub = null,
 }: {
   onDone: (p: PlayerSetup) => void;
   onBack: () => void;
   /** The name on the career already saved here, which this one will replace once it starts. */
   keeping?: string | null;
+  /** A club chosen through "Start at your club"; null keeps the ordinary random offers. */
+  startClub?: string | null;
   challenge?: Challenge | null;
   seedCode?: string | null;
 }) {
@@ -108,6 +105,8 @@ export function Create({
     setStep(2);
   };
   const pos = POSITIONS.find((x) => x.id === p.position);
+  const chosenClub = startClub ? getClub(startClub) : null;
+  const chosenLeague = chosenClub ? getLeague(chosenClub.league) : null;
 
   return (
     <div key={step}>
@@ -133,6 +132,25 @@ export function Create({
             {keeping}'s career, scrapbook and stickers stay on this device until this one kicks off.
             Go back now and nothing is lost.
           </p>
+        </Panel>
+      )}
+      {chosenClub && chosenLeague && step === 0 && (
+        <Panel className="mb-3 border-primary/40">
+          <div
+            data-testid="club-start-note"
+            className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3"
+          >
+            <Crest clubId={chosenClub.id} size={42} />
+            <div className="min-w-0">
+              <div className="label-caps text-primary">Your club · Age 16</div>
+              <div className="truncate font-display text-xl font-bold uppercase">
+                {chosenClub.name}
+              </div>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {chosenLeague.name} · {chosenLeague.countryName}. Your first contract is here.
+              </p>
+            </div>
+          </div>
         </Panel>
       )}
       {(challenge || seedCode) && step === 0 && (

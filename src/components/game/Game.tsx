@@ -43,6 +43,7 @@ import {
 import type { Game as GameState, Rng } from "@/game/types";
 import { startDaily } from "@/game/daily";
 import { Create } from "./Create";
+import { ClubPicker } from "./ClubPicker";
 import { BoardScreen, DAILY_KEY, DailyBadge, DailyCard, DailyResult, beginDaily } from "./Daily";
 import { AfterScreen, ChallengesScreen, SeasonTicker } from "./Phase2";
 import { EpilogueScreen, StoryScreen } from "./Phase3";
@@ -66,6 +67,8 @@ import { Flag, Btn, Crest } from "./ui";
 import { Logo } from "./Logo";
 
 const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
+type CareerStart = { challenge: string | null; seed: number | null; startClub: string | null };
+const blankStart = (): CareerStart => ({ challenge: null, seed: null, startClub: null });
 
 /**
  * Abandoning a career: staying is the bright button, leaving is the quiet one, and leaving
@@ -135,6 +138,7 @@ function Title({
   hasSave,
   saveName,
   onNew,
+  onClubStart,
   onContinue,
   onChallenges,
   onDaily,
@@ -144,6 +148,7 @@ function Title({
   hasSave: boolean;
   saveName: string;
   onNew: () => void;
+  onClubStart: (clubId: string) => void;
   onContinue: () => void;
   onChallenges: () => void;
   onDaily: (name: string, day: string) => void;
@@ -200,6 +205,7 @@ function Title({
         ) : (
           <Btn onClick={onNew}>Start a career</Btn>
         )}
+        <ClubPicker onPick={onClubStart} />
       </div>
       {/* The main game comes first; today's challenge sits just below it. */}
       <div className="rise-in mt-5" style={{ animationDelay: "250ms" }}>
@@ -229,10 +235,7 @@ export function Game() {
   // The Daily Challenge is saved beside the career, never over it.
   const [slot, setSlot] = useState<"career" | "daily">("career");
   const [boardDay, setBoardDay] = useState("");
-  const [pending, setPending] = useState<{ challenge: string | null; seed: number | null }>({
-    challenge: null,
-    seed: null,
-  });
+  const [pending, setPending] = useState<CareerStart>(blankStart);
   // The season number whose ticker has already been watched.
   const [ticked, setTicked] = useState(-1);
   const [sound, setSoundOn] = useState(false);
@@ -241,7 +244,7 @@ export function Game() {
   const [tripped, setTripped] = useState(false);
   const [askNew, setAskNew] = useState(false);
   // A challenge or seed code picked while a career is on this device: asked about first.
-  const [askPick, setAskPick] = useState<{ challenge: string | null; seed: number } | null>(null);
+  const [askPick, setAskPick] = useState<CareerStart | null>(null);
   const openShop = useCallback(() => {
     setBook(null);
     setShop(true);
@@ -407,7 +410,7 @@ export function Game() {
     // The old career stays on the device until the new one actually kicks off: backing out of
     // the questions leaves it, its scrapbook and its stickers exactly where they were.
     setAskNew(false);
-    setPending({ challenge: null, seed: null });
+    setPending(blankStart());
     setView("create");
   };
   /** A finished career is only replaced after he has been told, and has said yes. */
@@ -489,6 +492,13 @@ export function Game() {
         saveName={g?.player.name ?? "He"}
         onContinue={() => setView("play")}
         onNew={() => (g ? restart() : setView("create"))}
+        onClubStart={(clubId) => {
+          const pick: CareerStart = { challenge: null, seed: null, startClub: clubId };
+          // Choosing a club uses the same warning as every other way of replacing a career.
+          if (g && !g.daily) return setAskPick(pick);
+          setPending(pick);
+          setView("create");
+        }}
         onChallenges={() => setView("challenges")}
         onDaily={(name, day) => openDaily(startDaily(name, day, beginDaily(name, day).scored))}
         onDailyResume={() => {
@@ -507,7 +517,7 @@ export function Game() {
       <ChallengesScreen
         onBack={() => setView("title")}
         onPick={(challenge, seed) => {
-          const pick = { challenge, seed: seed ?? randomSeed() };
+          const pick: CareerStart = { challenge, seed: seed ?? randomSeed(), startClub: null };
           // A career on this device is never replaced without being asked about first.
           if (g && !g.daily) return setAskPick(pick);
           setPending(pick);
@@ -525,9 +535,13 @@ export function Game() {
             : null
         }
         keeping={g && !g.daily ? g.player.name : null}
-        onBack={() => setView("title")}
+        startClub={pending.startClub}
+        onBack={() => {
+          setPending(blankStart());
+          setView("title");
+        }}
         onDone={(p) => {
-          setG(startCareer(p, pending.seed ?? randomSeed(), pending.challenge));
+          setG(startCareer(p, pending.seed ?? randomSeed(), pending.challenge, pending.startClub));
           setTicked(-1);
           setView("play");
         }}
@@ -574,10 +588,17 @@ export function Game() {
     body = <AfterScreen g={g} onPick={(id) => act((s) => chooseAfter(s, id))} />;
   else if (g.phase === "epilogue" && g.epilogue)
     body = (
-      <EpilogueScreen g={g} ep={g.epilogue} onBack={() => act(leaveEpilogue)} onNew={newAfterFinish} />
+      <EpilogueScreen
+        g={g}
+        ep={g.epilogue}
+        onBack={() => act(leaveEpilogue)}
+        onNew={newAfterFinish}
+      />
     );
   else if (g.phase === "story" && g.story)
-    body = <StoryScreen g={g} story={g.story} onBack={() => act(leaveStory)} onNew={newAfterFinish} />;
+    body = (
+      <StoryScreen g={g} story={g.story} onBack={() => act(leaveStory)} onNew={newAfterFinish} />
+    );
   else
     body = (
       <>
@@ -744,12 +765,15 @@ export function Game() {
           if (!o) closeAsk();
         }}
       >
-        <AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-xl" data-testid="finish-warning">
+        <AlertDialogContent
+          className="w-[calc(100%_-_2rem)] rounded-xl"
+          data-testid="finish-warning"
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>Start a new career?</AlertDialogTitle>
             <AlertDialogDescription>
               {g && !g.ending
-                ? `${g.player.name}'s career is still going, and ${askPick ? "a challenge or seed code starts a new one in its place" : "a new one takes its place"}: the career, the scrapbook and every sticker.`
+                ? `${g.player.name}'s career is still going, and ${askPick?.startClub ? "starting at your club starts a new one in its place" : askPick ? "a challenge or seed code starts a new one in its place" : "a new one takes its place"}: the career, the scrapbook and every sticker.`
                 : `${g?.player.name ?? "He"}'s finished career goes with it: the legacy page, the scrapbook and every sticker.`}{" "}
               It is replaced on this device the moment the new career kicks off, and can't be
               brought back. Until then, backing out keeps all of it.

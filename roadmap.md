@@ -80,3 +80,10 @@ Open from the release brief:
 - [x] Career history splits a season with a mid-season move or loan into one line per club, with months and each club's share of the numbers
 - [x] Bug batch 2 (30 Dec): sacked manager gone from later scenes, share address, sacking text, home stories abroad, wage after the season, earned honours, epilogue, goal wording
 - [x] Bug batch 3 (30 Dec): level results, goals counted when scored, new-career warning, relegation wage, deadline-day club details, summer plan before the window, varied relegation lines, one Confidence tag
+
+## Start at your club (31 Dec 2026) — done
+- [x] Searchable picker for every club, starting at sixteen with the chosen club's first offer
+- [x] Ordinary random career offers and the Daily Challenge start remain unchanged
+- [x] The existing new-career warning protects a live career before a club start replaces it
+- [x] Daily leaderboard labelled Top 100, with gold, silver and bronze medals for the top three
+- [x] Regression tests and phone-sized browser checks for the picker, warning, first offer and leaderboard
