@@ -99,4 +99,5 @@ Open from the release brief:
 ## Transfer window UX (31 Dec 2026)
 - [x] Current-club renewal merged into one Stay/Renew card, with current-deal and new-contract choices
 - [x] Normal career and Daily Challenge regression tests, plus browser checks for staying and signing
-- [ ] Full regression suite and publish
+- [x] Full regression suite: all 341 tests passed; final type check passed
+- [ ] Publish and verify the live update
