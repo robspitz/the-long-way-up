@@ -24,6 +24,8 @@ Personal stories and January are complete: every season deals one personal decis
 
 National service stories are complete: a rare call-up letter for Israeli players (athlete status, full service, exemption, deferral while abroad, reserve duty later), South Korean players (army football club, the Asian Games medal route, the age limit) and eight other conscription countries; a national-team match in a bad week at home (silence, armband, speaking or sitting out); serving costs games and is followed up the next summer, and both serving and not serving come back years later. No war or enemy is named. 143 tests pass; one story checked on a phone-sized screen.
 
+Partner wording is complete: a straight player's partner is his girlfriend (wife once married) with she/her throughout, and the pregnancy and labour stories say so plainly; boyfriend and he/him appear only in a career where the coming-out story has happened, which is still written respectfully; a gay couple gets an adoption story instead of the pregnancy ones; the wedding story only comes up with an unmarried partner; three lines that said "your partner" for a single player now mention a parent, cousins or everyone at home. 362 tests pass; the pregnancy story and a personal moment checked on a phone-sized screen.
+
 Ideas for later (not started)
 
 - Southern League and NPL Midlands clubs (Leamington, Rushall Olympic, Basford United, Bath City and others Rob named play there in 2026/27).
