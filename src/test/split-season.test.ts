@@ -15,7 +15,9 @@ function settled(seed: number): Game {
         !hit &&
         g.phase === "cards" &&
         g.cardMode === "season" &&
-        g.cardIndex === 0 &&
+        // A split-season regression needs actual appearances before the move,
+        // not an artificial January window opened before the first match.
+        g.fixtures.some((m) => m.done && m.app) &&
         !g.outcome &&
         g.age >= 21 &&
         !g.parentClubId &&
