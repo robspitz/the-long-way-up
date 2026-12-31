@@ -130,5 +130,5 @@ Open from the release brief:
 - [x] One path for score, goals, assists and story; never in the Daily Challenge
 - [x] 17 regression tests and a phone-sized check
 - [x] 370 existing regression tests passed; all 17 prototype tests passed after correcting the timer-test flush
-- [ ] Publish and check the live version
+- [x] Published and checked the live phone view: off by default, practice shot resolves, switch remembers on
 - [ ] Rob to decide: keep, change or drop. Known prototype limits: any risky choice on a big moment is played as a shot (or a dive), whatever its wording; a squared goal keeps the story's own text with a line added.
