@@ -101,9 +101,9 @@ Open from the release brief:
 - [x] One Stay card: current wage and years left, "Stay put on current deal", and "Renew at [Club] - new contract" with wage, years, role and "Sign new contract"
 - [x] Four focused regression tests, including expired contracts and a non-renewal current-club offer
 - [x] Phone-sized Daily Challenge browser check and screenshots prove there is no duplicate current-club row
-- [ ] Full regression suite and publish — suite running
+- [x] Full regression suite and publish
 
 ## Squad role negotiation (31 Dec 2026)
 - [x] Rules in `src/game/roletalk.ts`, UI in offer detail and renewal section, tests in `src/test/role-talk.test.tsx`
 - [x] Phone check in the Daily Challenge
-- [ ] Full regression suite and publish
+- [x] Full regression suite and publish
