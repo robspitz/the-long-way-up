@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { CLUBS, type Club, type League } from "@/game/clubs";
 import { getLeague } from "@/game/core";
+import { ownTouchScroll, quietOpen } from "./touchScroll";
 import { Crest } from "./ui";
 
 const plain = (s: string) =>
@@ -54,7 +55,10 @@ export function ClubPicker({ onPick }: { onPick: (clubId: string) => void }) {
           Start at your club
         </button>
       </DialogTrigger>
-      <DialogContent className="flex h-[min(88dvh,44rem)] w-[calc(100%_-_2rem)] max-w-md flex-col gap-0 overflow-hidden border-border bg-background p-0">
+      <DialogContent
+        onOpenAutoFocus={quietOpen}
+        className="flex h-[min(88dvh,44rem)] w-[calc(100%_-_2rem)] max-w-md flex-col gap-0 overflow-hidden border-border bg-background p-0"
+      >
         <DialogHeader className="px-4 pt-4 pb-2 text-left">
           <DialogTitle className="font-display text-xl uppercase tracking-wide">
             Start at your club
@@ -87,9 +91,10 @@ export function ClubPicker({ onPick }: { onPick: (clubId: string) => void }) {
           </p>
         </div>
         <div
+          ref={ownTouchScroll}
           role="listbox"
           aria-label="Clubs"
-          className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 [-webkit-overflow-scrolling:touch]"
+          className="mt-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-3 [-webkit-overflow-scrolling:touch]"
         >
           {shown.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">

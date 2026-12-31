@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import {
   Dialog,
@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { NATIONS } from "@/game/data";
 import { cn } from "@/lib/utils";
+import { ownTouchScroll, quietOpen } from "./touchScroll";
 import { Flag } from "./ui";
 
 const plain = (s: string) =>
@@ -44,6 +45,10 @@ export function NationPicker({
     }
     return m;
   }, [shown]);
+  const ownList = useCallback((el: HTMLDivElement | null) => {
+    list.current = el;
+    return ownTouchScroll(el);
+  }, []);
   const jump = (l: string) => {
     const el = list.current;
     const target = el?.querySelector<HTMLElement>(`[data-letter="${l}"]`);
@@ -74,7 +79,10 @@ export function NationPicker({
           <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
         </button>
       </DialogTrigger>
-      <DialogContent className="flex h-[min(88dvh,44rem)] max-w-md flex-col gap-0 overflow-hidden border-border bg-background p-0">
+      <DialogContent
+        onOpenAutoFocus={quietOpen}
+        className="flex h-[min(88dvh,44rem)] max-w-md flex-col gap-0 overflow-hidden border-border bg-background p-0"
+      >
         <DialogHeader className="px-4 pt-4 pb-2 text-left">
           <DialogTitle className="font-display text-xl uppercase tracking-wide">
             Nationality
@@ -103,7 +111,8 @@ export function NationPicker({
         </div>
         {!q.trim() && (
           <div
-            className="flex gap-1 overflow-x-auto px-4 pt-2 pb-1 [scrollbar-width:none]"
+            ref={ownTouchScroll}
+            className="flex gap-1 overflow-x-auto overscroll-x-contain px-4 pt-2 pb-1 [scrollbar-width:none]"
             aria-label="Jump to a letter"
           >
             {letters.map((l) => (
@@ -120,10 +129,10 @@ export function NationPicker({
           </div>
         )}
         <div
-          ref={list}
+          ref={ownList}
           role="listbox"
           aria-label="Nations"
-          className="mt-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y px-2 pb-3 [-webkit-overflow-scrolling:touch]"
+          className="mt-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-2 pb-3 [-webkit-overflow-scrolling:touch]"
         >
           {shown.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">
