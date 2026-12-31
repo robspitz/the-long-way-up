@@ -14,6 +14,7 @@ import { goalProgress } from "@/game/engine";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
 import { bondLabel, kidAge, kidStage } from "@/game/home";
+import { partnerWord } from "@/game/partner";
 import { ownedList } from "@/game/shop";
 import { AGENT_BLURB, cleanHandle, handleOf, MGR_STYLES } from "@/game/people";
 import { goalsSoFar, monthsOf, oppName, seasonSoFar } from "@/game/season";
@@ -403,7 +404,7 @@ export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
             {f.parent.replace(/^y/, "Y")}, Row F, seat 12.
           </span>{" "}
           {f.partner
-            ? `${f.married ? "Married to" : "With"} ${f.partner}${f.married ? ` since ${f.married}` : ""}${f.job ? `, ${f.job}` : ""}.`
+            ? `${f.married ? "Married to" : "With"} your ${partnerWord(g)} ${f.partner}${f.married ? ` since ${f.married}` : ""}${f.job ? `, ${f.job}` : ""}.`
             : f.divorced
               ? "Divorced."
               : "Single, as far as your mum knows."}{" "}

@@ -1,6 +1,7 @@
 import { myClub } from "./core";
 import type { CardDef, Game } from "./types";
 import { MORE_LIFE } from "./more/life";
+import { isGay } from "./partner";
 
 const fam = (g: Game) => g.people.family;
 const flag = (g: Game, k: string) => g.flags[k] ?? 0;
@@ -699,17 +700,17 @@ export const LIFE_EVENTS: CardDef[] = [
     id: "meet_partner",
     title: "Somebody",
     when: (g) => !fam(g).partner && g.age >= 19 && flag(g, "split") < g.year - 1,
-    body: "At [a friend's barbecue|the physio's leaving do|a charity quiz your table came last in] you end up talking to {partner}, who has never heard of you, doesn't follow football and thinks 'holding midfielder' is a euphemism. It is the best conversation you've had in months.",
+    body: "At [a friend's barbecue|the physio's leaving do|a charity quiz your table came last in] you end up talking to a {pwoman} called {partner}, who has never heard of you, doesn't follow football and thinks 'holding midfielder' is a euphemism. It is the best conversation you've had in months.",
     choices: [
       {
-        label: "Ask for a number.",
+        label: "Ask for {phers} number.",
         check: { cat: "ment", diff: 4, bonus: { Showman: 8, Leader: 6 } },
         win: [
-          "{partner} puts it in your phone under 'not a footballer'. You ring the next day, which {mate} says is too soon and is exactly right.",
+          "{pShe} puts it in your phone under 'not a footballer'. You ring the next day, which {mate} says is too soon and is exactly right.",
           { partner: "meet", morale: 10, confidence: 4 },
         ],
         lose: [
-          "You ask, badly. {partner} laughs, not unkindly, and gives it to you anyway. You will never be allowed to forget how you asked.",
+          "You ask, badly. {pShe} laughs, not unkindly, and gives it to you anyway. You will never be allowed to forget how you asked.",
           { partner: "meet", morale: 8 },
         ],
       },
@@ -726,7 +727,7 @@ export const LIFE_EVENTS: CardDef[] = [
     id: "proposal",
     title: "A Question",
     when: (g) => !!fam(g).partner && !fam(g).married && yearsWith(g) >= 2,
-    body: "You and {partner} have been together long enough that {Parent} has started saying 'no pressure' in a voice with a great deal of pressure in it. There's a ring in your kit bag. It has been there for three away games.",
+    body: "You and your {gf} {partner} have been together long enough that {Parent} has started saying 'no pressure' in a voice with a great deal of pressure in it. There's a ring in your kit bag. It has been there for three away games.",
     choices: [
       {
         label: "Ask. Then a big wedding ({cost}).",
@@ -754,8 +755,9 @@ export const LIFE_EVENTS: CardDef[] = [
   {
     id: "baby",
     title: "News",
-    when: (g) => !!fam(g).partner && yearsWith(g) >= 2 && fam(g).kids.length < 3 && g.age >= 22,
-    body: "{partner} tells you on a Thursday, before training, and you put your boots on the wrong feet. You're going to be a dad{again}. The due date is, naturally, in the middle of the run-in.",
+    when: (g) =>
+      !!fam(g).partner && !isGay(g) && yearsWith(g) >= 2 && fam(g).kids.length < 3 && g.age >= 22,
+    body: "Your {gf} {partner} tells you on a Thursday, before training, that she is pregnant, and you put your boots on the wrong feet. You're going to be a dad{again}. The due date is, naturally, in the middle of the run-in.",
     choices: [
       {
         label: "Be at everything. Scans, classes, the lot.",
@@ -768,6 +770,29 @@ export const LIFE_EVENTS: CardDef[] = [
         label: "Hire help. You'll do the nights you can.",
         win: [
           "{newKid} arrives. So does a maternity nurse called Brenda, who terrifies you both. You sleep. You feel slightly bad about sleeping.",
+          { kid: 1, moneyW: -4, morale: 10 },
+        ],
+      },
+    ],
+  },
+  {
+    id: "adoption",
+    title: "The Panel",
+    when: (g) =>
+      !!fam(g).partner && isGay(g) && yearsWith(g) >= 2 && fam(g).kids.length < 3 && g.age >= 24,
+    body: "You and your {gf} {partner} have done eleven months of forms, two home visits and a course on Saturday mornings, which for once clashed with nothing. The adoption panel sits on a Thursday. The social worker has asked, kindly, whether a footballer's diary has room in it for a child{again}.",
+    choices: [
+      {
+        label: "Be at everything. The panel, the introductions, the lot.",
+        win: [
+          "The panel says yes inside the hour. {newKid} comes home on a quiet Tuesday, looks the pair of you over and decides you'll do. You play on Saturday on ninety minutes' sleep and are oddly brilliant.",
+          { kid: 1, morale: 16, trust: -2, fitness: -4, confidence: 5 },
+        ],
+      },
+      {
+        label: "Hire help. You'll do the nights you can.",
+        win: [
+          "The panel says yes. {newKid} comes home, and so does a nanny called Brenda, who terrifies you both. You sleep. You feel slightly bad about sleeping.",
           { kid: 1, moneyW: -4, morale: 10 },
         ],
       },
@@ -822,19 +847,19 @@ export const LIFE_EVENTS: CardDef[] = [
     id: "partner_job",
     title: "{partner}'s Turn",
     when: (g) => !!fam(g).partner && yearsWith(g) >= 1,
-    body: "{partner} has been offered a proper job - the sort that comes with a title and a lanyard - two hundred miles from {club}. For years the family calendar has been built round your fixtures. Nobody has said so. Somebody is about to.",
+    body: "Your {gf} {partner} has been offered a proper job - the sort that comes with a title and a lanyard - two hundred miles from {club}. For years the family calendar has been built round your fixtures. Nobody has said so. Somebody is about to.",
     choices: [
       {
-        label: "Tell them to take it. You'll make it work.",
+        label: "Tell {pher} to take it. You'll make it work.",
         win: [
-          "A lot of motorway. A lot of reheated dinners. {partner} is happier than you've seen them, and it turns out that's worth about ten points a season.",
+          "A lot of motorway. A lot of reheated dinners. {partner} is happier than you've seen {pher}, and it turns out that's worth about ten points a season.",
           { morale: 6, fitness: -4, legacy: 1, flag: "backed_partner" },
         ],
       },
       {
-        label: "Ask them to wait until your contract's up.",
+        label: "Ask {pher} to wait until your contract's up.",
         win: [
-          "They wait. They say it's fine. It will come up again, at a time of {partner}'s choosing.",
+          "{pShe} waits. {pShe} says it's fine. It will come up again, at a time of {partner}'s choosing.",
           { morale: -5, form: 3, flag: "asked_to_wait" },
         ],
       },
@@ -1433,8 +1458,9 @@ export const CURVEBALLS: CardDef[] = [
     id: "baby_sixpointer",
     curve: "The baby and the six-pointer",
     title: "Four In The Morning",
-    when: (g) => !!fam(g).partner && fam(g).kids.length < 3 && inTrouble(g) && g.age >= 21,
-    body: "{partner} goes into labour at four in the morning, three weeks early, on the day {club} play the match that decides whether they stay up. {mgr} has built the entire team talk around you. The hospital is forty minutes one way. The ground is forty minutes the other.",
+    when: (g) =>
+      !!fam(g).partner && !isGay(g) && fam(g).kids.length < 3 && inTrouble(g) && g.age >= 21,
+    body: "Your {gf} {partner} goes into labour at four in the morning, three weeks early, on the day {club} play the match that decides whether they stay up. {mgr} has built the entire team talk around you. The hospital is forty minutes one way. The ground is forty minutes the other.",
     choices: [
       {
         label: "The hospital. It's a baby. It's a football match.",
@@ -1467,10 +1493,10 @@ export const CURVEBALLS: CardDef[] = [
         ],
       },
       {
-        label: "Play - {partner} says go - and then drive like the wind.",
+        label: "Play - she says go - and then drive like the wind.",
         check: { cat: "ovr", bonus: { Leader: 8, Engine: 6 } },
         win: [
-          "{partner} says 'go and win, and then get here'. You {star}, come off on eighty minutes to a standing ovation, and are driven to the hospital by a steward with the hazards on. You arrive eleven minutes after {newKid} does. {partner} says that's about what was expected.",
+          "{partner} says 'go and win, and then get here'. You {star}, come off on eighty minutes to a standing ovation, and are driven to the hospital by a steward with the hazards on. You arrive eleven minutes after {newKid} does. She says that's about what was expected.",
           {
             kid: 1,
             star: 1,

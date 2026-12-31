@@ -13,6 +13,7 @@ import {
   rnd,
   roundMoney,
 } from "./core";
+import { GIRLFRIEND_NAMES } from "./partner";
 import { SURNAMES } from "./data";
 import { comeback, localManager, realAt } from "./managers";
 import type { AgentStyle, Game, MgrStyle, People, Report, Rng } from "./types";
@@ -105,21 +106,8 @@ export const FIRST_NAMES = [
   "Rhys",
   "Gethin",
 ];
-/** Deliberately the sort of names that could be anybody's. */
-export const PARTNER_NAMES = [
-  "Sam",
-  "Alex",
-  "Charlie",
-  "Jo",
-  "Robin",
-  "Jamie",
-  "Frankie",
-  "Ash",
-  "Billie",
-  "Noa",
-  "Toni",
-  "Jess",
-];
+/** Who a new career's first partner is drawn from. */
+export const PARTNER_NAMES = GIRLFRIEND_NAMES;
 export const KID_NAMES = ["Alfie", "Mia", "Leo", "Ruby", "Teddy", "Isla", "Noah", "Elsie"];
 
 export const MGR_STYLES: { id: MgrStyle; blurb: string; line: string }[] = [

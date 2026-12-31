@@ -3,6 +3,7 @@ import { faithOf, type Faith } from "./data";
 import { SERVICE_ECHOES } from "./service";
 import type { Card, CardDef, Game, Offer } from "./types";
 import { MORE_HOME } from "./more/life";
+import { partnerCtx, partnerWord } from "./partner";
 
 /**
  * Home life: the one personal decision every season brings, the partner and children who
@@ -159,6 +160,7 @@ export function homeCtx(g: Game): Record<string, string> {
   const j = partnerJob(g);
   const fl = flockOf(g);
   return {
+    ...partnerCtx(g),
     pjob: f.job || j.job,
     pwork: j.work,
     pfolks: FOLKS[h(g, 22) % FOLKS.length] ?? "Norwich",
@@ -183,7 +185,7 @@ export interface PartnerView {
   bond: number;
 }
 
-/** The partner has a career and opinions; a move is their move too. */
+/** His girlfriend or wife (or boyfriend or husband) has a career and opinions too. */
 export function partnerView(g: Game, o: Offer): PartnerView | null {
   const f = fam(g);
   if (!f.partner || !g.clubId || o.kind === "renewal") return null;
@@ -859,7 +861,7 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "partner",
     title: "Plus One",
     when: (g) => !!fam(g).partner,
-    body: "{partner} is up for an award at work; they are {pjob}, and by every account rather better at it than you are at football. The dinner is on a Friday. You have a game on Saturday and a curfew. {partner} has gone to nine of your awards nights and remembers the food at each.",
+    body: "{partner} is up for an award at work; {pshe} is {pjob}, and by every account rather better at it than you are at football. The dinner is on a Friday. You have a game on Saturday and a curfew. {partner} has gone to nine of your awards nights and remembers the food at each.",
     choices: [
       {
         label: "Go. Water all night, home by eleven.",
@@ -882,7 +884,7 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "partner",
     title: "Page Seven",
     when: (g) => !!fam(g).partner && g.meters.media >= 60,
-    body: "A newspaper has printed a photograph of you leaving a restaurant opening next to a woman from a reality programme. You were in fact next to her for the four seconds it took to get through a door. The headline has a question mark in it. Somebody has left a copy on {partner}'s desk at work.",
+    body: "A newspaper has printed a photograph of you leaving a restaurant opening next to a {pwoman} from a reality programme. You were in fact next to {pher} for the four seconds it took to get through a door. The headline has a question mark in it. Somebody has left a copy on {partner}'s desk at work.",
     choices: [
       {
         label: "Turn up at {partner}'s work with lunch.",
@@ -894,7 +896,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Get {agent} to ring the paper.",
         win: [
-          "{agent} rings the paper, which prints a second story about you denying the first. {partner} says it's fine, they know it's nothing, they just didn't want to hear it from Linda in accounts.",
+          "{agent} rings the paper, which prints a second story about you denying the first. {partner} says it's fine, {pshe} knows it's nothing, {pshe} just didn't want to hear it from Linda in accounts.",
           { bond: -6, media: 4 },
         ],
       },
@@ -912,7 +914,7 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "partner",
     title: "The Long Face",
     when: (g) => !!fam(g).partner && (g.meters.morale < 48 || g.form < 44),
-    body: "It has not been going well, and you have been bringing it home. You've watched the same misplaced pass on your phone at the dinner table for three nights. {partner}, who has had a week of their own, puts a fork down and says: 'I can't be the dressing room as well.'",
+    body: "It has not been going well, and you have been bringing it home. You've watched the same misplaced pass on your phone at the dinner table for three nights. {partner}, who has had a week of {phers} own, puts a fork down and says: 'I can't be the dressing room as well.'",
     choices: [
       {
         label: "Phone in a drawer. Ask about their week.",
@@ -931,7 +933,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Say it's your job, and it matters.",
         win: [
-          "It is, and it does. {partner} says they know. Tea is finished in a silence you could hang a coat on.",
+          "It is, and it does. {partner} says {pshe} knows. Tea is finished in a silence you could hang a coat on.",
           { bond: -9, morale: -3 },
         ],
       },
@@ -983,7 +985,7 @@ export const CONUNDRUMS: Conundrum[] = [
         label: "A fortnight away, just the two of you ({cost}).",
         check: { cat: "ment", diff: 2 },
         win: [
-          "No phones, no football, one row about a map. On the last night {partner} says this is who they signed up for. You resolve to be him on a wet Tuesday as well.",
+          "No phones, no football, one row about a map. On the last night {partner} says this is who {pshe} signed up for. You resolve to be him on a wet Tuesday as well.",
           { bond: 16, moneyW: -1.5, morale: 6 },
         ],
         lose: [
@@ -1006,7 +1008,7 @@ export const CONUNDRUMS: Conundrum[] = [
     urgent: true,
     title: "The Suitcase On The Landing",
     when: (g) => !!fam(g).partner && fam(g).bond < 18,
-    body: "There is a suitcase on the landing. It isn't packed; it is just out. {partner} says they're going to their sister's for a while, to think, and that what happens after that is largely up to you. There is a match on Saturday. There is always a match on Saturday.",
+    body: "There is a suitcase on the landing. It isn't packed; it is just out. {partner} says {pshe}'s going to {phers} sister's for a while, to think, and that what happens after that is largely up to you. There is a match on Saturday. There is always a match on Saturday.",
     choices: [
       {
         label: "Miss the match. Drive to the sister's.",
@@ -1737,7 +1739,7 @@ export function castOf(g: Game, def: Conundrum): NonNullable<Card["personal"]> {
   ].join(" ");
   const who: { role: string; name: string }[] = [];
   if (f.partner && (text.includes("{partner}") || def.theme === "partner"))
-    who.push({ role: f.married ? "Your other half" : "Your partner", name: f.partner });
+    who.push({ role: `Your ${partnerWord(g)}`, name: f.partner });
   if (f.kids.length && (text.includes("{eldest}") || def.theme === "kids"))
     who.push({
       role: f.kids.length > 1 ? "Your eldest" : "Your child",
@@ -1751,7 +1753,7 @@ export function castOf(g: Game, def: Conundrum): NonNullable<Card["personal"]> {
   if (!who.length)
     who.push(
       f.partner
-        ? { role: f.married ? "Your other half" : "Your partner", name: f.partner }
+        ? { role: `Your ${partnerWord(g)}`, name: f.partner }
         : { role: "Family", name: cap(f.parent) },
     );
   return { theme: THEME_NAME[def.theme] ?? "Home", who };

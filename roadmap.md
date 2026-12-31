@@ -113,3 +113,7 @@ Open from the release brief:
 - [x] Fresh creation keeps an empty name, grey "e.g. Rob Spitz" placeholder and disabled Next; an existing save can prefill its own editable name
 - [x] Three regression tests and phone-sized browser checks cover fresh and existing devices
 - [ ] Full regression suite and publish
+
+## Partner wording (31 Dec 2026)
+- [x] Girlfriend/she/her by default, boyfriend/he/him only after the coming-out story; pregnancy stories name the girlfriend; neutral wording removed
+- [ ] Regression tests, full suite and publish

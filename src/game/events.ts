@@ -900,7 +900,7 @@ export const EVENTS: CardDef[] = [
     id: "one_more_year",
     title: "The Question",
     when: (g) => g.age >= 34,
-    body: "It comes up everywhere now. [A journalist asks it straight.|Your partner asks it sideways.|The taxi driver asks it at a red light.] 'So - how long are you going to keep going?'",
+    body: "It comes up everywhere now. [A journalist asks it straight.|{Parent} asks it sideways.|The taxi driver asks it at a red light.] 'So - how long are you going to keep going?'",
     choices: [
       {
         label: "'As long as somebody will have me.'",
@@ -1133,7 +1133,7 @@ export const EVENTS: CardDef[] = [
     id: "holiday",
     summer: true,
     title: "Two Weeks Off",
-    body: "A fortnight before pre-season. Your [partner|mates|family] want [Dubai|a villa in Portugal|a caravan in Wales, 'like we used to']. Your body wants a dark room.",
+    body: "A fortnight before pre-season. Your [cousins|mates|family] want [Dubai|a villa in Portugal|a caravan in Wales, 'like we used to']. Your body wants a dark room.",
     choices: [
       {
         label: "Go. Switch off completely.",
@@ -1153,7 +1153,7 @@ export const EVENTS: CardDef[] = [
       {
         label: "Stay home and train.",
         win: [
-          "The fittest you've ever been in July. Your partner is spending the summer communicating by text.",
+          "The fittest you've ever been in July. Everyone at home is spending the summer communicating by text.",
           { fitness: 10, morale: -6 },
         ],
       },
@@ -1415,21 +1415,22 @@ export const EVENTS: CardDef[] = [
   {
     id: "wedding",
     title: "The Big Day",
-    when: (g) => g.age >= 24 && g.age <= 33,
-    body: "Your partner would like to know whether you've 'thought any more about a date'. The only free weekend is [the international break|the week before pre-season|the one the fixture computer will inevitably ruin].",
+    when: (g) =>
+      g.age >= 24 && g.age <= 33 && !!g.people.family.partner && !g.people.family.married,
+    body: "Your {gf} {partner} would like to know whether you've 'thought any more about a date'. The only free weekend is [the international break|the week before pre-season|the one the fixture computer will inevitably ruin].",
     choices: [
       {
         label: "Do it properly ({cost}).",
         win: [
           "A marquee, a band, and {mate} giving a speech that should not have got past a lawyer. The best day of your life, including the cup final.",
-          { moneyW: -20, morale: 18, media: 4 },
+          { partner: "marry", moneyW: -20, morale: 18, media: 4 },
         ],
       },
       {
         label: "Something small. Registry office, pub after.",
         win: [
           "Twenty people and a buffet. Your nan says it's the nicest wedding she's been to, and she has been to fourteen.",
-          { moneyW: -2, morale: 12 },
+          { partner: "marry", moneyW: -2, morale: 12 },
         ],
       },
       {

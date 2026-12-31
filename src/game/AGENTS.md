@@ -5,3 +5,4 @@
 - "Is this club a rival" is `isRivalClub` in `core.ts`; forced moves filter on it. Why: one rule for who can never be sold where.
 - Cup draws and the giant-killing run are cards in `src/game/cups.ts`, dealt by `insertFollow` and never carried into another season. Why: a cup run belongs to its season.
 - Squad-role talks on an offer live in `src/game/roletalk.ts` (`roleChance`, `negotiateRole`, `answerCounter`); a counter waits on the offer until answered. Why: the odds on screen and the dice use one formula.
+- Words for his partner come from `src/game/partner.ts` (`{gf}`, `{pshe}`, `{pher}`, `{phers}`, `{pwoman}`): girlfriend/wife by default, boyfriend/husband once a coming-out flag is set (`isGay`). Stories never write "partner" or "they" for that person; pregnancy cards gate on `!isGay`. Why: one place decides the wording.

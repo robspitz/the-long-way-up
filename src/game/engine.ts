@@ -120,7 +120,6 @@ import {
   momentPost,
   newAgent,
   newPeople,
-  PARTNER_NAMES,
   placeRival,
   seasonPeople,
   setManager,
@@ -203,6 +202,7 @@ import {
   partnerView,
   pickConundrum,
 } from "./home";
+import { BOYFRIEND_NAMES, partnerNames } from "./partner";
 import { pickService, SERVICE_FOLLOW, serviceCtx } from "./service";
 import { awardCaps, capsLine } from "./intl";
 import type {
@@ -2535,7 +2535,7 @@ function gkTelling(id: string): Partial<Pick<CardDef, "title" | "body" | "choice
 const memoryText = (g: Game, id: string): [string, string] | undefined =>
   (g.player.position === "GK" ? GK_MEMORY[id] : undefined) ?? MEMORY_TEXT[id] ?? ARC_MEMORY[id];
 
-function buildCard(
+export function buildCard(
   def: CardDef,
   g: Game,
   kind: CardKind,
@@ -3715,7 +3715,7 @@ function jumpShip(g: Game, card: Card, rng: Rng): string {
   return `${ci.club.name}, of ${whereOf(g, ci.club.id)}, took you the same afternoon: ${money(o.wage)} a week, ${o.years} year${o.years > 1 ? "s" : ""}, and nobody in a grey suit in the car park.`;
 }
 
-function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; good: boolean }[] {
+export function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; good: boolean }[] {
   const d: { label: string; amount: string; good: boolean }[] = [];
   const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   for (const k of METERS) {
@@ -3816,6 +3816,10 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
   if (fx.legacy) g.legacyPts += fx.legacy;
   if (fx.flag) {
     g.flags[fx.flag] = g.year;
+    // Whoever he meets from here on is a boyfriend; the name comes from the seed, not the dice.
+    if (/^out(_private|_kept)?$/.test(fx.flag) && !g.people.family.partner)
+      g.people.family.crush =
+        BOYFRIEND_NAMES[(g.seed >>> 0) % BOYFRIEND_NAMES.length] ?? "Tom";
     // Where it happened and who was in charge, for when it comes back.
     g.notes[fx.flag] = g.clubId;
     g.notes[`${fx.flag}:mgr`] = g.manager;
@@ -3858,7 +3862,7 @@ function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; go
     f.divorced = true;
     f.crush = pick(
       rng,
-      PARTNER_NAMES.filter((n) => n !== old),
+      partnerNames(g).filter((n) => n !== old),
     );
     g.flags["split"] = g.year;
   }
