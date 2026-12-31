@@ -58,7 +58,8 @@ import {
   trophyLabel,
 } from "@/game/engine";
 import { isSummerLeague, midWindow, oppName } from "@/game/season";
-import type { AttrChange, CapMark, Game, Offer, Pace } from "@/game/types";
+import type { AttrChange, CapMark, Game, Offer, Pace, Role } from "@/game/types";
+import { roleAsks, roleChance } from "@/game/roletalk";
 import { cn } from "@/lib/utils";
 import { downloadBlob, renderLegacyImage } from "./legacyImage";
 import { Confetti, LifePanel, PeoplePanel, Post, SeasonStrip } from "./Phase2";
@@ -91,12 +92,93 @@ const KIND_LABEL: Record<Offer["kind"], string> = {
   renewal: "New contract",
 };
 
+export type RoleAction = { ask: Role } | { take: boolean };
+
+/** The squad-role half of a negotiation: what can be asked for, the odds, and any counter. */
+function RoleTalks({
+  g,
+  o,
+  onRole,
+}: {
+  g: Game;
+  o: Offer;
+  onRole: (o: Offer, a: RoleAction) => void;
+}) {
+  const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
+  const asks = roleAsks(o);
+  const pushes = o.rolePush ?? 0;
+  const btn =
+    "min-h-11 rounded-xl border border-input bg-secondary/60 px-2 font-display text-sm font-bold uppercase tracking-wider hover:bg-accent";
+  return (
+    <div
+      className="mt-3 rounded-xl border border-input bg-background/40 p-3"
+      data-testid="role-talks"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="label-caps">Squad role</span>
+        <Chip tone="muted">Offered: {o.role}</Chip>
+      </div>
+      {o.counter ? (
+        <div data-testid="role-counter">
+          <p className="mt-2 text-sm leading-snug">
+            Their counter:{" "}
+            <strong>
+              {o.counter.role}, {money(o.counter.wage)} a week
+            </strong>{" "}
+            {o.counter.role === o.role
+              ? `instead of ${money(o.wage)}. More money, same place in the squad.`
+              : `instead of ${o.role} on ${money(o.wage)}. The role you asked for, for less money.`}
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" className={btn} onClick={() => onRole(o, { take: true })}>
+              Take the counter
+            </button>
+            <button type="button" className={btn} onClick={() => onRole(o, { take: false })}>
+              Keep the original
+            </button>
+          </div>
+        </div>
+      ) : asks.length === 0 ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {o.role === "Star"
+            ? "There is nothing above Star to ask for. Enjoy it."
+            : `${agent} has been in twice about the role. That is the lot.`}
+        </p>
+      ) : (
+        <>
+          <div className={cn("mt-2 grid gap-2", asks.length > 1 && "grid-cols-2")}>
+            {asks.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={btn}
+                data-testid={`role-ask-${r}`}
+                onClick={() => onRole(o, { ask: r })}
+              >
+                Ask for {r} · {Math.round(roleChance(g, o, r) * 100)}%
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {agent}'s odds go on your form, age, how you rate against their squad, the size of the
+            club and the length of the deal. They may agree, counter or say no.
+            {pushes === 1
+              ? " This would be the second push: there is a small chance they withdraw the offer."
+              : ""}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function OfferCard({
   g,
   o,
   i,
   onAccept,
   onHaggle,
+  onRole,
   open,
   onToggle,
 }: {
@@ -105,6 +187,7 @@ function OfferCard({
   i: number;
   onAccept: (o: Offer, request: boolean) => void;
   onHaggle: (o: Offer, what: "wage" | "clause") => void;
+  onRole: (o: Offer, a: RoleAction) => void;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -277,6 +360,7 @@ function OfferCard({
               </p>
             </div>
           )}
+          {!o.gone && <RoleTalks g={g} o={o} onRole={onRole} />}
           <div className={cn("mt-3.5", o.gone && "hidden")}>
             {o.stance === "blocked" ? (
               <>
@@ -315,6 +399,7 @@ function StayCard({
   onStay,
   onAccept,
   onHaggle,
+  onRole,
 }: {
   g: Game;
   renewal: Offer | null;
@@ -322,6 +407,7 @@ function StayCard({
   onStay: () => void;
   onAccept: (o: Offer, request: boolean) => void;
   onHaggle: (o: Offer, what: "wage" | "clause") => void;
+  onRole: (o: Offer, a: RoleAction) => void;
 }) {
   const ci = myClub(g);
   const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
@@ -415,6 +501,7 @@ function StayCard({
                 </button>
               </div>
             )}
+            <RoleTalks g={g} o={renewal} onRole={onRole} />
             <Btn className="mt-3" onClick={() => onAccept(renewal, false)}>
               Sign new contract
             </Btn>
@@ -431,6 +518,7 @@ export function OffersScreen({
   onStay,
   onRefuse,
   onHaggle,
+  onRole,
   onRetire,
 }: {
   g: Game;
@@ -438,6 +526,7 @@ export function OffersScreen({
   onStay: () => void;
   onRefuse: () => void;
   onHaggle: (o: Offer, what: "wage" | "clause") => void;
+  onRole: (o: Offer, a: RoleAction) => void;
   onRetire: () => void;
 }) {
   const [quit, setQuit] = useState(false);
@@ -521,6 +610,7 @@ export function OffersScreen({
             expired={expired}
             onAccept={onAccept}
             onHaggle={onHaggle}
+            onRole={onRole}
             onStay={onStay}
           />
         )}
@@ -532,6 +622,7 @@ export function OffersScreen({
             i={i + 1}
             onAccept={onAccept}
             onHaggle={onHaggle}
+            onRole={onRole}
             open={openId === o.id}
             onToggle={() => setOpenId(openId === o.id ? null : o.id)}
           />

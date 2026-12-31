@@ -1,3 +1,4 @@
+import { answerCounter, negotiateRole } from "@/game/roletalk";
 import { Link } from "@tanstack/react-router";
 import {
   startTransition,
@@ -620,6 +621,11 @@ export function Game() {
         onStay={() => act((s, rng) => stay(s, rng))}
         onRefuse={() => act((s, rng) => refuseSale(s, rng))}
         onHaggle={(o, what) => act((s, rng) => negotiate(s, o.id, what, rng))}
+        onRole={(o, a) =>
+          act((s, rng) =>
+            "ask" in a ? negotiateRole(s, o.id, a.ask, rng) : answerCounter(s, o.id, a.take),
+          )
+        }
         onRetire={() => act(retire)}
       />
     );

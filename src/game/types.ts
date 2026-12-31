@@ -248,6 +248,10 @@ export interface Offer {
   rival?: boolean;
   /** What was said across the table, line by line. */
   talk?: string[];
+  /** How many times the agent has gone back in about the squad role: two at most. */
+  rolePush?: number;
+  /** A counter-offer on the table, waiting for a yes or a no. */
+  counter?: { role: Role; wage: number };
 }
 
 export interface SeasonRecord {

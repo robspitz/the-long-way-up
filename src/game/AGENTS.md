@@ -4,3 +4,4 @@
 - Loyalty rewards (`loyalty.ts`), origins (`prologue.ts`) and offers added on top of a summer's ordinary ones (early renewals, rival bids) throw no dice from the career's stream; extra offers use their own generator. Why: existing seeds and balance stay as they were.
 - "Is this club a rival" is `isRivalClub` in `core.ts`; forced moves filter on it. Why: one rule for who can never be sold where.
 - Cup draws and the giant-killing run are cards in `src/game/cups.ts`, dealt by `insertFollow` and never carried into another season. Why: a cup run belongs to its season.
+- Squad-role talks on an offer live in `src/game/roletalk.ts` (`roleChance`, `negotiateRole`, `answerCounter`); a counter waits on the offer until answered. Why: the odds on screen and the dice use one formula.

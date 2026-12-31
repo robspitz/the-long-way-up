@@ -69,6 +69,7 @@ function renderOffers(g: Game) {
       onStay={onStay}
       onRefuse={vi.fn()}
       onHaggle={vi.fn()}
+      onRole={vi.fn()}
       onRetire={vi.fn()}
     />,
   );
