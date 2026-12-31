@@ -100,4 +100,5 @@ Open from the release brief:
 - [x] Current-club renewal merged into one Stay/Renew card, with current-deal and new-contract choices
 - [x] Normal career and Daily Challenge regression tests, plus browser checks for staying and signing
 - [x] Full regression suite: all 341 tests passed; final type check passed
-- [ ] Publish and verify the live update
+- [x] Publish requested after all checks passed
+- [ ] Verify live update — waiting for deployment; latest check still served build 202612310734
