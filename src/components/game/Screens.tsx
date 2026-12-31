@@ -99,6 +99,7 @@ function OfferCard({
   onHaggle,
   open,
   onToggle,
+  onStay,
 }: {
   g: Game;
   o: Offer;
@@ -107,6 +108,8 @@ function OfferCard({
   onHaggle: (o: Offer, what: "wage" | "clause") => void;
   open: boolean;
   onToggle: () => void;
+  /** When present, this is the current club's renewal and the card also offers staying. */
+  onStay?: () => void;
 }) {
   const ci = clubInfo(g.clubMeta, o.clubId);
   const abroad = !isHome(g, ci.league.country);
@@ -127,7 +130,7 @@ function OfferCard({
         <Crest clubId={o.clubId} size={open ? 50 : 42} />
         <span className="min-w-0">
           <span className="block font-display text-2xl font-bold uppercase leading-none text-balance">
-            {ci.club.name}
+            {onStay ? `Stay or renew at ${ci.club.name}` : ci.club.name}
           </span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
             {ci.league.name} ·{" "}
@@ -140,9 +143,23 @@ function OfferCard({
       </button>
       {!open && (
         <p className="mt-2 text-sm font-medium tabular-nums" data-testid="offer-summary">
-          {o.role} · {money(o.wage)}/wk · {o.years} yr{o.years > 1 ? "s" : ""}
-          {o.fee ? ` · fee ${money(o.fee)}` : ""}
-          {o.gone ? " · withdrawn" : ""}
+          {onStay ? (
+            <>
+              <span className="block">
+                Current: {wageText(g.wage)} · {g.contractYears} yr{g.contractYears > 1 ? "s" : ""}{" "}
+                left
+              </span>
+              <span className="block">
+                New: {wageText(o.wage)} · {o.years} yr{o.years > 1 ? "s" : ""} · {o.role}
+              </span>
+            </>
+          ) : (
+            <>
+              {o.role} · {money(o.wage)}/wk · {o.years} yr{o.years > 1 ? "s" : ""}
+              {o.fee ? ` · fee ${money(o.fee)}` : ""}
+              {o.gone ? " · withdrawn" : ""}
+            </>
+          )}
         </p>
       )}
       {open && <p className="mt-2.5 text-sm italic text-muted-foreground">{ci.club.note}</p>}
@@ -184,18 +201,48 @@ function OfferCard({
       )}
       {open && (
         <div data-testid="offer-details">
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <Stat label="Wage / wk" value={money(o.wage)} />
-            <Stat
-              label={o.kind === "loan" ? "Loan" : "Contract"}
-              value={`${o.years} yr${o.years > 1 ? "s" : ""}`}
-              sub={o.kind === "loan" ? undefined : `to age ${g.age + o.years}`}
-            />
-            <Stat
-              label={o.fee ? "Fee" : "Squad level"}
-              value={o.fee ? money(o.fee) : Math.round(ci.rating)}
-            />
-          </div>
+          {onStay ? (
+            <>
+              <div className="mt-3 grid grid-cols-2 gap-2" data-testid="stay-renew-options">
+                <div
+                  className="rounded-xl border border-input bg-background/50 p-3"
+                  data-testid="current-deal"
+                >
+                  <div className="label-caps">Stay on current deal</div>
+                  <div className="mt-1 font-display text-xl font-bold">{wageText(g.wage)}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {g.role} · {g.contractYears} yr{g.contractYears > 1 ? "s" : ""} left
+                  </div>
+                </div>
+                <div
+                  className="rounded-xl border border-primary/40 bg-primary/5 p-3"
+                  data-testid="new-contract"
+                >
+                  <div className="label-caps text-primary">Sign new contract</div>
+                  <div className="mt-1 font-display text-xl font-bold">{wageText(o.wage)}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {o.role} · {o.years} yr{o.years > 1 ? "s" : ""}
+                  </div>
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Staying keeps your current terms. Signing replaces them with the new contract.
+              </p>
+            </>
+          ) : (
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <Stat label="Wage / wk" value={money(o.wage)} />
+              <Stat
+                label={o.kind === "loan" ? "Loan" : "Contract"}
+                value={`${o.years} yr${o.years > 1 ? "s" : ""}`}
+                sub={o.kind === "loan" ? undefined : `to age ${g.age + o.years}`}
+              />
+              <Stat
+                label={o.fee ? "Fee" : "Squad level"}
+                value={o.fee ? money(o.fee) : Math.round(ci.rating)}
+              />
+            </div>
+          )}
           <p className="mt-2 text-xs text-muted-foreground">
             First-team wages here run from {money(band[0])} to {money(band[1])} a week.
             {o.wage < band[0]
@@ -277,7 +324,12 @@ function OfferCard({
               </p>
             </div>
           )}
-          <div className={cn("mt-3.5", o.gone && "hidden")}>
+          <div className={cn("mt-3.5", onStay && "grid gap-2 sm:grid-cols-2", o.gone && "hidden")}>
+            {onStay && (
+              <Btn variant="ghost" onClick={onStay}>
+                Stay on current deal
+              </Btn>
+            )}
             {o.stance === "blocked" ? (
               <>
                 <Btn variant="danger" onClick={() => onAccept(o, true)}>
@@ -292,13 +344,15 @@ function OfferCard({
               <Btn variant={o.rival ? "danger" : "primary"} onClick={() => onAccept(o, false)}>
                 {o.rival
                   ? `Cross the divide to ${ci.club.name}`
-                  : o.kind === "renewal"
-                    ? "Sign the new deal"
-                    : o.kind === "loan"
-                      ? "Go on loan"
-                      : o.forced
-                        ? `Go to ${ci.club.name}`
-                        : `Sign for ${ci.club.name}`}
+                  : onStay
+                    ? "Sign new contract"
+                    : o.kind === "renewal"
+                      ? "Sign the new deal"
+                      : o.kind === "loan"
+                        ? "Go on loan"
+                        : o.forced
+                          ? `Go to ${ci.club.name}`
+                          : `Sign for ${ci.club.name}`}
               </Btn>
             )}
           </div>
@@ -329,9 +383,15 @@ export function OffersScreen({
   const expired = !first && !jan && g.contractYears <= 0;
   const sold = jan && g.offers.some((o) => o.forced && !o.gone);
   const loans = g.offers.length > 0 && g.offers.every((o) => o.kind === "loan");
-  // One offer open at a time; a lone offer needs no extra tap.
+  const isCurrentRenewal = (o: Offer) => !first && o.kind === "renewal" && o.clubId === g.clubId;
+  const renewal =
+    !expired && !sold ? (g.offers.find((o) => isCurrentRenewal(o) && !o.gone) ?? null) : null;
+  // A current-club renewal belongs to the Stay card, never to a second card of its own.
+  const otherOffers = g.offers.filter((o) => expired || sold || !isCurrentRenewal(o));
+  const shownOffers = renewal ? [renewal, ...otherOffers] : otherOffers;
+  // One offer open at a time; a renewal starts open so both choices are visible.
   const [openId, setOpenId] = useState<string | null>(
-    g.offers.length === 1 ? (g.offers[0]?.id ?? null) : null,
+    renewal?.id ?? (shownOffers.length === 1 ? (shownOffers[0]?.id ?? null) : null),
   );
   return (
     <div>
@@ -391,24 +451,38 @@ export function OffersScreen({
             </div>
           </Panel>
         )}
-        {!first && !expired && !sold && (
-          <Panel pitch>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
-              <Crest clubId={g.clubId} size={44} />
-              <div className="min-w-0">
-                <h2 className="truncate text-2xl font-bold">Stay at {myClub(g).club.name}</h2>
-                <div className="text-sm text-muted-foreground">
-                  {g.role} · {wageText(g.wage)} · {g.contractYears} yr
-                  {g.contractYears > 1 ? "s" : ""} left
+        {!first &&
+          !expired &&
+          !sold &&
+          (renewal ? (
+            <OfferCard
+              g={g}
+              o={renewal}
+              i={0}
+              onAccept={onAccept}
+              onHaggle={onHaggle}
+              onStay={onStay}
+              open={openId === renewal.id}
+              onToggle={() => setOpenId(openId === renewal.id ? null : renewal.id)}
+            />
+          ) : (
+            <Panel pitch>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+                <Crest clubId={g.clubId} size={44} />
+                <div className="min-w-0">
+                  <h2 className="truncate text-2xl font-bold">Stay at {myClub(g).club.name}</h2>
+                  <div className="text-sm text-muted-foreground">
+                    {g.role} · {wageText(g.wage)} · {g.contractYears} yr
+                    {g.contractYears > 1 ? "s" : ""} left
+                  </div>
                 </div>
               </div>
-            </div>
-            <Btn variant="pitch" className="mt-3" onClick={onStay}>
-              Stay put
-            </Btn>
-          </Panel>
-        )}
-        {g.offers.map((o, i) => (
+              <Btn variant="pitch" className="mt-3" onClick={onStay}>
+                Stay put
+              </Btn>
+            </Panel>
+          ))}
+        {otherOffers.map((o, i) => (
           <OfferCard
             key={o.id}
             g={g}

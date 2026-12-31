@@ -95,3 +95,8 @@ Open from the release brief:
 - [x] Rivals: never a forced sale to them; a rival's bid is the player's choice, with backlash
 - [x] Hall of Fame: finished careers kept on the device, ranked by legacy score, two compared side by side
 - [x] Cup draws before cup ties, and a giant-killing run to the quarter-final
+
+## Transfer window UX (31 Dec 2026)
+- [x] Current-club renewal merged into one Stay/Renew card, with current-deal and new-contract choices
+- [x] Normal career and Daily Challenge regression tests, plus browser checks for staying and signing
+- [ ] Full regression suite and publish
