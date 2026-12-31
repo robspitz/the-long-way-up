@@ -76,6 +76,8 @@ import { capsLine } from "@/game/intl";
 import { clubTheme } from "./theme";
 import { Flag, Btn, Crest } from "./ui";
 import { Logo } from "./Logo";
+import { PLAYABLE_KEY } from "@/game/playable";
+import { PlayableSettings } from "./Playable";
 
 const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
 type CareerStart = { challenge: string | null; seed: number | null; startClub: string | null };
@@ -158,7 +160,11 @@ function Title({
   onBoard,
   onHall,
   hallCount,
+  playable,
+  onPlayable,
 }: {
+  playable: boolean;
+  onPlayable: (v: boolean) => void;
   onHall: () => void;
   hallCount: number;
   hasSave: boolean;
@@ -239,6 +245,7 @@ function Title({
         <Btn variant="ghost" onClick={onHall}>
           <span data-testid="hall-open">Hall of Fame{hallCount > 0 ? ` (${hallCount})` : ""}</span>
         </Btn>
+        <PlayableSettings on={playable} onToggle={onPlayable} />
         <p className="pt-1 text-center text-sm text-muted-foreground">
           Free. No sign-up. Saves on this device.
         </p>
@@ -265,6 +272,8 @@ export function Game() {
   // The season number whose ticker has already been watched.
   const [ticked, setTicked] = useState(-1);
   const [sound, setSoundOn] = useState(false);
+  // Playable moments (prototype): off unless this device has switched them on.
+  const [playable, setPlayable] = useState(false);
   const [book, setBook] = useState<BookTab | null>(null);
   const [shop, setShop] = useState(false);
   const [tripped, setTripped] = useState(false);
@@ -282,6 +291,7 @@ export function Game() {
     setLastCareerName(saved?.player.name.trim() ?? "");
     if (saved?.phase === "report") setTicked(saved.seasonNo);
     setHall(readHall(window.localStorage.getItem(HALL_KEY)));
+    setPlayable(window.localStorage.getItem(PLAYABLE_KEY) === "1");
     setReady(true);
   }, []);
 
@@ -570,6 +580,16 @@ export function Game() {
           setBoardDay(day);
           setView("board");
         }}
+        playable={playable}
+        onPlayable={(v) => {
+          setPlayable(v);
+          try {
+            if (v) window.localStorage.setItem(PLAYABLE_KEY, "1");
+            else window.localStorage.removeItem(PLAYABLE_KEY);
+          } catch {
+            // A full or blocked store only means the choice lasts for this visit.
+          }
+        }}
         hallCount={hall.length}
         onHall={() => {
           setHallFrom("title");
@@ -654,6 +674,8 @@ export function Game() {
       <CardScreen
         g={g}
         onChoose={(i) => act((s, rng) => choose(s, i, rng))}
+        playable={playable && !g.daily}
+        onPlay={(i, r) => act((s, rng) => choose(s, i, rng, r))}
         onNext={() => act((s, rng) => next(s, rng))}
       />
     );

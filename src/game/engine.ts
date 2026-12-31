@@ -1,3 +1,4 @@
+import { playableChoice, type Played } from "./playable";
 import { CLUBS, type League } from "./clubs";
 import { CUP_DRAWS, CUP_NEXT } from "./cups";
 import {
@@ -3984,11 +3985,13 @@ export function currentCard(g: Game): Card | null {
   return g.cards[g.cardIndex] ?? null;
 }
 
-export function choose(g0: Game, idx: number, rng: Rng): Game {
+export function choose(g0: Game, idx: number, rng: Rng, hand?: Played): Game {
   const g = clone(g0);
   const card = currentCard(g);
   const ch = card?.choices[idx];
   if (!card || !ch || g.outcome) return g;
+  // A moment played by hand: only where one is allowed, so never in the Daily Challenge.
+  const byHand = hand && playableChoice(g, card, idx) ? hand : null;
   // Whatever the counter showed on this screen is banked before the choice can lower it.
   if (g.cardMode === "season") bankGoal(g);
   // One count of his goals: whatever this choice adds is on it before the next screen.
@@ -4000,8 +4003,18 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   // The till receipt is for the visit it was printed on.
   g.receipt = null;
   const lastPage = g.pages[g.pages.length - 1]?.id;
-  const success = ch.p === null || !ch.lose ? null : rng() < ch.p;
+  // The dice are thrown either way, so a career's later rolls are the same played or skipped.
+  const rolled = ch.p === null || !ch.lose ? null : rng() < ch.p;
+  const success = rolled !== null && byHand ? byHand.success : rolled;
   const out = success === false && ch.lose ? ch.lose : ch.win;
+  const squared = !!byHand?.pass && success === true && !!out.fx.star && g.player.position !== "GK";
+  if (squared) {
+    // He squared it: the same goal on the board, a teammate's name on it, his on the assist.
+    const { star, ...rest } = out.fx;
+    out.fx = { ...rest, assists: (rest.assists ?? 0) + (star ?? 1), trust: (rest.trust ?? 0) + 3 };
+  }
+  if (byHand?.perfect && success === true)
+    out.fx = { ...out.fx, confidence: (out.fx.confidence ?? 0) + 2 };
   // An injury only costs the games that were still to be played.
   if (card.kind === "injury" && out.fx.missed && g.fixtures.length) {
     const left = g.fixtures.filter((m) => !m.done).length / g.fixtures.length;
@@ -4031,6 +4044,9 @@ export function choose(g0: Game, idx: number, rng: Rng): Game {
   )
     g.work.errors = (g.work.errors ?? 0) + 1;
   let text = out.text;
+  if (squared)
+    text +=
+      " You squared it rather than shot, mind: the goal goes down as a teammate's, the assist as yours, and the dressing room noticed.";
   if (out.fx.agent === "new") text += ` ${newAgent(g, rng)}`;
   else if (out.fx.agent === "family") {
     const c = cousinOf(g);

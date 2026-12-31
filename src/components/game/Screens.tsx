@@ -22,6 +22,8 @@ import {
 import { ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { partnerView } from "@/game/home";
+import { playableChoice, shotSpec, type Played } from "@/game/playable";
+import { ShotGame } from "./Playable";
 import { AlbumLine, FreshPage, SeasonSticker } from "./Scrapbook";
 import {
   attrDefs,
@@ -1194,14 +1196,23 @@ export function CardScreen({
   g,
   onChoose,
   onNext,
+  playable = false,
+  onPlay,
 }: {
   g: Game;
   onChoose: (i: number) => void;
   onNext: () => void;
+  /** Playable moments (prototype) switched on for this device. */
+  playable?: boolean;
+  onPlay?: (i: number, r: Played) => void;
 }) {
+  // The big chance being played by hand, if any: remembered only for the card it was tapped on.
+  const [hand, setHand] = useState<{ key: string; i: number } | null>(null);
   const card = currentCard(g);
   if (!card) return null;
   const out = g.outcome;
+  const handKey = `${g.seasonNo}|${g.cardIndex}|${card.id}`;
+  const handNow = hand && hand.key === handKey ? hand.i : null;
   const season = card.kind !== "tournament";
   const offPitch =
     card.kind === "event" ||
@@ -1365,7 +1376,30 @@ export function CardScreen({
         </div>
       </Panel>
 
-      {!out ? (
+      {!out && handNow !== null && onPlay ? (
+        <div className="mt-3">
+          <ShotGame
+            key={handKey}
+            spec={shotSpec(g, card, handNow)}
+            title={card.choices[handNow]?.label ?? card.title}
+            onSkip={() => {
+              setHand(null);
+              onChoose(handNow);
+            }}
+            onDone={(r) => {
+              setHand(null);
+              onPlay(handNow, r);
+            }}
+          />
+          <button
+            type="button"
+            className="mt-2 w-full py-2 text-center text-sm text-muted-foreground underline underline-offset-4"
+            onClick={() => setHand(null)}
+          >
+            Back to the choices
+          </button>
+        </div>
+      ) : !out ? (
         <div className="mt-3 space-y-2">
           {card.choices.map((c, i) => {
             const o = c.p !== null && !plain ? odds(c.p) : null;
@@ -1375,7 +1409,11 @@ export function CardScreen({
                 key={i}
                 type="button"
                 data-testid="choice"
-                onClick={() => onChoose(i)}
+                onClick={() =>
+                  playable && onPlay && playableChoice(g, card, i)
+                    ? setHand({ key: handKey, i })
+                    : onChoose(i)
+                }
                 style={{ animationDelay: `${120 + i * 70}ms` }}
                 className={cn(
                   "panel rise-in w-full p-4 text-left transition duration-200 hover:border-primary/60 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-ring",
@@ -1389,6 +1427,9 @@ export function CardScreen({
                     {o && <Chip tone={o.tone}>{o.text}</Chip>}
                     {/* An option with nothing to go wrong says so, next to the ones with odds. */}
                     {!o && anyOdds && <Chip tone="muted">No gamble</Chip>}
+                    {playable && onPlay && playableChoice(g, card, i) && (
+                      <Chip tone="pitch">Playable</Chip>
+                    )}
                   </div>
                 )}
                 {c.hint && (

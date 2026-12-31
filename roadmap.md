@@ -123,3 +123,12 @@ Open from the release brief:
 ## Partner wording (31 Dec 2026)
 - [x] Girlfriend/she/her by default, boyfriend/he/him only after the coming-out story; pregnancy stories name the girlfriend; neutral wording removed
 - [x] Regression tests, full suite and publish
+
+## Playable moments prototype (31 Dec 2026)
+- [x] Switch on the front screen, off by default, remembered on the device; practice shot and save beside it
+- [x] Play it / Let the text decide on finals, penalties, deciders, cup ties and late chances; shoot or square it; keeper dive version
+- [x] One path for score, goals, assists and story; never in the Daily Challenge
+- [x] 17 regression tests and a phone-sized check
+- [x] 370 existing regression tests passed; all 17 prototype tests passed after correcting the timer-test flush
+- [ ] Publish and check the live version
+- [ ] Rob to decide: keep, change or drop. Known prototype limits: any risky choice on a big moment is played as a shot (or a dive), whatever its wording; a squared goal keeps the story's own text with a line added.
