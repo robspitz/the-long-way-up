@@ -149,7 +149,7 @@ Open from the release brief:
 - [x] Legacy card: archetype, breakthrough, peak, badges, club by club, what-if, four share card styles
 - [x] Ballon d'Or countdown with real names; shirt-number heir story; farewell chapter
 - [x] 26 new regression tests; phone-sized checks and screenshots
-- [ ] Full regression suite clean
+- [x] Full regression suite clean (443 tests)
 - [ ] Rob to review the preview and decide on publishing
 
 ## Android layout fix (1 Jan 2027) - PREVIEW ONLY, not published
