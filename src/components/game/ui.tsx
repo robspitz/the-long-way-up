@@ -4,6 +4,7 @@ import { FLAG } from "@/game/data";
 import { getClub } from "@/game/core";
 import { initials } from "@/game/core";
 import { cn } from "@/lib/utils";
+import { FitWords } from "./fit";
 
 function isLight(hex: string): boolean {
   const h = hex.replace("#", "");
@@ -174,9 +175,14 @@ export function Meter({
     return () => window.clearTimeout(id);
   }, [v, from]);
   return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className={cn("label-caps", compact && "text-[0.62rem]")}>{label}</span>
+    <div className={cn(compact && "min-w-max flex-[1_1_0%]")} data-testid="meter">
+      <div className={cn("mb-1 flex items-baseline justify-between", compact ? "gap-1" : "gap-2")}>
+        <span
+          {...(compact ? { "data-oneline": true } : {})}
+          className={cn("label-caps whitespace-nowrap", compact && "text-[0.62rem] tracking-[0.1em]")}
+        >
+          {label}
+        </span>
         <span
           className={cn(
             "font-display font-bold tabular-nums",
@@ -293,12 +299,21 @@ export function Chip({
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-xl bg-muted/60 px-3 py-2.5">
+    <div className="rounded-xl bg-muted/60 px-3 py-2.5">
       <div className="label-caps">{label}</div>
-      <div className="truncate font-display text-2xl font-bold leading-tight">{value}</div>
-      {sub ? <div className="truncate text-xs text-muted-foreground">{sub}</div> : null}
+      <div className="font-display text-2xl font-bold leading-tight">{value}</div>
+      {sub ? <div className="text-xs leading-snug text-muted-foreground">{sub}</div> : null}
     </div>
   );
+}
+
+/**
+ * A headline size that lets the longest word of the text fit its column: the size asked for,
+ * shrunk only as far as that word needs. Needs an `@container` parent.
+ */
+export function fitWord(text: string, rem: number, min = 1.5, perChar = 0.54): string {
+  const longest = Math.max(1, ...text.split(/[\s-]+/).map((w) => w.length));
+  return `clamp(${min}rem, calc(100cqi / ${(longest * perChar).toFixed(2)}), ${rem}rem)`;
 }
 
 export function Heading({
@@ -327,7 +342,14 @@ export function Heading({
             }
           >
             {crestId ? <Crest clubId={crestId} size={52} /> : null}
-            <h1 className="text-[2.6rem] font-extrabold text-balance">{title}</h1>
+            <div className="@container min-w-0">
+              <FitWords
+                as="h1"
+                text={title}
+                className="font-extrabold text-balance"
+                style={{ fontSize: fitWord(title, 2.6) }}
+              />
+            </div>
           </div>
         </div>
         {age !== undefined ? <AgeBadge age={age} season={season} /> : null}
@@ -351,6 +373,21 @@ export function StickyBar({ children, className }: { children: ReactNode; classN
     >
       {children}
     </div>
+  );
+}
+
+/** Text with " · " in it that only ever breaks at the dots, never in the middle of a phrase. */
+export function Dots({ text }: { text: string }) {
+  const parts = text.split(" · ");
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={i} className="inline-block max-w-full">
+          {p}
+          {i < parts.length - 1 ? " ·\u00a0" : ""}
+        </span>
+      ))}
+    </>
   );
 }
 

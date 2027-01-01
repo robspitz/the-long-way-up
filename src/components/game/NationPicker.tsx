@@ -72,7 +72,7 @@ export function NationPicker({
           type="button"
           aria-labelledby={labelledBy}
           data-testid="nation-trigger"
-          className="grid h-12 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border border-input bg-muted/60 px-3 text-left text-base"
+          className="grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border border-input bg-muted/60 px-3 text-left text-base"
         >
           <Flag nation={value} />
           <span className="truncate">{value}</span>
@@ -121,7 +121,7 @@ export function NationPicker({
                 type="button"
                 onClick={() => jump(l)}
                 aria-label={`Jump to ${l}`}
-                className="h-8 min-w-8 shrink-0 rounded-lg border border-border bg-background font-display text-sm font-bold text-muted-foreground active:border-primary active:text-primary"
+                className="min-h-8 min-w-8 shrink-0 rounded-lg border border-border bg-background font-display text-sm font-bold text-muted-foreground active:border-primary active:text-primary"
               >
                 {l}
               </button>

@@ -223,7 +223,8 @@ describe("squad role negotiation", () => {
         onRetire={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByTestId("renewal-envelope"));
+    // Talks are under way on the renewal, so its letter is already open: no envelope to tap.
+    expect(screen.queryByTestId("renewal-envelope")).not.toBeInTheDocument();
     const counter = screen.getByTestId("role-counter");
     expect(counter).toHaveTextContent("Starter, £8.5k a week");
     fireEvent.click(screen.getByRole("button", { name: "Take the counter" }));

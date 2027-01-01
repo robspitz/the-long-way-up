@@ -318,7 +318,7 @@ export function PlayableSettings({ on, onToggle }: { on: boolean; onToggle: (v: 
           </Btn>
         </div>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 cells-2">
           <Btn
             variant="ghost"
             className="px-2 text-sm"

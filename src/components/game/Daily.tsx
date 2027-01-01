@@ -133,12 +133,12 @@ export function DailyCard({
       <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
         <Crest clubId={spec.startClub} size={52} eager />
         <div className="min-w-0">
-          <div className="truncate font-display text-2xl font-bold uppercase leading-tight">
+          <div className="font-display text-2xl font-bold uppercase leading-tight text-balance">
             {club.name}
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
             <Flag nation={spec.setup.nation} size={16} />
-            <span className="truncate">
+            <span className="min-w-0">
               {spec.setup.nation} · {posName(spec.setup.position)} · age 16
             </span>
           </div>
@@ -208,7 +208,7 @@ export function DailyBadge({ g }: { g: Game }) {
     <span
       data-testid="daily-badge"
       aria-label={`Daily Challenge, score so far ${score}`}
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-2 text-sm font-bold tabular-nums text-primary"
+      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary/50 bg-primary/10 px-2 text-sm font-bold tabular-nums text-primary"
     >
       <CalendarDays className="size-4" aria-hidden />
       Daily · {fmt(score)}
@@ -235,7 +235,7 @@ function Rows({ board, mine }: { board: Board; mine: BoardMine | null }) {
           <li
             key={`${i}-${r.name}`}
             className={cn(
-              "grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-2 py-2 text-[0.95rem]",
+              "grid grid-cols-[minmax(2rem,auto)_auto_minmax(0,1fr)_auto] items-center gap-2 py-2 text-[0.95rem]",
               i === at && "rounded-lg bg-selected px-2 font-semibold text-primary",
             )}
           >

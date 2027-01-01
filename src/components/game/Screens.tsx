@@ -97,6 +97,7 @@ import {
   TableStrip,
   useCountUp,
 } from "./ui";
+import { FitWords } from "./fit";
 
 const KIND_LABEL: Record<Offer["kind"], string> = {
   transfer: "Transfer",
@@ -142,7 +143,7 @@ function RoleTalks({
               ? `instead of ${money(o.wage)}. More money, same place in the squad.`
               : `instead of ${o.role} on ${money(o.wage)}. The role you asked for, for less money.`}
           </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 cells-2">
             <button type="button" className={btn} onClick={() => onRole(o, { take: true })}>
               Take the counter
             </button>
@@ -258,9 +259,11 @@ function OfferCard({
       >
         <Crest clubId={o.clubId} size={open ? 50 : 42} />
         <span className="min-w-0">
-          <span className="block font-display text-2xl font-bold uppercase leading-none text-balance">
-            {ci.club.name}
-          </span>
+          <FitWords
+            as="span"
+            text={ci.club.name}
+            className="block font-display text-2xl font-bold uppercase leading-none text-balance"
+          />
           <span className="mt-0.5 block text-sm text-muted-foreground">
             {ci.league.name} ·{" "}
             {["Title contenders", "Top-half side", "Mid-table", "Strugglers"][ci.tier - 1]}
@@ -318,7 +321,7 @@ function OfferCard({
       {open && (
         <div data-testid="offer-details">
           <OfferLetterView g={g} o={o} />
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-3 cells-3">
             <Stat label="Wage / wk" value={money(o.wage)} />
             <Stat
               label={o.kind === "loan" ? "Loan" : "Contract"}
@@ -387,7 +390,7 @@ function OfferCard({
             </p>
           )}
           {!o.gone && !o.haggled && o.kind !== "loan" && (
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 cells-2">
               <button
                 type="button"
                 onClick={() => onHaggle(o, "wage")}
@@ -402,7 +405,7 @@ function OfferCard({
               >
                 Send {agent} in for a release clause
               </button>
-              <p className="col-span-2 text-xs text-muted-foreground">
+              <p className="basis-full! text-xs text-muted-foreground">
                 {g.people.agent.name} ({g.people.agent.style}) negotiates for you, and gets one go
                 at each offer.
               </p>
@@ -514,7 +517,7 @@ function StayCard({
           >
             <div className="label-caps text-primary">Renew at {ci.club.name} - new contract</div>
             <OfferLetterView g={g} o={renewal} />
-            <div className="mt-2 grid grid-cols-3 gap-2" data-testid="new-contract">
+            <div className="mt-2 cells-3" data-testid="new-contract">
               <Stat label="Wage / wk" value={money(renewal.wage)} />
               <Stat label="Contract" value={`${renewal.years} yr${renewal.years > 1 ? "s" : ""}`} />
               <Stat label="Role" value={renewal.role} />
@@ -548,7 +551,7 @@ function StayCard({
               </p>
             )}
             {!renewal.haggled && (
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 cells-2">
                 <button
                   type="button"
                   onClick={() => onHaggle(renewal, "wage")}
@@ -727,7 +730,7 @@ export function OffersScreen({
                   Hang up the {g.player.position === "GK" ? "gloves" : "boots"} at {g.age}? There is
                   no coming back, except possibly as a pundit.
                 </p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-3 cells-2">
                   <Btn variant="ghost" onClick={() => setQuit(false)}>
                     Not yet
                   </Btn>
@@ -829,12 +832,11 @@ export function Hub({
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
               <Crest clubId={g.clubId} size={56} />
               <div className="min-w-0">
-                <div
+                <FitWords
+                  testId="club-name"
+                  text={ci.club.name}
                   className="font-display text-2xl font-bold uppercase leading-none text-balance"
-                  data-testid="club-name"
-                >
-                  {ci.club.name}
-                </div>
+                />
                 <div className="mt-0.5 text-sm text-foreground/75">
                   {ci.league.name}
                   {g.parentClubId ? ` · on loan from ${getClub(g.parentClubId).name}` : ""}
@@ -895,7 +897,7 @@ export function Hub({
 
         <Panel i={2}>
           <div className="label-caps mb-2.5">How things stand</div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <div className="cells-2 gap-y-3! [--cells-gap:1rem]">
             <Meter label="Confidence" value={g.meters.confidence} />
             <Meter label="Morale" value={g.meters.morale} />
             <Meter label="Manager Trust" value={g.meters.trust} />
@@ -903,7 +905,7 @@ export function Hub({
             <Meter label="Fan Love" value={g.meters.fans} />
             <Meter label="Media" value={g.meters.media} />
             {settledNow(g) < 100 && (
-              <div className="col-span-2">
+              <div className="basis-full!">
                 <Meter label={`Settled in ${ci.league.countryName}`} value={settledNow(g)} />
               </div>
             )}
@@ -914,14 +916,14 @@ export function Hub({
 
         <Panel i={4}>
           <div className="label-caps mb-2.5">Attributes</div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <div className="cells-2 gap-y-3! [--cells-gap:1rem]">
             {defs.map(([name], i) => (
               <Meter key={name} label={name} value={g.attrs[i] ?? 0} />
             ))}
           </div>
         </Panel>
 
-        <div className="rise-in grid grid-cols-2 gap-2" style={{ animationDelay: "300ms" }}>
+        <div className="rise-in cells-2" style={{ animationDelay: "300ms" }}>
           <Stat label="Value" value={money(marketValue(g))} />
           <Stat label="Wage" value={wageText(g.wage)} />
           <Stat
@@ -989,7 +991,8 @@ export function Hub({
               Nothing yet. Every legend's page starts blank, as does everyone else's.
             </p>
           ) : (
-            <table className="w-full table-fixed text-[0.8rem] tabular-nums" data-testid="history">
+            <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-60 table-fixed text-[0.8rem] tabular-nums" data-testid="history">
               <thead>
                 <tr className="label-caps text-left">
                   <th className="w-[2.9rem] py-1.5 font-semibold">Year</th>
@@ -1071,12 +1074,13 @@ export function Hub({
                   ))}
               </tbody>
             </table>
+            </div>
           )}
         </Panel>
 
         <Panel i={5}>
           <div className="label-caps mb-2">Pace</div>
-          <div className="grid grid-cols-2 gap-2" data-testid="pace">
+          <div className="cells-2" data-testid="pace">
             {PACES.map((p) => (
               <button
                 key={p.id}
@@ -1106,7 +1110,7 @@ export function Hub({
                 Hang up the {g.player.position === "GK" ? "gloves" : "boots"} at {g.age}? There is
                 no coming back, except possibly as a pundit.
               </p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 cells-2">
                 <Btn variant="ghost" onClick={() => setConfirm(false)}>
                   Not yet
                 </Btn>
@@ -1332,15 +1336,22 @@ export function CardScreen({
           </div>
         </div>
       )}
-      <div className="screen-in mb-3 grid grid-cols-4 gap-2.5 rounded-xl border border-border bg-card/70 p-3">
-        <Meter compact label="Form" value={g.form} />
-        <Meter compact label="Confid." value={g.meters.confidence} />
-        <Meter
-          compact
-          label={season ? "Mgr Trust" : "Morale"}
-          value={season ? g.meters.trust : g.meters.morale}
-        />
-        <Meter compact label="Fan Love" value={g.meters.fans} />
+      <div
+        data-testid="meters"
+        className="screen-in mb-3 flex flex-wrap gap-x-2.5 gap-y-2 rounded-xl border border-border bg-card/70 p-3"
+      >
+        <div className="flex min-w-max flex-[1_1_0%] gap-2.5">
+          <Meter compact label="Form" value={g.form} />
+          <Meter compact label="Confid." value={g.meters.confidence} />
+        </div>
+        <div className="flex min-w-max flex-[1_1_0%] gap-2.5">
+          <Meter
+            compact
+            label={season ? "Mgr Trust" : "Morale"}
+            value={season ? g.meters.trust : g.meters.morale}
+          />
+          <Meter compact label="Fan Love" value={g.meters.fans} />
+        </div>
       </div>
       {Math.abs(g.streak) >= 2 && (
         <div className="mb-3" data-testid="streak">
@@ -1384,7 +1395,7 @@ export function CardScreen({
                 )}
                 {card.kind === "crisis" && <Chip tone="bad">Club in crisis</Chip>}
               </div>
-              <h1 className="mt-2 text-4xl font-extrabold text-balance">{card.title}</h1>
+              <FitWords as="h1" text={card.title} className="mt-2 text-4xl font-extrabold text-balance" />
             </div>
             <AgeBadge age={g.age} season={seasonLabel(g.year)} small />
           </div>
@@ -1669,7 +1680,7 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
         )}
         {r.gk ? (
           <div
-            className="rise-in grid grid-cols-3 gap-2"
+            className="rise-in cells-3"
             style={{ animationDelay: "80ms" }}
             data-testid="gk-stats"
           >
@@ -1681,7 +1692,7 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
             <Stat label="Rating" value={r.rating ? r.rating.toFixed(2) : "-"} />
           </div>
         ) : (
-          <div className="rise-in grid grid-cols-4 gap-2" style={{ animationDelay: "80ms" }}>
+          <div className="rise-in cells-4" style={{ animationDelay: "80ms" }}>
             <Stat label="Apps" value={r.apps} sub={r.games ? `of ${r.games} games` : undefined} />
             <Stat label="Goals" value={r.goals} />
             <Stat label="Assists" value={r.assists} />
@@ -1824,7 +1835,7 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
             ) : null}
           </div>
           {(r.intlCaps ?? 0) > 0 && (
-            <div className="mt-2 grid grid-cols-3 gap-2" data-testid="report-caps">
+            <div className="mt-2 cells-3" data-testid="report-caps">
               <Stat label="Caps this season" value={r.intlCaps} />
               <Stat label="Goals" value={r.intlGoals ?? 0} />
               <Stat label="Career" value={g.caps} sub={capsLine(g.caps, g.intlGoals ?? 0)} />
@@ -2004,7 +2015,7 @@ export function Legacy({
         >
           <div className="relative">
             <div className="label-caps text-primary">The Long Way Up · Career card</div>
-            <h2 className="mt-2 text-5xl font-extrabold text-primary">{e.title}</h2>
+            <FitWords as="h2" text={e.title} className="mt-2 text-5xl font-extrabold text-primary" />
             <div className="mt-2 font-display text-2xl font-bold uppercase">{g.player.name}</div>
             <div className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
               <Flag nation={g.player.nation} size={18} />
@@ -2024,7 +2035,7 @@ export function Legacy({
             )}
             <p className="mt-3 text-[0.95rem] leading-relaxed">{e.blurb}</p>
             {line && <p className="mt-1.5 text-sm text-primary">{line}</p>}
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4 cells-3">
               <Stat label="Peak" value={peak} />
               <Stat label="Apps" value={s.apps} />
               {gk ? (
@@ -2115,12 +2126,12 @@ export function Legacy({
                 ))}
               </ul>
             )}
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-2.5 text-xs text-muted-foreground">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border pt-2.5 text-xs text-muted-foreground">
               <span>Built by Rob Spitz Labs · longwayup.robspitz.com</span>
               <button
                 type="button"
                 onClick={() => void copyCode()}
-                className="font-display text-sm font-bold tracking-widest text-primary"
+                className="ml-auto font-display text-sm font-bold tracking-widest whitespace-nowrap text-primary"
                 data-testid="seed-code"
                 aria-label={`Copy seed code ${code}`}
               >
@@ -2129,7 +2140,7 @@ export function Legacy({
             </div>
           </div>
         </section>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="cells-2">
           <Btn variant="ghost" onClick={() => void copy()}>
             <Copy className="size-5" /> Copy
           </Btn>
@@ -2170,7 +2181,7 @@ export function Legacy({
           <div className="label-caps mb-2 flex items-center gap-1.5">
             <ImageIcon className="size-3.5" /> Career card image
           </div>
-          <div className="mb-2 grid grid-cols-4 gap-1.5" role="group" aria-label="Card style" data-testid="card-styles">
+          <div className="mb-2 cells-4 [--cells-gap:0.375rem]" role="group" aria-label="Card style" data-testid="card-styles">
             {CARD_STYLES.map((c) => (
               <button
                 key={c.id}
@@ -2202,7 +2213,7 @@ export function Legacy({
                 : "Developing the photograph..."}
             </p>
           )}
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 cells-2">
             <Btn disabled={!img} onClick={() => img && downloadBlob(img.blob, fileName)}>
               <Download className="size-5" /> Download
             </Btn>
@@ -2216,7 +2227,7 @@ export function Legacy({
         </Btn>
       </div>
       <StickyBar>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="cells-2">
           <Btn variant="ghost" onClick={onStory} className="px-2 text-base">
             <BookOpen className="size-5" /> The story
           </Btn>

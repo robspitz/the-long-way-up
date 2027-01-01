@@ -1,3 +1,4 @@
+import { FitWords } from "./fit";
 import { useState } from "react";
 import { ORIGINS, originOf } from "@/game/prologue";
 import { surpriseFill } from "@/game/create";
@@ -40,17 +41,17 @@ function Option({
           : "border-border bg-card hover:border-club/50",
       )}
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span
           className={cn(
-            "font-display font-bold uppercase tracking-wide",
+            "min-w-0 font-display font-bold uppercase tracking-wide",
             small ? "text-base leading-tight" : "text-xl",
             active && "text-primary",
           )}
         >
           {title}
         </span>
-        {extra ? <span className="label-caps shrink-0 text-primary">{extra}</span> : null}
+        {extra ? <span className="label-caps ml-auto shrink-0 whitespace-nowrap text-primary">{extra}</span> : null}
       </div>
       <p className={cn("mt-0.5", small ? "text-xs" : "text-sm", "text-foreground/75")}>{blurb}</p>
     </button>
@@ -196,8 +197,8 @@ export function Create({
                 </p>
               )}
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-              <div className="min-w-0">
+            <div className="flex flex-wrap gap-3">
+              <div className="min-w-36 flex-[1_1_0%]">
                 <span className="label-caps mb-1.5 block" id="nat-label">
                   Nationality
                 </span>
@@ -209,7 +210,7 @@ export function Create({
               </div>
               <div>
                 <span className="label-caps mb-1.5 block">Strong foot</span>
-                <div className="grid grid-cols-3 gap-1">
+                <div className="cells-3 [--cells-gap:0.25rem]">
                   {(["Left", "Right", "Both"] as const).map((f) => (
                     <button
                       key={f}
@@ -218,7 +219,7 @@ export function Create({
                       aria-label={`${f} foot`}
                       onClick={() => set("foot", f)}
                       className={cn(
-                        "h-12 rounded-xl border px-2.5 font-display text-base font-bold uppercase tracking-wide transition",
+                        "min-h-12 rounded-xl border px-2.5 font-display text-base font-bold uppercase tracking-wide transition",
                         p.foot === f
                           ? "border-primary bg-selected text-primary"
                           : "border-border bg-card text-muted-foreground",
@@ -232,8 +233,8 @@ export function Create({
             </div>
           </Panel>
           <Panel>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
-              <div className="pitch-lines relative aspect-[3/4] w-40 overflow-hidden rounded-2xl border border-pitch/30 shadow-(--shadow-card)">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="pitch-lines relative aspect-[3/4] w-40 shrink-0 overflow-hidden rounded-2xl border border-pitch/30 shadow-(--shadow-card)">
                 {POSITIONS.map((x) => (
                   <button
                     key={x.id}
@@ -253,11 +254,13 @@ export function Create({
                   </button>
                 ))}
               </div>
-              <div className="min-w-0">
+              <div className="min-w-[6.5rem] flex-[1_1_0%]">
                 <div className="label-caps">Position</div>
-                <div className="font-display text-2xl font-bold uppercase leading-tight">
-                  {pos?.name}
-                </div>
+                <FitWords
+                  text={pos?.name ?? ""}
+                  minPx={14}
+                  className="font-display text-2xl font-bold uppercase leading-tight"
+                />
                 <p className="mt-1 text-sm text-muted-foreground">{pos?.blurb}</p>
               </div>
             </div>
@@ -269,7 +272,7 @@ export function Create({
         <div className="space-y-4">
           <div>
             <div className="label-caps mb-1.5">Your thing</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="cells-2">
               {traitsFor(p.position).map((t) => (
                 <Option
                   key={t.id}
@@ -284,7 +287,7 @@ export function Create({
           </div>
           <div>
             <div className="label-caps mb-1.5">Your personality</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="cells-2">
               {PERSONALITIES.map((t) => (
                 <Option
                   key={t.id}
@@ -307,7 +310,7 @@ export function Create({
         <div className="space-y-4">
           <div>
             <div className="label-caps mb-1.5">Where you came from</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="cells-2">
               {BACKGROUNDS.map((t) => (
                 <Option
                   key={t.id}
@@ -355,7 +358,7 @@ export function Create({
           )}
           <div>
             <div className="label-caps mb-1.5">Pace</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="cells-2">
               {PACES.map((m) => (
                 <Option
                   key={m.id}

@@ -9,7 +9,8 @@ import { archetype, badges, breakthrough, clubSpells, peakOf, whatIf } from "@/g
 import { offerLetter, type Lean } from "@/game/letters";
 import type { DreamId, Game, Offer, PlayerSetup, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
-import { Btn, Chip, Crest, Panel, Stat } from "./ui";
+import { Btn, Chip, Crest, Dots, fitWord, Panel, Stat } from "./ui";
+import { FitWords } from "./fit";
 
 const PAPER = "bg-[#efe7d3] text-[#16130f]";
 const ordinal = (n: number) => {
@@ -64,15 +65,17 @@ export function SealedEnvelope({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-[linear-gradient(to_bottom_right,transparent_49.5%,rgba(22,19,15,0.18)_50%,transparent_50.5%),linear-gradient(to_bottom_left,transparent_49.5%,rgba(22,19,15,0.18)_50%,transparent_50.5%)]"
       />
-      <span className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+      <span className="relative flex flex-wrap items-center gap-3">
         <Crest clubId={clubId} size={44} />
-        <span className="min-w-0">
+        <span className="min-w-32 flex-[1_1_0%]">
           <span className="block font-sans text-[0.65rem] font-bold tracking-widest text-[#5b554a] uppercase">
             Sealed offer · private
           </span>
-          <span className="block font-display text-2xl leading-none font-bold text-balance uppercase">
-            {from}
-          </span>
+          <FitWords
+            as="span"
+            text={from}
+            className="block font-display text-2xl leading-none font-bold text-balance uppercase"
+          />
           <span className="mt-0.5 block font-serif text-sm text-[#3d382f]">{line}</span>
         </span>
         <Seal />
@@ -113,14 +116,14 @@ export function OfferLetterView({ g, o }: { g: Game; o: Offer }) {
           <p key={p}>{p}</p>
         ))}
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-1.5 font-sans" data-testid="trade-off">
+      <div className="mt-3 cells-3 [--cells-gap:0.375rem] font-sans" data-testid="trade-off">
         {l.trade.map((t) => {
           const L = LEAN[t.lean];
           return (
             <div key={t.what} className="rounded-md border border-[#16130f]/25 p-2">
               <div className="text-[0.6rem] font-bold tracking-widest uppercase">{t.what}</div>
               <div className={cn("flex items-center gap-1 font-display text-lg leading-tight font-extrabold uppercase", L.cls)}>
-                <L.icon className="size-4" aria-hidden="true" />
+                <L.icon className="size-4 shrink-0" aria-hidden="true" />
                 {L.word}
               </div>
               <div className="mt-0.5 text-[0.7rem] leading-tight text-[#3d382f]">{t.line}</div>
@@ -144,16 +147,19 @@ export function FrontPageView({ g, r }: { g: Game; r: Report }) {
       <div className="text-center text-[1.7rem] leading-tight font-black" data-testid="masthead">
         {p.paper}
       </div>
-      <div className="mt-1 flex justify-between gap-2 border-y-2 border-[#16130f] py-0.5 font-sans text-[0.62rem] font-bold tracking-wider uppercase">
+      <div className="mt-1 flex flex-wrap justify-between gap-x-2 border-y-2 border-[#16130f] py-0.5 font-sans text-[0.62rem] font-bold tracking-wider uppercase">
         <span>{p.edition}</span>
         <span>{p.price}</span>
       </div>
-      <h2
-        data-testid="front-head"
-        className="mt-2 font-display text-[2.7rem] leading-[0.9] font-extrabold text-balance uppercase"
-      >
-        {p.head}
-      </h2>
+      <div className="@container">
+        <FitWords
+          as="h2"
+          testId="front-head"
+          text={p.head}
+          className="mt-2 font-display leading-[0.9] font-extrabold text-balance uppercase"
+          style={{ fontSize: fitWord(p.head, 2.7) }}
+        />
+      </div>
       <p className="mt-1.5 font-sans text-sm font-bold" data-testid="front-deck">
         {p.deck}
       </p>
@@ -213,7 +219,7 @@ export function JournalView({ g }: { g: Game }) {
   const gk = g.player.position === "GK";
   return (
     <section className="mt-4" data-testid="journal">
-      <div className="grid grid-cols-3 gap-2" data-testid="journal-totals">
+      <div className="cells-3" data-testid="journal-totals">
         <Stat label="Games" value={t.apps} sub={`${t.seasons} season${t.seasons === 1 ? "" : "s"}`} />
         {gk ? <Stat label="Clean sheets" value={t.cs ?? 0} /> : <Stat label="Goals" value={t.goals} sub={`${t.assists} assists`} />}
         <Stat label="Trophies" value={t.trophies} />
@@ -243,9 +249,8 @@ export function JournalView({ g }: { g: Game }) {
                 <div className="label-caps text-primary">
                   {e.season} · Age {e.age}
                 </div>
-                <div className="truncate text-sm text-muted-foreground">
-                  {e.club}
-                  {e.loan ? " (loan)" : ""} · {e.league}
+                <div className="text-sm leading-snug text-muted-foreground">
+                  <Dots text={`${e.club}${e.loan ? " (loan)" : ""} · ${e.league}`} />
                 </div>
               </div>
             </div>
@@ -430,11 +435,13 @@ export function LegendPanel({ g }: { g: Game }) {
     <Panel className="border-primary/40">
       <div data-testid="legend">
         <div className="label-caps text-primary">The career, in two words</div>
-        <div className="font-display text-4xl leading-none font-extrabold uppercase" data-testid="archetype">
-          {a.label}
-        </div>
+        <FitWords
+          testId="archetype"
+          text={a.label}
+          className="font-display text-4xl leading-none font-extrabold uppercase"
+        />
         <p className="mt-1 text-sm text-foreground/85">{a.why}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 cells-2">
           <Stat
             label="Breakthrough"
             value={bt ? `Age ${bt.age}` : "Never quite"}

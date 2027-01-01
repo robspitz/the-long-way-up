@@ -20,7 +20,18 @@ import { AGENT_BLURB, cleanHandle, handleOf, MGR_STYLES } from "@/game/people";
 import { goalsSoFar, monthsOf, oppName, seasonSoFar } from "@/game/season";
 import type { Game, Match, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
-import { Btn, Chip, Crest, Heading, ordinal, Panel, StickyBar, TableStrip, useCountUp } from "./ui";
+import {
+  Btn,
+  Chip,
+  Crest,
+  Dots,
+  Heading,
+  ordinal,
+  Panel,
+  StickyBar,
+  TableStrip,
+  useCountUp,
+} from "./ui";
 
 import { FarewellPanel } from "./Keepsakes";
 const COLORS = ["var(--primary)", "var(--pitch)", "var(--foreground)", "oklch(0.7 0.18 30)"];
@@ -124,19 +135,27 @@ export function SeasonStrip({ g }: { g: Game }) {
       data-testid="season-strip"
       className="screen-in mb-3 rounded-xl border border-border bg-card/80 p-3"
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="label-caps text-primary">
-          {done.length
-            ? `${sf.month} · ${sf.played} of ${sf.total} played`
-            : g.deduction > 0
-              ? `Before a ball is kicked · minus ${g.deduction} points`
-              : "Before a ball is kicked"}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="label-caps min-w-0 text-primary">
+          <Dots
+            text={
+              done.length
+                ? `${sf.month} · ${sf.played} of ${sf.total} played`
+                : g.deduction > 0
+                  ? `Before a ball is kicked · minus ${g.deduction} points`
+                  : "Before a ball is kicked"
+            }
+          />
         </span>
         {done.length > 0 && (
-          <span className="flex items-center gap-1.5 font-display text-lg font-bold">
+          <span
+            data-oneline
+            data-testid="position"
+            className="ml-auto flex shrink-0 items-baseline gap-1.5 whitespace-nowrap font-display text-lg font-bold"
+          >
             {ordinal(sf.pos)}
             <span className="label-caps">of {sf.size}</span>
-            <span className="text-sm">
+            <span className="self-center text-sm">
               <Move from={prev > 0 && before?.done ? before.pos : 0} to={sf.pos} />
             </span>
           </span>
@@ -234,7 +253,7 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
         season={r.season}
       />
       <Panel pitch className="crowd overflow-hidden">
-        <div className="relative grid grid-cols-4 gap-2 text-center" data-testid="ticker-tally">
+        <div className="relative cells-4 text-center" data-testid="ticker-tally">
           {(
             [
               ["Won", sum.w, "text-pitch"],
@@ -327,7 +346,8 @@ export function PeoplePanel({ g, i = 3 }: { g: Game; i?: number }) {
   const f = pp.family;
   const style = MGR_STYLES.find((m) => m.id === pp.manager.style);
   const stand = mgrStanding(g.meters.trust);
-  const row = "grid grid-cols-[5.2rem_minmax(0,1fr)] gap-3 border-t border-border py-2.5";
+  const row =
+    "flex flex-wrap gap-x-3 gap-y-1 border-t border-border py-2.5 [&>*:first-child]:w-[5.2rem] [&>*:first-child]:shrink-0 [&>*:last-child]:min-w-36 [&>*:last-child]:flex-[1_1_0%]";
   return (
     <Panel i={i}>
       <div className="label-caps mb-1 flex items-center gap-1.5">

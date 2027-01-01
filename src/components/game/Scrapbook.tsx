@@ -7,6 +7,7 @@ import { album, HONOURS, packet, type Sticker } from "@/game/stickers";
 import type { BackPage, Game } from "@/game/types";
 import { downloadBlob } from "./legacyImage";
 import { kitOf, light, renderAlbumImage, renderBackPageImage } from "./scrapImage";
+import { FitWords } from "./fit";
 import { Btn, Flag, StickyBar } from "./ui";
 import { cn } from "@/lib/utils";
 
@@ -153,7 +154,7 @@ function Front({ st, name, nation }: { st: Sticker; name: string; nation: string
           </div>
         )}
         <div
-          className="absolute inset-x-0 bottom-0 h-[28%] border-t-[3px] bg-[#101614] px-[5%] pt-[2%]"
+          className="absolute inset-x-0 bottom-0 min-h-[28%] border-t-[3px] bg-[#101614] px-[5%] pt-[2%] pb-[1%]"
           style={{ borderColor: st.gold ? "#f2b632" : c1 }}
         >
           <div className="truncate font-display text-[10.5cqw] leading-tight font-extrabold text-white uppercase">
@@ -195,7 +196,7 @@ function Gap({ st }: { st: Sticker }) {
 /** The back: the season in numbers, or how to get hold of one that is missing. */
 function Back({ st }: { st: Sticker }) {
   return (
-    <div className="@container size-full overflow-hidden rounded-[6%] bg-[#efe7d3] p-[6%] text-[#16130f] shadow-[0_4px_10px_rgba(0,0,0,0.45)]">
+    <div className="@container min-h-full w-full rounded-[6%] bg-[#efe7d3] p-[6%] text-[#16130f] shadow-[0_4px_10px_rgba(0,0,0,0.45)]">
       <div className="flex items-baseline justify-between gap-1 border-b-2 border-[#16130f] pb-[2%] font-display text-[9cqw] leading-none font-extrabold uppercase">
         <span>No. {st.no}</span>
         <span className="truncate text-[7cqw]">{st.kind === "club" ? st.season : st.line}</span>
@@ -203,9 +204,9 @@ function Back({ st }: { st: Sticker }) {
       {st.got ? (
         <dl className="mt-[4%] space-y-[2.5%]">
           {st.back.map((r) => (
-            <div key={r.k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-[4%] text-[7cqw] leading-tight">
+            <div key={r.k} className="flex flex-wrap justify-between gap-x-[4%] text-[7cqw] leading-tight">
               <dt className="font-bold tracking-wide uppercase opacity-70">{r.k}</dt>
-              <dd className="text-right font-semibold text-balance">{r.v}</dd>
+              <dd className="ml-auto text-right font-semibold text-balance">{r.v}</dd>
             </div>
           ))}
         </dl>
@@ -278,16 +279,16 @@ export function BackPageView({ page, compact = false }: { page: BackPage; compac
       className="rounded-md bg-[#efe7d3] p-4 font-serif text-[#16130f] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
     >
       <div className="text-center text-2xl leading-tight font-black">{page.paper}</div>
-      <div className="mt-1 flex justify-between gap-2 border-y-2 border-[#16130f] py-0.5 font-sans text-[0.62rem] font-bold tracking-wider uppercase">
+      <div className="mt-1 flex flex-wrap justify-between gap-x-2 border-y-2 border-[#16130f] py-0.5 font-sans text-[0.62rem] font-bold tracking-wider uppercase">
         <span>{page.date}</span>
         <span>Sport · Back page</span>
       </div>
-      <h2
-        data-testid="headline"
+      <FitWords
+        as="h2"
+        testId="headline"
+        text={page.head}
         className={`mt-2 font-display leading-[0.88] font-extrabold text-balance text-[#16130f] uppercase ${compact ? "text-4xl" : "text-[3.4rem]"}`}
-      >
-        {page.head}
-      </h2>
+      />
       {!compact && (
         <>
           <div className="halftone relative mt-3 aspect-[16/9] overflow-hidden">
@@ -304,7 +305,7 @@ export function BackPageView({ page, compact = false }: { page: BackPage; compac
             )}
           </div>
           <p className="mt-1 text-[0.72rem] leading-snug italic">{page.caption}</p>
-          <div className="mt-2 columns-2 gap-4 text-[0.8rem] leading-snug">
+          <div className="mt-2 columns-[8.5rem] gap-4 text-[0.8rem] leading-snug">
             {page.paras.map((t) => (
               <p key={t} className="mb-2">
                 {t}
@@ -372,7 +373,7 @@ export function SeasonSticker({ g }: { g: Game }) {
           onClick={tear}
           disabled={state === "tearing"}
           aria-label={`Open the ${season} sticker packet`}
-          className="relative mx-auto mt-3 block h-52 w-36 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="relative mx-auto mt-3 block h-[13em] w-[9em] text-base focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <span className={cn("absolute inset-0 block", state === "sealed" && "pack-wobble")}>
             <span
@@ -387,7 +388,7 @@ export function SeasonSticker({ g }: { g: Game }) {
                 state === "tearing" && "pack-body",
               )}
             >
-              <span className="foil absolute inset-x-0 top-[26%] grid h-[46%] place-items-center px-2 text-center font-display leading-none font-extrabold text-[#101614] uppercase">
+              <span className="foil absolute inset-x-0 top-[26%] grid min-h-[46%] place-items-center px-2 py-1 text-center font-display leading-none font-extrabold text-[#101614] uppercase">
                 <span>
                   <span className="block text-lg">The Long Way Up</span>
                   <span className="mt-1 block text-sm">Stickers · {season}</span>
@@ -632,8 +633,8 @@ export function ScrapbookScreen({
   return (
     <div data-testid="scrapbook">
       <div className="label-caps text-primary">Career scrapbook</div>
-      <h1 className="text-3xl font-extrabold">{g.player.name}</h1>
-      <div className="mt-3 grid grid-cols-3 gap-1.5" role="tablist">
+      <FitWords as="h1" text={g.player.name} className="text-3xl font-extrabold" />
+      <div className="mt-3 cells-3 [--cells-gap:0.375rem]" role="tablist">
         {(
           [
             ["journal", "Journal"],
@@ -647,7 +648,7 @@ export function ScrapbookScreen({
             role="tab"
             aria-selected={tab === id}
             onClick={() => onTab(id)}
-            className={`h-11 rounded-lg border px-1 font-display text-sm font-bold tracking-wide uppercase ${tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/70 text-foreground"}`}
+            className={`min-h-11 rounded-lg border px-1.5 py-1 whitespace-nowrap font-display text-sm font-bold tracking-wide uppercase ${tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/70 text-foreground"}`}
           >
             {label}
           </button>
@@ -665,7 +666,7 @@ export function ScrapbookScreen({
               </li>
             ))}
           </ul>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 cells-2">
             <Btn
               variant="ghost"
               className="px-2 text-base"
@@ -698,7 +699,7 @@ export function ScrapbookScreen({
           {pages.map((p) => (
             <div key={p.id}>
               <BackPageView page={p} />
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 cells-2">
                 <Btn
                   variant="ghost"
                   className="px-2 text-base"

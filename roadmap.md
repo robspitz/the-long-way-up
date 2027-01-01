@@ -151,3 +151,9 @@ Open from the release brief:
 - [x] 26 new regression tests; phone-sized checks and screenshots
 - [ ] Full regression suite clean
 - [ ] Rob to review the preview and decide on publishing
+
+## Android layout fix (1 Jan 2027) - PREVIEW ONLY, not published
+- [x] Top bar, money strip, league position and stat bars hold at 320-360px and with large text
+- [x] Every main screen measured at 320-412px, normal and large text (scripts/layout-audit)
+- [x] Regression tests for the layout rules
+- [ ] Rob to confirm on the Android phone that reported it, then decide on publishing

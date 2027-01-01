@@ -74,6 +74,8 @@ import { HallScreen } from "./HallOfFame";
 import { MoneyBar, MoneyScreen, ShopContext } from "./Money";
 import { capsLine } from "@/game/intl";
 import { clubTheme } from "./theme";
+import { useSqueeze } from "./squeeze";
+import { cn } from "@/lib/utils";
 import { Flag, Btn, Crest } from "./ui";
 import { Logo } from "./Logo";
 import { PLAYABLE_KEY } from "@/game/playable";
@@ -179,10 +181,10 @@ function Title({
 }) {
   return (
     <div className="flex min-h-[78dvh] flex-col justify-center">
-      <div className="screen-in">
+      <div className="screen-in @container">
         <Logo className="mb-5 size-32 sm:size-40" />
         <div className="label-caps text-primary">A footballer's career, the slow way</div>
-        <h1 className="mt-3 text-[5.2rem] font-extrabold leading-[0.82]">
+        <h1 className="mt-3 text-[clamp(2.5rem,calc(100cqi/4.25),5.2rem)] font-extrabold leading-[0.82]">
           The Long
           <br />
           Way <span className="text-primary">Up</span>
@@ -278,6 +280,11 @@ export function Game() {
   const [shop, setShop] = useState(false);
   const [tripped, setTripped] = useState(false);
   const [askNew, setAskNew] = useState(false);
+  // The top bar tightens itself (label, then title) only when what is in it does not fit.
+  const [headRef, squeeze] = useSqueeze<HTMLElement>(
+    4,
+    `${view}|${g?.caps ?? 0}|${g?.intlGoals ?? 0}|${g?.phase ?? ""}|${g?.daily ? 1 : 0}|${g ? g.history.length + g.pages.length : 0}|${ready}`,
+  );
   // A challenge or seed code picked while a career is on this device: asked about first.
   const [askPick, setAskPick] = useState<CareerStart | null>(null);
   const openShop = useCallback(() => {
@@ -760,24 +767,38 @@ export function Game() {
           }}
         />
       )}
-      <header className="flex h-14 items-center justify-between">
+      <header
+        ref={headRef}
+        data-squeeze={squeeze}
+        className={cn(
+          "flex min-h-14 items-center justify-between gap-y-1 py-1.5",
+          squeeze >= 4 && "flex-wrap",
+        )}
+      >
         <button
           type="button"
           onClick={goTitle}
-          className="flex min-w-0 items-center gap-2 font-display text-sm font-extrabold uppercase tracking-[0.08em]"
+          className="flex shrink-0 items-center gap-2 font-display text-sm font-extrabold uppercase tracking-[0.08em]"
         >
           <Logo className="size-9" decorative />
-          <span className={view === "play" && g?.daily ? "sr-only" : "whitespace-nowrap"}>
+          <span
+            data-oneline
+            className={cn(
+              "whitespace-nowrap",
+              squeeze === 2 && "text-xs tracking-wide",
+              ((view === "play" && g?.daily) || squeeze >= 3) && "sr-only",
+            )}
+          >
             The Long Way <span className="text-primary">Up</span>
           </span>
         </button>
-        <div className="flex items-center gap-1">
+        <div className={cn("ml-auto flex shrink-0 items-center justify-end gap-1", squeeze >= 4 && "shrink flex-wrap")}>
           <button
             type="button"
             onClick={toggleSound}
             aria-pressed={sound}
             aria-label={sound ? "Sound on" : "Sound off"}
-            className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
           >
             {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
           </button>
@@ -787,7 +808,7 @@ export function Game() {
               data-testid="caps-badge"
               aria-label={`${g.player.nation}: ${capsLine(g.caps, g.intlGoals ?? 0)}`}
               title={`${g.player.nation}: ${capsLine(g.caps, g.intlGoals ?? 0)}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary/40 px-2 text-sm font-semibold tabular-nums text-primary"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-primary/40 px-2 text-sm font-semibold tabular-nums text-primary"
             >
               <Flag nation={g.player.nation} size={16} />
               {g.caps}
@@ -805,7 +826,7 @@ export function Game() {
               }}
               aria-pressed={book !== null}
               aria-label="Scrapbook"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground aria-pressed:text-primary"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground aria-pressed:text-primary"
             >
               <BookOpen className="size-5" />
               <span className="tabular-nums">{g.history.length + g.pages.length}</span>
@@ -820,10 +841,15 @@ export function Game() {
               <RestartDialog name={g.player.name} onConfirm={restart}>
                 <button
                   type="button"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
+                  aria-label="New career"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm text-muted-foreground hover:text-foreground"
                 >
-                  <RotateCcw className="size-4" />
-                  <span className={g.caps > 0 ? "sr-only sm:not-sr-only" : undefined}>
+                  <RotateCcw className="size-4 shrink-0" />
+                  <span
+                    className={
+                      squeeze >= 1 ? "sr-only" : g.caps > 0 ? "sr-only sm:not-sr-only" : undefined
+                    }
+                  >
                     New career
                   </span>
                 </button>
@@ -845,7 +871,7 @@ export function Game() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-2 inline-flex h-10 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
+            className="mt-2 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground"
           >
             Reload the game
           </button>

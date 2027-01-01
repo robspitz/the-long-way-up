@@ -153,6 +153,8 @@
     transition: background-color 500ms ease;
   }
   body {
+    /* A word too long for its line breaks rather than running off the screen or under its neighbour. */
+    overflow-wrap: break-word;
     min-height: 100dvh;
     color: var(--color-foreground);
     font-family: var(--font-sans);
@@ -212,6 +214,20 @@
   border: 1px solid color-mix(in oklab, var(--club) 30%, transparent);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
+}
+/*
+ * N equal cells a row, like a grid, except a cell is never narrower than its own words: when the
+ * text is too big for N across (small phone, large system font), the row wraps instead of the
+ * words overlapping or being cut off.
+ */
+@utility cells-* {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cells-gap, 0.5rem);
+  & > * {
+    flex: 0 1 calc((100% - (--value(integer) - 1) * var(--cells-gap, 0.5rem)) / --value(integer) - 0.5px);
+    min-width: min-content;
+  }
 }
 @utility label-caps {
   font-family: var(--font-display);

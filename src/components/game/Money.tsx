@@ -48,11 +48,11 @@ export function MoneyBar({ g, open, onToggle }: { g: Game; open: boolean; onTogg
       aria-pressed={open}
       aria-label={`Money: savings ${money(g.savings)}, wage ${money(b.wage)} a week, costs ${money(b.costs)} a week. Open the money page.`}
       data-testid="money-bar"
-      className="sticky top-1 z-30 mb-2 grid w-full shadow-lg backdrop-blur-md grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-left aria-pressed:border-primary"
+      className="sticky top-1 z-30 mb-2 flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-card px-3 py-1.5 text-left shadow-lg backdrop-blur-md aria-pressed:border-primary"
     >
-      <span className="min-w-0">
-        <span className="label-caps flex items-center gap-1">
-          <PiggyBank className="size-3.5" /> Savings
+      <span className="min-w-max flex-[1.3_1_0%]">
+        <span className="label-caps flex items-center gap-1 whitespace-nowrap">
+          <PiggyBank className="size-3.5 shrink-0" /> Savings
           {b.left !== 0 && (
             <span
               className={cn("normal-case tracking-normal", b.left < 0 && "text-destructive")}
@@ -64,33 +64,35 @@ export function MoneyBar({ g, open, onToggle }: { g: Game; open: boolean; onTogg
           )}
         </span>
         <span
-          className="block truncate font-display text-lg font-bold leading-tight tabular-nums text-primary"
+          className="block whitespace-nowrap font-display text-lg font-bold leading-tight tabular-nums text-primary"
           data-testid="money-savings"
         >
           {pounds(g.savings)}
         </span>
       </span>
-      <span className="min-w-0">
-        <span className="label-caps">Wage</span>
+      <span className="min-w-max flex-[1_1_0%]">
+        <span className="label-caps block">Wage</span>
         <span
-          className="block truncate text-sm font-semibold tabular-nums"
+          className="block whitespace-nowrap text-sm font-semibold tabular-nums"
           data-testid="money-wage"
         >
           {money(b.wage)}/wk
         </span>
       </span>
-      <span className="min-w-0">
-        <span className="label-caps">Costs</span>
-        <span
-          className="block truncate text-sm font-semibold tabular-nums"
-          data-testid="money-costs"
-        >
-          {money(b.costs)}/wk
+      <span className="flex min-w-max flex-[1_1_0%] items-center justify-between gap-2">
+        <span>
+          <span className="label-caps block">Costs</span>
+          <span
+            className="block whitespace-nowrap text-sm font-semibold tabular-nums"
+            data-testid="money-costs"
+          >
+            {money(b.costs)}/wk
+          </span>
         </span>
+        <ChevronRight
+          className={cn("size-4 shrink-0 text-muted-foreground transition", open && "rotate-90")}
+        />
       </span>
-      <ChevronRight
-        className={cn("size-4 text-muted-foreground transition", open && "rotate-90")}
-      />
     </button>
   );
 }
@@ -402,7 +404,7 @@ export function MoneyScreen({
                 aria-pressed={grp === gr.id}
                 onClick={() => setGrp(gr.id)}
                 className={cn(
-                  "h-9 shrink-0 rounded-full border px-3 text-sm font-semibold whitespace-nowrap",
+                  "min-h-9 shrink-0 rounded-full border px-3 text-sm font-semibold whitespace-nowrap",
                   grp === gr.id
                     ? "border-primary bg-selected text-primary"
                     : "border-border bg-card text-muted-foreground",
@@ -564,7 +566,7 @@ export function WorthPanel({ g }: { g: Game }) {
   return (
     <Panel>
       <div className="label-caps mb-1">What he walked away with</div>
-      <div className="grid grid-cols-3 gap-2 text-center" data-testid="worth">
+      <div className="cells-3 text-center" data-testid="worth">
         <div>
           <div className="font-display text-xl font-bold tabular-nums">{money(w.savings)}</div>
           <div className="label-caps">In the bank</div>

@@ -1,3 +1,4 @@
+import { FitWords } from "./fit";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Copy, Download, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -95,7 +96,7 @@ export function EpilogueScreen({
             </div>
             <AgeBadge age={ep.age} season={`${ep.year}`} small />
           </div>
-          <h1 className="mt-4 text-5xl font-extrabold text-balance text-primary">{ep.title}</h1>
+          <FitWords as="h1" text={ep.title} className="mt-4 text-5xl font-extrabold text-balance text-primary" />
           <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5">
             <Crest clubId={ep.clubId} size={30} />
             <div className="min-w-0 truncate font-display text-lg font-bold uppercase">
@@ -131,7 +132,7 @@ export function EpilogueScreen({
           </div>
         </div>
       </section>
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="mt-3 cells-3">
         <Btn
           variant="ghost"
           disabled={!img}
@@ -163,7 +164,7 @@ export function EpilogueScreen({
         </section>
       )}
       <StickyBar>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="cells-2">
           <Btn variant="ghost" onClick={onBack}>
             <ArrowLeft className="size-5" /> Career card
           </Btn>
@@ -290,7 +291,7 @@ export function StoryScreen({
           </div>
         </section>
       )}
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="mt-3 cells-3">
         <Btn
           variant="ghost"
           disabled={!img}
@@ -307,7 +308,7 @@ export function StoryScreen({
         </Btn>
       </div>
       <StickyBar>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="cells-2">
           <Btn variant="ghost" onClick={onBack}>
             <ArrowLeft className="size-5" /> Career card
           </Btn>
