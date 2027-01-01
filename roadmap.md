@@ -186,7 +186,7 @@ Playtest fixes on top of the final batch (1 Jan, late; preview only, not publish
 - [x] 128 new situations across the most repeated cards (including keeper versions), varied award nights and treatment-room choices, four-season spacing and "last time" lines; regression tests.
 - [x] Complete regression run: 529/529 tests, 47/47 files, finished 1 Jan 21:42 UTC.
 - [x] 40 new cards for ages 28 and over written and dealt (Rob approved 1 Jan 22:33): `src/game/more/veteran.ts`, tests in `src/test/veteran-cards.test.ts`.
-- [ ] Complete regression run with the 40 cards in: first run finished 23:06 UTC with 546/548 passing (47/49 files). Two seed-dependent sampling checks now explicitly exercise manager handover and the newspaper-to-play-off transition; both focused files pass (25 tests), build OK. A fresh complete run is required; report its exact count. Do not publish.
+- [x] Complete regression run with the 40 cards in: 548/548 tests, 49/49 files passed in ONE complete run (16m59s), finished 1 Jan 23:26 UTC. Includes old-save loading, age gates, spacing, seeded order, manager handover and the newspaper-to-play-off transition. Nothing published.
 
 ## Envelope front tags (1 Jan 21:36, queued after repetition; preview only)
 - [x] Applicable Club won't sell / Release clause met tags and positive transfer fees on envelope fronts, secondary to wage, role and years; renewal stays open and opened details are not duplicated.
