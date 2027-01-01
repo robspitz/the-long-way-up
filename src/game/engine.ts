@@ -1,4 +1,5 @@
 import { dreamSummerLine } from "./dream";
+import { mendJournal } from "./journal";
 import { playableChoice, type Played } from "./playable";
 import { CLUBS, type League } from "./clubs";
 import { CUP_DRAWS, CUP_NEXT } from "./cups";
@@ -34,6 +35,7 @@ import {
   marketValue,
   money,
   aRating,
+  sentences,
   myClub,
   nationOf,
   overall,
@@ -233,6 +235,7 @@ import type {
   Choice,
   Fx,
   Game,
+  People,
   MeterKey,
   Offer,
   OfferKind,
@@ -2488,6 +2491,26 @@ export function cupSide(g: Game, small: boolean, skip = 0): string {
   return c ?? (small ? "a village side from four divisions down" : "the cup holders");
 }
 
+/** The surnames a team-mate can have: everybody but the ones who have left this club. */
+function squadNames(g: Game): readonly string[] {
+  const out = g.clubId ? departed(g) : [];
+  if (!out.length) return SURNAMES;
+  const left = SURNAMES.filter((n) => !out.includes(n));
+  return left.length ? left : SURNAMES;
+}
+
+const COUNT_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+
+/** League games still to play where this card sits, in words: "Four games", "One game". */
+export function leftGames(g: Game): string {
+  const at = g.flags["dealAt"];
+  const n =
+    at !== undefined
+      ? Math.max(0, g.fixtures.length - at)
+      : g.fixtures.filter((m) => !m.done).length;
+  return `${COUNT_WORDS[n] ?? n} game${n === 1 ? "" : "s"}`;
+}
+
 function ctxFor(g: Game, rng: Rng): Record<string, string> {
   const ci = myClub(g);
   const local = LOCAL[ci.league.country] ?? LOCAL_OTHER;
@@ -2497,7 +2520,10 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     club: ci.club.name,
     rival: (derbyRival(g) ?? rivalOf(g, g.clubId)).name,
     mgr: g.manager,
-    mate: pick(rng, SURNAMES),
+    // Nobody who has been sold turns up in the dressing room again.
+    mate: pick(rng, squadNames(g)),
+    LeftGames: leftGames(g),
+    leftGames: leftGames(g).toLowerCase(),
     crowd: crowdWords(ci.rating),
     minnow: cupSide(g, true),
     giant: cupSide(g, false),
@@ -2736,6 +2762,9 @@ export function buildCard(
       })),
     };
   const ctx = ctxFor(g, rng);
+  // The man who leaves is nobody else in the story: not the manager's namesake, not a club's.
+  for (let tries = 0; def.departs && tries < 8 && !safeMate(g, ctx["mate"] ?? ""); tries++)
+    ctx["mate"] = pick(rng, squadNames(g));
   // A keeper's trait opens the doors its outfield cousin would.
   const gates: string[] = [
     g.player.trait,
@@ -2852,6 +2881,7 @@ export function buildCard(
     body: fill(def.body, ctx, rng),
     choices,
     ...(def.curve ? { curve: def.curve } : {}),
+    ...(def.departs && ctx["mate"] ? { gone: ctx["mate"] } : {}),
   };
 }
 
@@ -3515,7 +3545,11 @@ export function buildSeason(
   if (crisis) slots.push({ def: crisis, kind: "crisis", at: 0 });
   const ePos = quick ? [0.3] : [0.12, 0.5];
   evs.forEach((d, i) =>
-    slots.push({ def: d, kind: "event", at: d.summer ? 0 : Math.round((ePos[i] ?? 0.5) * total) }),
+    slots.push({
+      def: d,
+      kind: "event",
+      at: d.summer || d.id === "new_gaffer" ? 0 : Math.round((ePos[i] ?? 0.5) * total),
+    }),
   );
   life.forEach((d, i) =>
     slots.push({ def: d, kind: "life", at: Math.round((0.4 + i * 0.04) * total) }),
@@ -3638,7 +3672,9 @@ export function buildSeason(
     slots.length = 0;
     slots.push(...keep);
   }
-  slots.sort((a, b) => a.at - b.at || order[a.kind] - order[b.kind]);
+  // A manager appointed in the summer is met before anything else happens under him.
+  const intro = (s: Slot) => (s.def.id === "new_gaffer" ? 0 : 1);
+  slots.sort((a, b) => a.at - b.at || intro(a) - intro(b) || order[a.kind] - order[b.kind]);
 
   const injChance =
     0.07 +
@@ -3650,6 +3686,9 @@ export function buildSeason(
   const injAt = rng() < injChance ? rint(rng, 1, Math.min(2, nM)) : -1;
   const cards: Card[] = opts.lead ? [opts.lead] : [];
   let mi = 0;
+  // A manager who goes in mid-season is in charge until the day he goes: see `nowShowing`.
+  delete g.notes["mgrNext"];
+  let outgoing: People["manager"] | null = null;
   for (const sl of slots) {
     const month = sl.month ?? monthAt(sl.at);
     const f = sl.fix !== undefined ? g.fixtures[sl.fix] : undefined;
@@ -3657,7 +3696,7 @@ export function buildSeason(
       sl.kind === "crisis"
         ? `Club crisis · ${month}`
         : sl.kind === "event"
-          ? sl.def.summer
+          ? sl.def.summer || sl.def.id === "new_gaffer"
             ? sl.def.id === "isr_europe" || sl.def.id === "euro_q"
               ? `July · ${eu?.name ?? "European"} qualifier`
               : "Pre-season"
@@ -3670,7 +3709,12 @@ export function buildSeason(
               ? `${month} · ${f.home ? "Home" : "Away"} v ${oppName(f)}`
               : `${month} · ${sl.label ?? "Match"}`;
     const oldMgr = g.manager;
-    if (sl.def.id === "new_manager") setManager(g, rng, yearAt(g, sl.at), true);
+    if (sl.def.id === "new_manager") {
+      outgoing = { ...g.people.manager };
+      setManager(g, rng, yearAt(g, sl.at), true);
+    }
+    // "Games left" is counted from where this card sits, not from where the season is dealt.
+    g.flags["dealAt"] = sl.fix ?? sl.at;
     // Same story, different telling: a card never comes up word for word twice in a career.
     let card = buildCard(sl.def, g, sl.kind, stage, rng, level);
     for (let tries = 0; tries < 5 && g.seen[textKey(card)]; tries++)
@@ -3752,6 +3796,14 @@ export function buildSeason(
     g.flags["lcupFinal"] = g.year;
   }
 
+  delete g.flags["dealAt"];
+  if (outgoing) {
+    // The stories after the change are written for the new man; until it comes, the old one is
+    // still the manager everywhere else.
+    g.notes["mgrNext"] = JSON.stringify({ ...g.people.manager, club: g.clubId });
+    g.people.manager = outgoing;
+    g.manager = outgoing.name;
+  }
   for (const c of cards) g.seen[c.id] = (g.seen[c.id] ?? 0) + 1;
   g.recentEvents = [...g.recentEvents, ...evs.map((d) => d.id)].slice(-22);
   g.recentMoments = [...g.recentMoments, ...moms.map((d) => d.id)].slice(-10);
@@ -3760,6 +3812,7 @@ export function buildSeason(
   g.cardMode = "season";
   g.outcome = null;
   g.phase = "cards";
+  nowShowing(g);
   playTo(g, Math.max(fromK, cards[0]?.at ?? 0), rng);
   syncGoals(g);
 }
@@ -4656,6 +4709,81 @@ function keepKey(g: Game, weight: number, text: string): void {
 const okFor = (g: Game, d: CardDef): boolean =>
   (!d.when || d.when(g)) && (g.age >= 17 || !drivesHimself(d));
 
+/** The manager the season's stories have lined up to take over, until the day he does. */
+function managerDue(g: Game): (People["manager"] & { club: string }) | null {
+  const raw = g.notes["mgrNext"];
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw) as People["manager"] & { club: string };
+    return p && p.name && p.club === g.clubId && !g.parentClubId ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The team-mates who have left this club: they are in no story here again. */
+export function departed(g: Game): string[] {
+  return (g.notes["departed"] ?? "")
+    .split("|")
+    .filter((x) => x.startsWith(`${g.clubId}:`))
+    .map((x) => x.slice(g.clubId.length + 1));
+}
+
+const wordRe = (name: string) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g");
+
+/**
+ * What the card now on screen changes about who is at the club. A manager change dealt for
+ * mid-season takes effect as its story is reached, not when the season is dealt; a team-mate
+ * who is sold is written out of every story still to come. Throws no dice.
+ */
+function nowShowing(g: Game, seasonOver = false): void {
+  const c = g.cards[g.cardIndex];
+  const due = managerDue(g);
+  if (g.notes["mgrNext"] && (!due || seasonOver || c?.id === "new_manager")) {
+    if (due) {
+      g.people.manager = { name: due.name, style: due.style, since: due.since };
+      g.manager = due.name;
+      g.flags["mgrMid"] = g.year;
+    }
+    delete g.notes["mgrNext"];
+  }
+  if (seasonOver || !c?.gone || !g.clubId) return;
+  const gone = departed(g);
+  if (gone.includes(c.gone)) return;
+  const all = (g.notes["departed"] ?? "").split("|").filter(Boolean);
+  all.push(`${g.clubId}:${c.gone}`);
+  g.notes["departed"] = all.slice(-24).join("|");
+  // Somebody else is in his place in anything already written for the rest of the season.
+  const out = [...gone, c.gone];
+  const from = Math.max(0, SURNAMES.indexOf(c.gone));
+  let heir = c.gone;
+  for (let k = 1; k <= SURNAMES.length && (out.includes(heir) || !safeMate(g, heir)); k++)
+    heir = SURNAMES[(from + k * 17) % SURNAMES.length] ?? heir;
+  if (heir === c.gone) return;
+  const re = wordRe(c.gone);
+  const swap = (t: string) => t.replace(re, heir);
+  for (let i = g.cardIndex + 1; i < g.cards.length; i++) {
+    const x = g.cards[i];
+    if (!x) continue;
+    x.title = swap(x.title);
+    x.body = swap(x.body);
+    for (const ch of x.choices) {
+      ch.label = swap(ch.label);
+      ch.win.text = swap(ch.win.text);
+      if (ch.lose) ch.lose.text = swap(ch.lose.text);
+    }
+  }
+}
+
+/** A surname that is nobody else in the story: not a person he knows, not part of a club's name. */
+function safeMate(g: Game, name: string): boolean {
+  return (
+    !JSON.stringify(g.people).includes(name) &&
+    !g.player.name.includes(name) &&
+    !CLUBS.some((c) => c.name.includes(name))
+  );
+}
+
 /** On to the next card or, when there are none left, the end of whatever this was. */
 function advance(g: Game, rng: Rng): void {
   if (g.cardIndex + 1 < g.cards.length) {
@@ -4665,6 +4793,7 @@ function advance(g: Game, rng: Rng): void {
       checkStakes(g, rng);
       payWeeks(g);
       slump(g, rng);
+      nowShowing(g);
       bankGoal(g);
       crowd(g);
       settleMood(g);
@@ -5059,10 +5188,19 @@ function slump(g: Game, rng: Rng): void {
   const oldMgr = g.manager;
   const played = g.fixtures.filter((m) => m.done).length;
   if (!dropped) {
+    // A change that was coming later in the season has come early: one new man, not two.
+    const due = managerDue(g);
+    if (g.notes["mgrNext"]) {
+      const i = g.cards.findIndex((c, k) => k >= g.cardIndex && c.id === "new_manager");
+      if (i >= 0) g.cards.splice(i, 1);
+      delete g.notes["mgrNext"];
+    }
     // He started when he started: an April appointment is dated by April's year.
     setManager(g, rng, yearAt(g, Math.max(0, played - 1)), true);
     // Nothing written for the rest of the season still has the old man in it.
     handOver(g, oldMgr);
+    if (due) handOver(g, due.name);
+    g.flags["mgrMid"] = g.year;
     g.meters.trust = clamp(48 + (g.form - 50) / 5, 30, 62);
   } else g.meters.trust = clamp(g.meters.trust - 8, 0, 100);
   const month = monthName(g, g.fixtures[Math.max(0, played - 1)]?.m ?? 0);
@@ -5405,6 +5543,7 @@ function bankGoal(g: Game): void {
 }
 
 function simulateSeason(g: Game, rng: Rng) {
+  nowShowing(g, true);
   const ci = myClub(g);
   const L = ci.league;
   const pos = g.player.position;
@@ -6174,9 +6313,12 @@ function simulateSeason(g: Game, rng: Rng) {
   const kept = g.history[g.history.length - 1];
   if (kept) {
     // Whole sentences only: the journal never stops half-way through one.
-    const sentences = g.report.story.match(/[^.!?]+[.!?]+["')]?/g) ?? [g.report.story];
-    let note = (sentences[0] ?? "").trim();
-    for (const x of sentences.slice(1, 3)) if (`${note}${x}`.length <= 340) note = `${note}${x}`;
+    const told = sentences(g.report.story);
+    let note = told[0] ?? "";
+    for (const x of told.slice(1, 3)) {
+      if (`${note} ${x}`.length > 340) break;
+      note = `${note} ${x}`;
+    }
     kept.note = note.trim();
     const plan = TRAINING.find((t) => t.id === g.training)?.name;
     const key = g.notes["keyPick"];
@@ -6685,6 +6827,7 @@ function startSummer(g: Game, rng: Rng) {
       g.news.push(`${pm.name} is still in charge and says he followed the loan 'with interest'.`);
     } else {
       setManager(g, rng, g.year, true);
+      g.flags["mgrSummer"] = g.year;
       const nm = g.people.manager;
       g.news.push(
         `${pm ? `${pm.name} was sacked while you were away` : "The manager who sent you out has gone"}. The new man is ${nm.name}, a ${nm.style}. ${mgrBlurb(nm.style)}`,
@@ -7256,6 +7399,17 @@ function migrate(g: Game): Game {
   if (g.clubId && g.fixtures?.some((m) => m.done && m.app === undefined)) {
     markGames(g, shareNow(g), 0);
     if (g.flags["offCs"] === undefined) g.flags["offCs"] = 0;
+  }
+  // Journal notes an earlier build cut off in mid-sentence are finished from the season's numbers.
+  mendJournal(g);
+  // A run-in story dealt by an earlier build said "three games left" whatever the fixture list said.
+  for (const c of g.cards ?? []) {
+    if (c.id !== "run_in" || !g.fixtures?.length || !/^Three games left\b/.test(c.body)) continue;
+    const n = Math.max(0, g.fixtures.length - (c.fix ?? c.at ?? g.fixtures.length - 3));
+    c.body = c.body.replace(
+      /^Three games left\b/,
+      `${COUNT_WORDS[n] ?? n} game${n === 1 ? "" : "s"} left`,
+    );
   }
   return g;
 }

@@ -661,13 +661,13 @@ export const MOMENTS: CardDef[] = [
     id: "run_in",
     title: "The Run-In",
     when: (g) => myClub(g).tier <= 2,
-    body: "Three games left and {club} are still in it. The dressing room has gone quiet in the way dressing rooms do when people start doing sums.",
+    body: "{LeftGames} left and {club} are still in it. The dressing room has gone quiet in the way dressing rooms do when people start doing sums.",
     choices: [
       {
         label: "Same routine. Same breakfast. Change nothing.",
         check: { cat: "ment", diff: 2, bonus: { Professional: 12, Quiet: 6 } },
         win: [
-          "Porridge, banana, win. Porridge, banana, win. You are extremely boring for three weeks and it is worth every minute.",
+          "Porridge, banana, win. Porridge, banana, win. You are extremely boring until the last day of the season and it is worth every minute.",
           { form: 12, trust: 8, rating: 0.12, cup: 1 },
         ],
         lose: [

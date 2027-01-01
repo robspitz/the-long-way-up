@@ -1,4 +1,4 @@
-import { getClub, valueOf } from "./core";
+import { getClub, sentences, valueOf } from "./core";
 import { seasonHonour, trophyKind } from "./honours";
 import { paperFor } from "./press";
 import type { Game, Report, SeasonRecord } from "./types";
@@ -204,6 +204,35 @@ export interface Journal {
 }
 
 const firstYear = (season: string) => parseInt(season.slice(0, 4), 10);
+
+const WHOLE = /[.!?]["')’”]*$/;
+
+/**
+ * A season note saved by an earlier build can stop half-way through a sentence, most often at
+ * the decimal point of the average rating ("31 appearances, a 7."). This puts it right from
+ * the season's own numbers: the rating is finished where it was cut, any other unfinished
+ * sentence is dropped, and a note with nothing whole left is removed so the entry is written
+ * from the record. A note that is already whole comes back unchanged.
+ */
+export function mendNote(note: string, r: { rating: number; apps: number }): string | undefined {
+  const t = note.trim();
+  const cut = t.match(/(?:^|\s)(?:an?|of|at|averag\w+)\s(\d)\.$/);
+  const rating = r.rating.toFixed(2);
+  if (cut && r.apps > 0 && rating.startsWith(`${cut[1]}.`)) return `${t}${rating.slice(2)} average.`;
+  if (!cut && WHOLE.test(t)) return t;
+  const whole = sentences(t).slice(0, -1).join(" ").trim();
+  return whole && WHOLE.test(whole) ? whole : undefined;
+}
+
+/** Repairs every past season's note in a save. Safe to run on every load. */
+export function mendJournal(g: Game): void {
+  for (const r of g.history ?? []) {
+    if (typeof r.note !== "string") continue;
+    const fixed = mendNote(r.note, r);
+    if (fixed === undefined) delete r.note;
+    else r.note = fixed;
+  }
+}
 
 function storyFor(g: Game, r: SeasonRecord, i: number): string {
   if (r.note) return r.note;

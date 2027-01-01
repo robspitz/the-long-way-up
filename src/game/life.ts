@@ -82,7 +82,8 @@ export const LIFE_EVENTS: CardDef[] = [
   {
     id: "new_gaffer",
     title: "The New Man",
-    when: (g) => g.people.manager.since === g.year && g.clubSeasons >= 1 && !g.parentClubId,
+    // Only a man appointed in the summer just gone, and only before a ball is kicked: see `mgrSummer`.
+    when: (g) => g.flags["mgrSummer"] === g.year && g.clubSeasons >= 1 && !g.parentClubId,
     body: "{mgr} has arrived at {club} with two assistants, a reputation as a {mgrStyle} and a laminated code of conduct. In his first meeting he looks round the room as if pricing it up. His eyes pass over you without stopping.",
     choices: [
       {

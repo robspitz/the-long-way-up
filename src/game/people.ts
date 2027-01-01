@@ -194,7 +194,15 @@ export function setManager(g: Game, rng: Rng, since: number, replace = false): v
   const gone = (g.notes["gaffers"] ?? "").split("|").filter(Boolean);
   if (replace && g.manager && !gone.includes(g.manager)) gone.push(g.manager);
   if (gone.length) g.notes["gaffers"] = gone.slice(-60).join("|");
-  let name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, [g.manager, ...gone]);
+  // Nor does the man he has just played for somewhere else turn up in the next dugout.
+  const under = (g.notes["under"] ?? "").split("|").filter(Boolean);
+  if (g.manager && !under.includes(g.manager)) under.push(g.manager);
+  if (under.length) g.notes["under"] = under.slice(-6).join("|");
+  let name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, [
+    g.manager,
+    ...gone,
+    ...under,
+  ]);
   const style = pick(rng, MGR_STYLES).id;
   const real = realAt(g, g.clubId);
   const came = real ? null : comeback(g, g.clubId);
@@ -210,7 +218,7 @@ export function setManager(g: Game, rng: Rng, since: number, replace = false): v
   // The new man is never the old man: not the one just sacked, nor anyone already shown the door.
   const old = g.manager || g.people?.manager?.name || "";
   if (replace && (name === old || gone.includes(name))) {
-    name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, [old, ...gone]);
+    name = localManager(g.clubId ? myClub(g).league.country : "ENG", rng, [old, ...gone, ...under]);
     since = since0;
   }
   g.manager = name;
@@ -430,11 +438,15 @@ export function seasonPeople(
             ? 0.03
             : // About one club in four changes its manager in an ordinary year.
               (bottomHalf ? 0.36 : 0.13) + (g.year - m.since >= 4 ? 0.08 : 0);
-    if (rng() < pSack) {
+    // A man appointed during the season is given the summer, unless he took them down.
+    const midSeason = g.flags["mgrMid"] === g.year;
+    if (rng() < (midSeason ? (s.leagueMove === "down" ? 0.2 : 0.02) : pSack)) {
       const old = m.name;
       const left = s.leagueMove === "up" || s.trophies.length > 0;
       const years = Math.max(1, g.year + 1 - m.since);
       setManager(g, rng, g.year + 1, true);
+      // A summer appointment: he is introduced once, in pre-season, and never again.
+      g.flags["mgrSummer"] = g.year + 1;
       const nm = g.people.manager;
       const bye =
         g.meters.trust >= 60

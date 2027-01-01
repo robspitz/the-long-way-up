@@ -1,4 +1,4 @@
-import { getClub } from "./core";
+import { clubInfo, getClub, getLeague } from "./core";
 import { firstClubOf, finalClubOf, seasonsAt } from "./history";
 import type { DreamId, Game, PlayerSetup, Position } from "./types";
 
@@ -259,6 +259,33 @@ export function dreamVerdict(g: Game): DreamVerdict | null {
 }
 
 /**
+ * How near the European Cup is, said honestly: only a club that has actually qualified for this
+ * season is "in Europe", and a club below its top division is told how far off those nights are.
+ */
+function europeLine(g: Game): string {
+  const e = g.euro;
+  const club = g.clubId ? getClub(g.clubId).name : "";
+  if (e && e.tier > 0 && e.clubId === g.clubId && e.year === g.year)
+    return (e as { conf?: string }).conf && (e as { conf?: string }).conf !== "UEFA"
+      ? `${club} are in the ${e.name} this year: a continent's cup, though not the continent the letter meant.`
+      : e.tier === 1
+      ? `${club} are in the ${e.name} this year, which is the one it means.`
+      : `${club} are at least in Europe this year: the ${e.name}, which is the right continent and the wrong cup.`;
+  if (!g.clubId) return "First you need a club.";
+  // How many promotions the club is from its country's top division.
+  let L = clubInfo(g.clubMeta, g.clubId).league;
+  let steps = 0;
+  while (L.up && steps < 9) {
+    L = getLeague(L.up);
+    steps++;
+  }
+  if (steps === 0)
+    return `${club} did not qualify for Europe this year. First you need a club that plays on those nights, or to make this one into it.`;
+  const n = ["", "one promotion", "two promotions", "three promotions", "four promotions", "five promotions", "six promotions", "seven promotions"][steps] ?? `${steps} promotions`;
+  return `${club} are ${n} from ${/^(the|La|Serie|Ligue|Liga|Primeira|Eredivisie|Bundesliga|Major)\b/i.test(L.name) ? L.name : `the ${L.name}`}, never mind Europe. The letter can wait; it has nothing else on.`;
+}
+
+/**
  * The letter in the kit bag, once a summer: one line on how the dream stands, until it is done
  * or the boots are hung up. It throws no dice and changes nothing; it is only there to be read.
  */
@@ -291,7 +318,7 @@ export function dreamSummerLine(g: Game): string | null {
   if (id === "european")
     return g.trophies.some((t) => /Champions League|European Cup/.test(t.name))
       ? done(`${bag} It says 'the one with the big ears'. You have held it. The letter stays sealed: a deal is a deal.`)
-      : `${bag} It says 'the European Cup'. ${g.euro ? "You are at least in Europe this year, which is where it is kept." : "First you need a club that plays on those nights."}`;
+      : `${bag} It says 'the European Cup'. ${europeLine(g)}`;
   if (id === "oneclub") {
     const perm = new Set(h.filter((r) => !r.loan).map((r) => r.clubId));
     return perm.size <= 1

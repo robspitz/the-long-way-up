@@ -178,3 +178,5 @@ Review fixes (1 Jan, preview only, not published): wage, role and length on the 
 Final pre-publish batch (1 Jan) is built in preview, not published: Fan Love counts ordinary games and Morale has to be earned, result chips show what really changed, one-parent and driving-age rules, hat-tricks named in reports and journal, improved terms as their own letter, club counter-offers, big and quick envelope openings with club seals and sound, career backup code and save warning, stricter Daily score check, specific summer training, no single-option choices.
 - [ ] Rob to check on a real Android phone and a real iPhone (layout and save backup are only checked in a simulated phone here).
 - [ ] Publish only when Rob says, after midnight UK.
+
+Playtest fixes on top of the final batch (1 Jan, late; preview only, not published): honest Europe dream line, a new manager introduced once, sold team-mates stay gone, real games-left count, old journal entries repaired on load (scripts/consistency-scan.ts measures the first four).

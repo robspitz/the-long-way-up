@@ -1880,6 +1880,7 @@ export const JANUARY_CARDS: CardDef[] = [
   },
   {
     id: "jan_mate_sold",
+    departs: true,
     title: "[The Empty Peg|One Out|Somebody Leaves]",
     when: (g) => g.role !== "Bench",
     body: "The window has taken {mate}. [A fee nobody could refuse|A loan with an option, which means he isn't coming back|A deal done so late that his boots are still here]. His peg is empty by Monday and the dressing room is quieter than a dressing room ought to be. {mgr} wants somebody to fill the gap, on the pitch and off it.",

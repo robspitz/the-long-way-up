@@ -201,6 +201,31 @@ export function marketValue(g: Game): number {
   return valueOf(overall(g), g.age, g.lastRating);
 }
 /** "a 7.20 average", "an 8.00 average". */
+/**
+ * A passage split into whole sentences. A full stop inside a number ("a 7.12 average") or an
+ * abbreviation with no space after it is not the end of one.
+ */
+export function sentences(text: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (!".!?".includes(text[i] ?? " ")) continue;
+    let j = i + 1;
+    while (j < text.length && ".!?".includes(text[j] ?? " ")) j++;
+    while (j < text.length && "\"')’”".includes(text[j] ?? " ")) j++;
+    if (j < text.length && !/\s/.test(text[j] ?? " ")) {
+      i = j - 1;
+      continue;
+    }
+    out.push(text.slice(start, j).trim());
+    start = j;
+    i = j - 1;
+  }
+  const rest = text.slice(start).trim();
+  if (rest) out.push(rest);
+  return out.filter(Boolean);
+}
+
 export function aRating(r: number): string {
   const t = r.toFixed(2);
   return `${t.startsWith("8") ? "an" : "a"} ${t}`;

@@ -562,7 +562,7 @@ export const GK_OVERRIDES: Record<string, Retelling> = {
         label: "Same routine. Same breakfast. Change nothing.",
         check: { cat: "ment", diff: 2, bonus: { Professional: 12, Quiet: 6 } },
         win: [
-          "Porridge, banana, clean sheet. Porridge, banana, clean sheet. You are extremely boring for three weeks and it is worth every minute.",
+          "Porridge, banana, clean sheet. Porridge, banana, clean sheet. You are extremely boring until the last day of the season and it is worth every minute.",
           { form: 12, trust: 8, rating: 0.12, cup: 1, star: 1 },
         ],
         lose: [

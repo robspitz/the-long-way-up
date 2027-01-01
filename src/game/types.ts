@@ -150,6 +150,8 @@ export interface CardDef {
   curve?: string;
   /** Belongs to the summer, before a ball is kicked. */
   summer?: boolean;
+  /** The team-mate in it leaves the club: he is in no story there afterwards. */
+  departs?: boolean;
   choices: ChoiceDef[];
 }
 
@@ -193,6 +195,8 @@ export interface Card {
   ft?: string;
   /** A once-in-a-blue-moon story. */
   rare?: boolean;
+  /** The team-mate who leaves the club in this story. */
+  gone?: string;
   /** This season's decision at home: what it is about, and who is in it. */
   personal?: { theme: string; who: { role: string; name: string }[] };
 }

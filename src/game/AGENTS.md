@@ -16,3 +16,7 @@
 - Who raised him is one fact: stories say `{parent}`/`{Parent}`/`{parHe}`/`{parHis}` (`parentWords` in `people.ts`), never a literal mum or dad; a story where he drives is gated by `drivesHimself` (17 and over). Why: one parent, one age rule.
 - A summer's specific training is `focusOptions` and the `focus` argument of `chooseTraining`; the same focus two summers running pays less. Why: it moves points inside a plan, it does not add them.
 - A career code is made and read only in `backup.ts`; the Daily score is the sum of parts in `dailyDay.ts` (`scoreFromParts`, `implausible`), which the server recomputes. Why: one format, and a score cannot be sent without a career that adds up to it.
+- A mid-season manager change dealt with the season waits in `g.notes["mgrNext"]` and takes effect in `nowShowing` when its card is reached; a summer appointment sets `mgrSummer` and is introduced only by the pre-season `new_gaffer` card. Why: nobody is the manager before he arrives, or arrives twice.
+- A story in which a team-mate leaves sets `departs` on its `CardDef`; `departed(g)` names are never picked for `{mate}` at that club again. Why: a sold player cannot turn up in a later story.
+- Copy that counts games left uses `{LeftGames}`/`{leftGames}` (`leftGames` in `engine.ts`), never a written number. Why: it is counted from where the card sits.
+- Prose is split with `sentences` in `core.ts`, never a regex on full stops; notes cut by older builds are repaired in `migrate` by `mendJournal`. Why: a decimal point is not the end of a sentence.
