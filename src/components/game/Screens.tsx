@@ -265,6 +265,21 @@ function OfferCard({
               Already agreed
             </span>
           )}
+          {o.stance === "blocked" && (
+            <span data-testid="envelope-stance" className="max-w-full rounded-md bg-[#9c1c14] px-2 py-1 font-sans text-xs leading-snug font-semibold text-[#efe7d3]">
+              Club won't sell
+            </span>
+          )}
+          {o.stance === "clause" && (
+            <span data-testid="envelope-stance" className="max-w-full rounded-md bg-[#1d6b3a] px-2 py-1 font-sans text-xs leading-snug font-semibold text-[#efe7d3]">
+              Release clause met
+            </span>
+          )}
+          {o.fee !== null && o.fee > 0 && (
+            <span data-testid="envelope-fee" className="max-w-full rounded-md bg-[#16130f]/10 px-2 py-1 font-sans text-xs leading-snug tabular-nums text-[#3d382f]">
+              Transfer fee <span className="inline-block font-semibold">{money(o.fee)}</span>
+            </span>
+          )}
         </SealedEnvelope>
       </div>
     );
