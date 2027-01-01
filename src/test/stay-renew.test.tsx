@@ -73,13 +73,8 @@ function renderOffers(g: Game) {
       onRetire={vi.fn()}
     />,
   );
-  // The new contract arrives as a sealed envelope inside the Stay card, named for the club.
-  const envelope = screen.queryByTestId("renewal-envelope");
-  if (envelope) {
-    expect(envelope).toHaveTextContent(/^Sealed offer · privateRenew at /);
-    expect(screen.queryByTestId("renewal-section")).not.toBeInTheDocument();
-    fireEvent.click(envelope);
-  }
+  // The new contract is never sealed: wage, years and role are on show without a tap.
+  expect(screen.queryByTestId("renewal-envelope")).not.toBeInTheDocument();
   return { onStay, onAccept };
 }
 

@@ -302,14 +302,14 @@ export function DreamPicker({
   onPick,
 }: {
   p: PlayerSetup;
-  onPick: (id: DreamId) => void;
+  onPick: (id: DreamId | null) => void;
 }) {
   const letter = sealedLetter(p);
   return (
     <div className="space-y-3" data-testid="dream-pick">
       <p className="text-sm text-foreground/85">
         At sixteen you write one thing down and seal it in an envelope. It is opened the day you
-        stop playing.
+        stop playing. Or skip it: nothing else changes.
       </p>
       <div className="space-y-2">
         {dreamsFor(p.position).map((d) => (
@@ -328,6 +328,21 @@ export function DreamPicker({
             <p className="text-sm text-muted-foreground">{d.blurb}</p>
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={!p.dream}
+          data-testid="dream-none"
+          onClick={() => onPick(null)}
+          className={cn(
+            "w-full rounded-xl border border-dashed p-3 text-left transition",
+            !p.dream ? "border-primary bg-selected" : "border-input bg-transparent hover:bg-accent",
+          )}
+        >
+          <div className="font-display text-lg leading-tight font-bold uppercase">No dream</div>
+          <p className="text-sm text-muted-foreground">
+            Skip the letter. Just see how it goes, like most people.
+          </p>
+        </button>
       </div>
       {letter.length > 0 && (
         <article

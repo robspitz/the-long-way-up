@@ -30,12 +30,15 @@ export function honourUnit(seed: number, year: number, salt: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
+/** How much likelier the domestic cup is in a season a top club also wins its league. */
+export const CHAMPIONS_CUP_LIFT = 3.5;
+
 /**
  * How often a club gets to the league cup final. Title contenders in the top division do it
- * about one year in six; everybody else, hardly ever.
+ * about one year in five; everybody else, hardly ever.
  */
 export function leagueCupFinalChance(L: League, tier: number): number {
-  const byTier = [0.16, 0.07, 0.025, 0.008][tier - 1] ?? 0.008;
+  const byTier = [0.2, 0.07, 0.025, 0.008][tier - 1] ?? 0.008;
   const top = LEAGUE_CUPS[L.id] !== undefined && L.up === null;
   const above = L.up !== null ? LEAGUES.find((x) => x.id === L.up) : undefined;
   const second = !top && above !== undefined && above.up === null && LEAGUE_CUPS[above.id] !== undefined;

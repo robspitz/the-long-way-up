@@ -377,7 +377,20 @@ export function Create({
         </div>
       )}
 
-      {step === 3 && <DreamPicker p={p} onPick={(id) => set("dream", id)} />}
+      {step === 3 && (
+        <DreamPicker
+          p={p}
+          onPick={(id) => {
+            if (id) set("dream", id);
+            // No dream: the field is left off altogether, as on a save from before dreams.
+            else
+              setP((o) => {
+                const { dream: _none, ...rest } = o;
+                return rest;
+              });
+          }}
+        />
+      )}
 
       <StickyBar>
         {step === 0 && (
@@ -404,8 +417,8 @@ export function Create({
               Next <ArrowRight className="size-5" />
             </Btn>
           ) : (
-            <Btn disabled={!p.dream} onClick={() => onDone(p)}>
-              {p.dream ? "Seal it and sign the forms" : "Pick a dream to seal"}
+            <Btn onClick={() => onDone(p)}>
+              {p.dream ? "Seal it and sign the forms" : "Skip the dream and sign the forms"}
             </Btn>
           )}
         </div>

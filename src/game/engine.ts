@@ -137,7 +137,13 @@ import {
   feeText,
 } from "./phase3";
 import { NONLEAGUE_IDS, dropLeague } from "./nonleague";
-import { honourUnit, leagueCupOf, reachesLeagueCupFinal, seasonHonour } from "./honours";
+import {
+  CHAMPIONS_CUP_LIFT,
+  honourUnit,
+  leagueCupOf,
+  reachesLeagueCupFinal,
+  seasonHonour,
+} from "./honours";
 import { leagueCupFinal } from "./cups";
 import { realWinner } from "./ceremony";
 import { GK_MEMORY, GK_MOMENTS, GK_OVERRIDES, GK_SKIP, GK_TOURNAMENT, gkWords } from "./keeper";
@@ -5189,9 +5195,14 @@ function simulateSeason(g: Game, rng: Rng) {
     );
   }
   const lowCup = L.cup === "EFL Trophy" || L.cup === "FA Trophy";
+  // A top side good enough to win its league is a better bet for the cup too: that is what
+  // makes a treble possible for an elite club, and still rare.
+  const champions = place === 1 && ci.tier === 1 && L.up === null;
   const cupP = Math.min(
     0.5,
-    ([0.07, 0.03, 0.01, 0.004][ci.tier - 1] ?? 0.01) * (lowCup ? 2.2 : L.base >= 76 ? 1 : 1.3) +
+    ([0.07, 0.03, 0.01, 0.004][ci.tier - 1] ?? 0.01) *
+      (lowCup ? 2.2 : L.base >= 76 ? 1 : 1.3) *
+      (champions ? CHAMPIONS_CUP_LIFT : 1) +
       w.cup * 0.06,
   );
   let cupWin = false;

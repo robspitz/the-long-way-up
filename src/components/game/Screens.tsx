@@ -464,11 +464,7 @@ function StayCard({
   const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
   const view = renewal ? partnerView(g, renewal) : null;
   const talk = renewal?.talk ?? [];
-  // The new contract arrives sealed, like every other offer; once opened it stays open.
-  const [opened, setOpened] = useState(
-    // Talks already under way mean it was opened before he left the screen.
-    () => !!(renewal && (renewal.talk?.length || renewal.counter || renewal.haggled || renewal.rolePush)),
-  );
+  // The club he is already at never hides its terms: only a new club's offer arrives sealed.
   return (
     <Panel pitch className="border-primary/30">
       <div data-testid="stay-card">
@@ -496,18 +492,7 @@ function StayCard({
             </Btn>
           </div>
         )}
-        {renewal && !renewal.gone && !opened && (
-          <div className={expired ? "mt-4" : "mt-3"}>
-            <SealedEnvelope
-              clubId={g.clubId}
-              from={`Renew at ${ci.club.name}`}
-              line="A new contract, from the chairman's office"
-              onOpen={() => setOpened(true)}
-              testId="renewal-envelope"
-            />
-          </div>
-        )}
-        {renewal && !renewal.gone && opened && (
+        {renewal && !renewal.gone && (
           <div
             className={cn(
               "rounded-xl border border-primary/40 bg-primary/5 p-3",
@@ -516,12 +501,12 @@ function StayCard({
             data-testid="renewal-section"
           >
             <div className="label-caps text-primary">Renew at {ci.club.name} - new contract</div>
-            <OfferLetterView g={g} o={renewal} />
             <div className="mt-2 cells-3" data-testid="new-contract">
               <Stat label="Wage / wk" value={money(renewal.wage)} />
               <Stat label="Contract" value={`${renewal.years} yr${renewal.years > 1 ? "s" : ""}`} />
               <Stat label="Role" value={renewal.role} />
             </div>
+            <OfferLetterView g={g} o={renewal} />
             {view && (
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 {g.people.family.partner}: {view.line}

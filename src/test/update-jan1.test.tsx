@@ -120,7 +120,8 @@ describe("multi-cup seasons", () => {
     expect(leagueCupOf(getLeague("lal"))).toBeNull();
     expect(leagueCupOf(getLeague("bun"))).toBeNull();
     expect(leagueCupFinalChance(pl, 1)).toBeGreaterThan(leagueCupFinalChance(pl, 3));
-    expect(leagueCupFinalChance(pl, 1)).toBeLessThan(0.2);
+    // About one year in five for a title contender: enough for a treble to be possible.
+    expect(leagueCupFinalChance(pl, 1)).toBeLessThanOrEqual(0.22);
     expect(leagueCupFinalChance(getLeague("l2"), 1)).toBeLessThan(0.01);
   });
 
@@ -351,13 +352,17 @@ describe("sealed envelope offers", () => {
     );
     // Sealed: the club is on the front, the terms are not.
     expect(screen.queryByTestId("offer-details")).toBeNull();
-    expect(screen.queryByTestId("offer-letter")).toBeNull();
+    // The only letter on show before a tap is his own club's renewal, which is never sealed.
+    expect(screen.getAllByTestId("offer-letter")).toHaveLength(1);
+    expect(
+      within(screen.getByTestId("renewal-section")).getByTestId("offer-letter"),
+    ).toBeTruthy();
     const env = screen.getByTestId("offer-head");
     expect(env.textContent).toContain("Olympiacos");
     expect(env.textContent).toContain("Sealed offer");
     expect(env.textContent).not.toContain("/wk");
     fireEvent.click(env);
-    const letter = screen.getByTestId("offer-letter");
+    const letter = within(screen.getByTestId("offer-details")).getByTestId("offer-letter");
     expect(letter.textContent).toContain(`Dear ${g.player.name.split(" ")[0]}`);
     expect(letter.textContent).toContain(`At ${g.age}`);
     expect(letter.textContent).toContain("They think you would suit the way they play.");
@@ -373,10 +378,13 @@ describe("sealed envelope offers", () => {
     expect(within(screen.getByTestId("offer-details")).getByTestId("role-talks")).toBeTruthy();
     fireEvent.click(screen.getByText(/^Sign for Olympiacos/));
     expect(onAccept).toHaveBeenCalledWith(expect.objectContaining({ id: "other" }), false);
-    // The renewal is an envelope too, inside the Stay card, and never a second card.
-    expect(screen.queryByTestId("renewal-section")).toBeNull();
-    fireEvent.click(screen.getByTestId("renewal-envelope"));
+    // The renewal is never sealed: its terms are open inside the Stay card, and never a second card.
+    expect(screen.queryByTestId("renewal-envelope")).toBeNull();
     const renew = screen.getByTestId("renewal-section");
+    const terms = within(renew).getByTestId("new-contract").textContent ?? "";
+    expect(terms).toContain("Wage / wk");
+    expect(terms).toContain("Contract");
+    expect(terms).toContain("Role");
     expect(within(renew).getByTestId("offer-letter").textContent).toContain("The Chairman");
     expect(within(renew).getByText("Sign new contract")).toBeTruthy();
     expect(screen.getAllByTestId("offer-head")).toHaveLength(1);

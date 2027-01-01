@@ -157,3 +157,11 @@ Open from the release brief:
 - [x] Every main screen measured at 320-412px, normal and large text (scripts/layout-audit)
 - [x] Regression tests for the layout rules
 - [ ] Rob to confirm on the Android phone that reported it, then decide on publishing
+
+## Pre-publish fixes (1 Jan 2027) - PREVIEW ONLY, not published
+- [x] Renewal/stay offer always open (wage, years, role); sealed envelopes only for new clubs
+- [x] Dream pick skippable ("No dream"); retirement shows no letter for a career without one
+- [x] Treble at elite clubs tuned to about 2% of elite seasons, quadruple about 1 in 1,000 (scripts/treble-rate.ts)
+- [x] Full regression suite clean: 448/448 tests, 42/42 files (full run 15:07 UTC)
+- [x] Final browser audit: 44 screens × 10 phone-size/font combinations = 440 checks, 0 problems; screenshots at 360px normal/large text and 390px
+- [ ] Rob to decide on publishing (likely after midnight UK)

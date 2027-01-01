@@ -188,8 +188,8 @@ describe("squad role negotiation", () => {
         onRetire={vi.fn()}
       />,
     );
-    // Renewal section, inside the Stay card, once its envelope is opened.
-    fireEvent.click(screen.getByTestId("renewal-envelope"));
+    // Renewal section, open inside the Stay card: no envelope to tap.
+    expect(screen.queryByTestId("renewal-envelope")).not.toBeInTheDocument();
     const renew = screen.getByTestId("renewal-section");
     expect(renew).toHaveTextContent("Offered: Bench");
     expect(renew).toHaveTextContent(/Ask for Rotation · \d+%/);
@@ -223,7 +223,7 @@ describe("squad role negotiation", () => {
         onRetire={vi.fn()}
       />,
     );
-    // Talks are under way on the renewal, so its letter is already open: no envelope to tap.
+    // The renewal is always open: no envelope to tap.
     expect(screen.queryByTestId("renewal-envelope")).not.toBeInTheDocument();
     const counter = screen.getByTestId("role-counter");
     expect(counter).toHaveTextContent("Starter, £8.5k a week");
