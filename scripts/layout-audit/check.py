@@ -138,6 +138,10 @@ async def main():
             await expect(page.get_by_test_id("renewal-section").get_by_test_id("new-contract")).to_be_visible()
             await audit(page, "renewal-open", page.get_by_test_id("stay-card"))
             await audit(page, "offers-sealed")
+            # The front of every sealed envelope carries wage, role and length.
+            for i in range(await heads.count()):
+                await expect(heads.nth(i).get_by_test_id("envelope-terms")).to_be_visible()
+            await audit(page, "envelope-front", heads.first)
             await heads.first.click()
             letter = page.get_by_test_id("offer-details").get_by_test_id("offer-letter")
             await expect(letter).to_be_visible()
@@ -172,6 +176,19 @@ async def main():
             await audit(page, "newspaper")
             await audit(page, "newspaper-quotes", page.get_by_test_id("front-quotes"))
 
+        async def cuttings(page):
+            await expect(page.get_by_test_id("front-page")).to_have_count(1)
+            await expect(page.get_by_test_id("back-page")).to_have_count(0)
+            await expect(page.get_by_test_id("fresh-page").first).to_be_visible()
+            await audit(page, "one-newspaper")
+            await audit(page, "cuttings", page.get_by_test_id("fresh-page").first)
+        async def cupfinal(page):
+            await expect(page.get_by_role("heading", name=re.compile("Final$"))).to_be_visible()
+            await audit(page, "cup-final")
+            await page.get_by_test_id("choice").first.click()
+            await expect(page.locator('main[data-screen$="-o"]')).to_be_visible()
+            await audit(page, "cup-final-outcome")
+
         async def extras(page):
             await page.get_by_role("button", name="Today's leaderboard").click()
             await expect(page.get_by_role("heading", name="Leaderboard")).to_be_visible()
@@ -197,6 +214,8 @@ async def main():
         await run("book", "season-star", book)
         await run("window", "window", window)
         await run("newspaper", "report", report_)
+        await run("cuttings", "report-cuttings", cuttings)
+        await run("cup-final", "cup-final", cupfinal)
         await run("ballon", "ballon", ballon)
         await run("legacy", "legacy", legacy)
         for s in ["phase-hub", "phase-training", "phase-window", "phase-window-jan", "phase-janNews", "phase-report", "mode-tournament", "phase-tournamentResult", "phase-after", "mode-deadline"]:

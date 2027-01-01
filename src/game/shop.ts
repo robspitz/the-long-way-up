@@ -1020,8 +1020,20 @@ const held = (g: Game) =>
     return n > 0 ? [{ it, n }] : [];
   });
 
-/** Yearly bills for what he owns. */
-export const upkeepOf = (g: Game) => held(g).reduce((s, h) => s + (h.it.upkeep ?? 0) * h.n, 0);
+/** Whether he still lives with his family: no place of his own, nobody to move in with. */
+const atHome = (g: Game) => tierOf(g, "home") === 0 && !g.people.family.partner && g.age <= 21;
+/**
+ * The standing order for his keep, a year: it runs every year he lives at home after the one
+ * it was set up in (that first year was paid on the day), and stops for good when he moves out.
+ */
+export function keepOf(g: Game): number {
+  const since = g.flags["paid_keep"];
+  if (!since || since >= g.year || g.flags["keep_off"] || !atHome(g)) return 0;
+  return roundMoney(120 * Math.sqrt(Math.max(100, g.wage) / 400));
+}
+/** Yearly bills for what he owns, and any standing order he has running. */
+export const upkeepOf = (g: Game) =>
+  held(g).reduce((s, h) => s + (h.it.upkeep ?? 0) * h.n, 0) + keepOf(g);
 /** What rent and businesses bring in over a typical year. */
 export const incomeOf = (g: Game) =>
   held(g).reduce((s, h) => s + Math.round(h.it.price * (h.it.yield ?? 0)) * h.n, 0);
@@ -1206,10 +1218,22 @@ export function settleYear(g: Game, rng: Rng): string[] {
     g.savings += rent;
     notes.push(`Rent came in: ${money(rent)}, less one boiler.`);
   }
+  // A standing order runs until it is stopped, and is stopped once: when he moves out.
+  if (g.flags["paid_keep"] && !g.flags["keep_off"] && !atHome(g)) {
+    g.flags["keep_off"] = g.year;
+    notes.push(
+      "You have moved out, so the standing order for your keep has been cancelled. Nobody at home mentioned it, which is how you know it was noticed.",
+    );
+  }
+  const keep = keepOf(g);
   let bills = upkeepOf(g);
   if (bills > 0 && g.savings >= bills) {
     g.savings -= bills;
-    notes.push(`Running the house, the cars and the rest cost ${money(bills)} this year.`);
+    if (keep > 0) notes.push(`The standing order for your keep came to ${money(keep)} this year.`);
+    if (bills > keep)
+      notes.push(
+        `Running the house, the cars and the rest cost ${money(bills - keep)} this year.`,
+      );
     return notes;
   }
   if (bills <= 0) return notes;

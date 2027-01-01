@@ -45,6 +45,27 @@ export function leagueCupFinalChance(L: League, tier: number): number {
   return byTier * (top ? 1 : second ? 0.12 : 0.03);
 }
 
+/**
+ * Scales how often the final is reached, against how often the cup used to be handed over
+ * unseen. Set by simulation (scripts/treble-rate.ts): trebles at elite clubs stay at 2-4%.
+ */
+export const CUP_FINAL_REACH = 0.75;
+
+/**
+ * How often a club gets to the final of its main domestic cup. The table and the cup run are
+ * known by then: a top side winning its league is the likeliest finalist of all.
+ */
+export function cupFinalChance(L: League, tier: number, place: number, runs: number): number {
+  const lowCup = L.cup === "EFL Trophy" || L.cup === "FA Trophy";
+  const champions = place === 1 && tier === 1 && L.up === null;
+  const win =
+    ([0.07, 0.03, 0.01, 0.004][tier - 1] ?? 0.01) *
+      (lowCup ? 2.2 : L.base >= 76 ? 1 : 1.3) *
+      (champions ? CHAMPIONS_CUP_LIFT : 1) +
+    runs * 0.06;
+  return Math.min(0.85, win * CUP_FINAL_REACH);
+}
+
 export function reachesLeagueCupFinal(seed: number, year: number, L: League, tier: number): boolean {
   return honourUnit(seed, year, 41) < leagueCupFinalChance(L, tier);
 }

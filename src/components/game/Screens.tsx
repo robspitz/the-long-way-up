@@ -224,6 +224,14 @@ function OfferCard({
           line={`${ci.league.name} · ${landOf(ci).replace(/^the /, "")}`}
           onOpen={onToggle}
           testId="offer-head"
+          terms={[
+            { label: "Wage / wk", value: money(o.wage) },
+            { label: "Role", value: o.role },
+            {
+              label: o.kind === "loan" ? "Loan" : "Contract",
+              value: `${o.years} yr${o.years > 1 ? "s" : ""}`,
+            },
+          ]}
         >
           {!first && (
             <span className="rounded-full bg-[#16130f]/10 px-2 py-0.5 font-display text-[0.7rem] font-bold tracking-wider uppercase">

@@ -203,6 +203,58 @@ export const CUP_FOLLOW: CardDef[] = [
   ),
 ];
 
+/** The main cup final: the cup is only ever won here, with him on the pitch. */
+export function cupFinal(cup: string): CardDef {
+  return card(
+    "cup_final",
+    `The ${cup} Final`,
+    `The ${cup} final. The suit didn't fit, the pitch is the size of a county and your whole street is in one block behind the goal. Seventy-five minutes gone, level, and both sides have started playing not to be the one who is blamed. Then the ball breaks loose in the middle and everybody looks at everybody else.`,
+    [
+      [
+        "Go and win it. This is what the day is for.",
+        `You do. With nine minutes left you {goal}, and {club} win 1-0. The cup is heavier than it looks and you aren't giving it to anybody for at least an hour.`,
+        {
+          trophy: true,
+          star: 1,
+          fans: 12,
+          media: 8,
+          form: 8,
+          confidence: 8,
+          morale: 8,
+          memory: `Won the ${cup} with {club}.`,
+        },
+        {
+          c: { cat: "ovr", diff: -2, bonus: { Leader: 8, Showman: 6, Maverick: 6 } },
+          l: [
+            `You go and win it, and for a moment it is on. Then it is the other way, three against two, and {club} lose 1-0. You collect the other medal and take it off before the steps are finished.`,
+            { fans: 2, form: -3, morale: -5, confidence: -3 },
+          ],
+        },
+      ],
+      [
+        "Keep your shape. Finals are lost, not won.",
+        `It is lost, in the eighty-eighth minute, by their full-back, who will think about it for the rest of his life. {club} win 1-0. {mgr} tells the television it was patience, and is believed.`,
+        {
+          trophy: true,
+          trust: 6,
+          fans: 10,
+          media: 6,
+          confidence: 6,
+          morale: 8,
+          memory: `Won the ${cup} with {club}.`,
+        },
+        {
+          c: { cat: "ment", diff: -1, bonus: { Professional: 8, Quiet: 6, Engine: 6 } },
+          l: [
+            `It is lost, in the eighty-eighth minute, by {club}, from a corner nobody picked up. They lose 1-0. You stay out and watch the other lot go up the steps, because that's what you do.`,
+            { fans: 2, morale: -5, trust: 1 },
+          ],
+        },
+      ],
+    ],
+  );
+}
+
 /** The league cup final: dealt only in a season the club gets there. */
 export function leagueCupFinal(cup: string): CardDef {
   return card(

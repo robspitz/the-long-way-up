@@ -6,7 +6,7 @@ import { surpriseFill } from "@/game/create";
 import { choose, currentCard, goalProgress } from "@/game/engine";
 import { needsHome } from "@/game/home";
 import { dropLeague } from "@/game/nonleague";
-import { resultIn, scoreIn } from "@/game/season";
+import { resultIn, scoreIn, statedResult } from "@/game/season";
 import type { Game, PlayerSetup } from "@/game/types";
 import { playCareer } from "./sim";
 
@@ -26,7 +26,11 @@ describe("fix now", () => {
             const f = g2.fixtures[c.fix!];
             const o = g2.outcome;
             if (!f || !o) continue;
-            const stated = scoreIn(o.text) !== null;
+            // What the words say outright about his side is the result, whatever his own part was.
+            const said = statedResult(o.text, myClub(g2).club.name);
+            const stated = scoreIn(o.text) !== null || said !== null;
+            if (said === "W") expect(f.gf, `${c.id}#${i} says win`).toBeGreaterThan(f.ga);
+            if (said === "L") expect(f.gf, `${c.id}#${i} says defeat`).toBeLessThan(f.ga);
             if (o.success === true && !stated) expect(f.gf >= f.ga, `${c.id}#${i}`).toBe(true);
             if (o.success === false && !stated) expect(f.gf <= f.ga, `${c.id}#${i}`).toBe(true);
             if (c.id === "pen90" && o.success === true) {

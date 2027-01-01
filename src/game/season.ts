@@ -552,6 +552,27 @@ export function resultIn(text: string): "W" | "D" | "L" | null {
   return best.r;
 }
 
+/**
+ * A result the write-up states outright for his own side ("Stockport County win", "A win, all
+ * the same", "A draw"): this is what happened, however his own part in it went.
+ */
+export function statedResult(text: string, club: string): "W" | "D" | "L" | null {
+  const c = club.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const found = new Set<"W" | "D" | "L">();
+  if (
+    new RegExp(`${c}(?: still| hold on and| somehow)? (?:win|won|go through|are through)\\b`).test(text) ||
+    /(?:^|[.!?] )A win\b/.test(text)
+  )
+    found.add("W");
+  if (
+    new RegExp(`${c}(?: still)? (?:lose|lost|are beaten|go out|are out)\\b`).test(text) ||
+    /(?:^|[.!?] )(?:A defeat|Beaten)\b/.test(text)
+  )
+    found.add("L");
+  if (new RegExp(`${c} draw\\b`).test(text) || /(?:^|[.!?] )A draw\b/.test(text)) found.add("D");
+  return found.size === 1 ? ([...found][0] ?? null) : null;
+}
+
 /** Settles the league game a match moment was played in, so the result matches the story. */
 export function resolveMoment(
   g: Game,
@@ -570,6 +591,11 @@ export function resolveMoment(
   // Without a score to go on, a stray word never turns something that came off into a defeat,
   // or something that didn't into a win.
   if (!sc && ((success === true && res === "L") || (success === false && res === "W"))) res = null;
+  // What the words say outright about his side's result is the result: a chance he missed in a
+  // game they won is still a game they won, on the strip, in the table and in the report.
+  const stated = statedResult(text, myClub(g).club.name);
+  if (stated && !(sc && sc[0] === sc[1] && stated !== "D") && !(sc && sc[0] !== sc[1] && stated === "D"))
+    res = stated;
   if (res === null) {
     if (success !== null) res = success ? "W" : "L";
     else {

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import { ArrowLeft, Download, Repeat, RotateCw, Share2, Sparkles } from "lucide-react";
+import { ArrowLeft, Download, Repeat, RotateCw, Scissors, Share2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { BADGES } from "@/game/badges";
 import { getClub, initials } from "@/game/core";
@@ -323,23 +323,38 @@ export function BackPageView({ page, compact = false }: { page: BackPage; compac
   );
 }
 
-/** A page fresh off the press, with the way into the scrapbook. */
+/**
+ * A cutting that has gone into the scrapbook: the headline on a slip of newsprint, not a whole
+ * newspaper. The season gets one newspaper, in the report; everything else is kept here.
+ */
 export function FreshPage({ g, id }: { g: Game; id: string }) {
   const open = useBook();
   const page = g.pages.find((p) => p.id === id);
   if (!page) return null;
   return (
-    <div className="screen-in" data-testid="fresh-page">
-      <div className="label-caps mb-1.5 text-primary">Tomorrow&apos;s back page</div>
-      <BackPageView page={page} />
-      <button
-        type="button"
-        onClick={() => open("pages")}
-        className="mt-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-      >
-        {g.people.family.parent.replace(/^y/, "Y")} has cut it out. Open the scrapbook
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={() => open("pages")}
+      data-testid="fresh-page"
+      aria-label={`Cutting for the scrapbook: ${page.head}. Open the scrapbook`}
+      className="screen-in grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-md bg-[#efe7d3] px-3 py-2.5 text-left font-serif text-[#16130f] shadow-[0_4px_12px_rgba(0,0,0,0.35)]"
+    >
+      <Scissors className="size-5 shrink-0 text-[#5b554a]" />
+      <span className="min-w-0">
+        <span className="block font-sans text-[0.62rem] font-bold tracking-widest text-[#5b554a] uppercase">
+          Cutting for the scrapbook · {page.paper}
+        </span>
+        <span
+          data-testid="cutting-head"
+          className="block font-display text-xl leading-tight font-extrabold text-balance uppercase"
+        >
+          {page.head}
+        </span>
+        <span className="mt-0.5 block text-[0.8rem] leading-snug text-[#3d382f]">
+          {g.people.family.parent.replace(/^y/, "Y")} has cut it out. Tap to open the scrapbook.
+        </span>
+      </span>
+    </button>
   );
 }
 

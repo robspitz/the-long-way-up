@@ -277,11 +277,12 @@ export const CONUNDRUMS: Conundrum[] = [
     id: "c_housekeeping",
     theme: "money",
     title: "Housekeeping",
-    when: (g) => g.age <= 19 && !fam(g).partner,
+    // Asked once: a standing order that is running is not set up a second time.
+    when: (g) => g.age <= 19 && !fam(g).partner && !g.flags["paid_keep"],
     body: "Your first proper wages have landed and you are still in your old bedroom, under a duvet cover with a racing car on it. {Parent} has not mentioned money. {Parent} has, however, mentioned the price of the big shop twice in one evening.",
     choices: [
       {
-        label: "Set up a standing order ({cost}).",
+        label: "Set up a standing order ({cost} now, and the same every year you live at home).",
         win: [
           "{Parent} says there was no need, and then tells everybody at work. Your tea is noticeably bigger from that week on.",
           { moneyW: -2, morale: 7, legacy: 1, flag: "paid_keep" },

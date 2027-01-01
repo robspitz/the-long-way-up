@@ -14,8 +14,12 @@ export interface OfferLetter {
 
 const first = (name: string) => name.trim().split(" ")[0] || name;
 
-function ageLine(g: Game): string {
-  if (g.age <= 17) return "You are sixteen, which is the right age to be told things by men in club coats";
+const AGE_WORDS: Record<number, string> = { 15: "fifteen", 16: "sixteen", 17: "seventeen" };
+
+/** His age as it is on the day the letter is written, never a stock number. */
+export function ageLine(g: Game): string {
+  if (g.age <= 17)
+    return `You are ${AGE_WORDS[g.age] ?? g.age}, which is the right age to be told things by men in club coats`;
   if (g.age <= 21) return `At ${g.age} you have most of it in front of you`;
   if (g.age <= 27) return `At ${g.age} you are coming into the years that count`;
   if (g.age <= 31) return `At ${g.age} you are, our analysts say, 'at it'`;

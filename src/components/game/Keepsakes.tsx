@@ -102,15 +102,21 @@ function EnvelopeFx({
   );
 }
 
-/** The front of an envelope: who it is from, and nothing about what is inside. */
+/**
+ * The front of an envelope: who it is from and, when terms are given, the three numbers that
+ * let offers be compared without opening any of them. The letter itself stays inside.
+ */
 export function SealedEnvelope({
   clubId,
   from,
   line,
   onOpen,
   testId = "envelope",
+  terms,
   children,
 }: {
+  /** Written on the front: wage, role and length, in that order. */
+  terms?: { label: string; value: string }[];
   clubId: string;
   from: string;
   line: string;
@@ -150,6 +156,23 @@ export function SealedEnvelope({
         </span>
         <Seal broken={opening} />
       </span>
+      {terms && terms.length > 0 && (
+        <span
+          data-testid="envelope-terms"
+          className="relative mt-3 cells-3 border-y border-[#16130f]/25 py-2 [--cells-gap:0.375rem]"
+        >
+          {terms.map((t) => (
+            <span key={t.label} className="grow text-center">
+              <span className="block font-sans text-[0.6rem] leading-tight font-bold tracking-wider text-[#5b554a] uppercase">
+                {t.label}
+              </span>
+              <span className="block font-display text-lg leading-tight font-bold whitespace-nowrap tabular-nums uppercase">
+                {t.value}
+              </span>
+            </span>
+          ))}
+        </span>
+      )}
       {children && <span className="relative mt-2 flex flex-wrap gap-1.5">{children}</span>}
       <span className="relative mt-3 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#16130f] font-display text-sm font-bold tracking-wider text-[#efe7d3] uppercase">
         {opening ? <MailOpen className="size-4" /> : <Mail className="size-4" />} Open the envelope

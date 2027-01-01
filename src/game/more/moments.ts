@@ -619,7 +619,8 @@ export const MORE_MOMENTS: CardDef[] = [
         },
       ],
     ],
-    { pos: FWD },
+    // A two-footed player has no wrong side to be caught on.
+    { pos: FWD, when: (g) => g.player.foot !== "Both" },
   ),
   card(
     "m_ball_boy",

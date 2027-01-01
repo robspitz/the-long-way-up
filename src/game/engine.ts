@@ -138,13 +138,14 @@ import {
 } from "./phase3";
 import { NONLEAGUE_IDS, dropLeague } from "./nonleague";
 import {
-  CHAMPIONS_CUP_LIFT,
+  CUP_FINAL_REACH,
+  cupFinalChance,
   honourUnit,
   leagueCupOf,
   reachesLeagueCupFinal,
   seasonHonour,
 } from "./honours";
-import { leagueCupFinal } from "./cups";
+import { cupFinal, leagueCupFinal } from "./cups";
 import { realWinner } from "./ceremony";
 import { GK_MEMORY, GK_MOMENTS, GK_OVERRIDES, GK_SKIP, GK_TOURNAMENT, gkWords } from "./keeper";
 import {
@@ -3039,6 +3040,10 @@ function train(g: Game, id: string, rng: Rng, opts: { crisis?: string } = {}): v
   if (g.flags["robbed"] === g.year - 1) g.form = clamp(g.form + 8, 0, 100);
   g.report = null;
   g.streak = 0;
+  delete g.flags["coldAt"];
+  delete g.flags["fanAt"];
+  delete g.flags["fanTenths"];
+  delete g.flags["fanMoved"];
   g.deduction = 0;
   g.flags["wage0"] = g.wage;
   // What was in the bank when the season began: the report counts from here, not from May.
@@ -4309,6 +4314,17 @@ export function choose(g0: Game, idx: number, rng: Rng, hand?: Played): Game {
   if ((card.kind === "moment" || card.kind === "tournament") && success !== null && counts) {
     // Streaks and confidence: it comes off, and then everything comes off.
     g.streak = success ? Math.max(1, g.streak + 1) : Math.min(-1, g.streak - 1);
+    // A cold streak is about goals (clean sheets, for a keeper), not only about choices: one
+    // that has gone in since the bad run began ends the run.
+    if (g.cardMode === "season") {
+      const tally = g.player.position === "GK" ? sheetsSoFar(g) : goalsSoFar(g);
+      if (success) delete g.flags["coldAt"];
+      else if (g.streak === -1) g.flags["coldAt"] = tally;
+      else if (tally > (g.flags["coldAt"] ?? tally)) {
+        g.streak = -1;
+        g.flags["coldAt"] = tally;
+      }
+    }
     const run = Math.min(4, Math.abs(g.streak));
     const swing = success ? 3 + run : -(4 + run);
     g.meters.confidence = clamp(g.meters.confidence + swing, 0, 100);
@@ -4322,7 +4338,9 @@ export function choose(g0: Game, idx: number, rng: Rng, hand?: Played): Game {
       g.form = clamp(g.form + f, 0, 100);
       deltas.push({
         label: success ? "On a roll" : "Cold streak",
-        amount: `${Math.abs(g.streak)} in a row`,
+        amount: success
+          ? `${Math.abs(g.streak)} in a row`
+          : `${Math.abs(g.streak)} gone wrong, no ${g.player.position === "GK" ? "clean sheet" : "goal"} since`,
         good: success,
       });
     }
@@ -4407,6 +4425,7 @@ function advance(g: Game, rng: Rng): void {
     g.cardIndex += 1;
     if (g.cardMode === "season") {
       playTo(g, g.cards[g.cardIndex]?.at ?? 0, rng);
+      crowd(g);
       checkStakes(g, rng);
       payWeeks(g);
       slump(g, rng);
@@ -4415,6 +4434,12 @@ function advance(g: Game, rng: Rng): void {
     return;
   }
   if (g.cardMode === "season") bankGoal(g);
+  if (g.cardMode === "season" && cupFinalStep(g, rng)) {
+    crowd(g);
+    bankGoal(g);
+    return;
+  }
+  if (g.cardMode === "season") crowd(g);
   if (g.cardMode === "season" && playoffStep(g, rng)) {
     // The last league games were played to find out who is in the play-offs: count them now.
     bankGoal(g);
@@ -4428,6 +4453,81 @@ function advance(g: Game, rng: Rng): void {
     g.cardIndex = 0;
     summerOrTournament(g, rng);
   } else simulateSeason(g, rng);
+}
+
+/** The most Fan Love can move in one season on results alone, either way. */
+export const CROWD_SWING = 8;
+
+/**
+ * Fan Love follows the football as it is played: his goals, clean sheets, the results he was on
+ * the pitch for and the form he is in. Counted once a game, in tenths, and capped for the season.
+ */
+function crowd(g: Game): void {
+  if (!g.clubId || !g.fixtures.length) return;
+  const gk = g.player.position === "GK";
+  let i = g.flags["fanAt"] ?? 0;
+  let tenths = g.flags["fanTenths"] ?? 0;
+  const moved = g.flags["fanMoved"] ?? 0;
+  for (; i < g.fixtures.length; i++) {
+    const m = g.fixtures[i];
+    if (!m?.done) break;
+    if (!m.app) continue;
+    let d = m.gf > m.ga ? 3 : m.gf < m.ga ? -3 : 0;
+    d += gk ? (m.ga === 0 ? 5 : m.ga >= 3 ? -3 : 0) : Math.min(3, m.mine) * 8;
+    d += g.form >= 62 ? 1 : g.form <= 42 ? -2 : 0;
+    // The last few points of adoration are the hardest to come by.
+    if (d > 0 && g.meters.fans >= 85) d = Math.round(d / 2);
+    tenths += d;
+  }
+  g.flags["fanAt"] = i;
+  const whole = Math.trunc(tenths / 10);
+  const step = clamp(whole, -CROWD_SWING - moved, CROWD_SWING - moved);
+  g.flags["fanTenths"] = tenths - whole * 10;
+  if (step !== 0) {
+    g.flags["fanMoved"] = moved + step;
+    g.meters.fans = clamp(g.meters.fans + step, 0, 100);
+    g.maxFans = Math.max(g.maxFans, g.meters.fans);
+  }
+}
+
+/** The main cup final, in the years the club gets there: the only place the cup is won. */
+function cupFinalStep(g: Game, rng: Rng): boolean {
+  const year = g.year;
+  if (g.flags["cupEnd"] === year) return false;
+  g.flags["cupEnd"] = year;
+  const total = g.fixtures.length;
+  if (!g.clubId || total <= 10) return false;
+  // A final already told this season (a three-part one, or the shoot-out) is the final.
+  if (g.cards.some((c) => c.act?.id === "bm_final" || c.id === "cup_final_pen")) {
+    g.flags["cupFinal"] = year;
+    return false;
+  }
+  if (g.work.cupWon) return false;
+  const ci = myClub(g);
+  const L = ci.league;
+  playTo(g, total, rng);
+  const place = g.fixtures[total - 1]?.pos ?? 0;
+  if (honourUnit(g.seed, year, 43) >= cupFinalChance(L, ci.tier, place, g.work.cup)) return false;
+  // Dice of its own, so the rest of the career's rolls are what they would have been.
+  const own = seeded(((g.seed >>> 0) + year * 521 + 29) >>> 0);
+  const fc = buildCard(
+    cupFinal(L.cup),
+    g,
+    "moment",
+    `${monthName(g, 9)} · ${L.cup} final`,
+    own,
+    L.base,
+  );
+  fc.at = total;
+  fc.minute = 75;
+  fc.score = [0, 0];
+  fc.opp = cupSide(g, false);
+  g.seen[fc.id] = (g.seen[fc.id] ?? 0) + 1;
+  g.flags["cupFinal"] = year;
+  g.cards.push(fc);
+  g.cardIndex += 1;
+  g.outcome = null;
+  return true;
 }
 
 /** Wages reach the bank as the season is played, not in one lump in May. */
@@ -5194,25 +5294,24 @@ function simulateSeason(g: Game, rng: Rng) {
       `${ordinal(place)} meant a relegation play-off, which ${clubName} survived. Nobody enjoyed it, including the winners.`,
     );
   }
-  const lowCup = L.cup === "EFL Trophy" || L.cup === "FA Trophy";
-  // A top side good enough to win its league is a better bet for the cup too: that is what
-  // makes a treble possible for an elite club, and still rare.
-  const champions = place === 1 && ci.tier === 1 && L.up === null;
-  const cupP = Math.min(
-    0.5,
-    ([0.07, 0.03, 0.01, 0.004][ci.tier - 1] ?? 0.01) *
-      (lowCup ? 2.2 : L.base >= 76 ? 1 : 1.3) *
-      (champions ? CHAMPIONS_CUP_LIFT : 1) +
-      w.cup * 0.06,
-  );
+  // The cup is won in a final he played in, and only there: no trophy turns up from a dice
+  // roll in the report. (A season dealt before finals were always played keeps its old roll.)
+  const cupRoll = rng();
+  const finalsPlayed = g.flags["cupEnd"] === g.year;
   let cupWin = false;
-  if (rng() < cupP || w.cupWon) {
+  if (
+    w.cupWon ||
+    (!finalsPlayed && cupRoll < cupFinalChance(L, ci.tier, place, w.cup) / CUP_FINAL_REACH)
+  ) {
     cupWin = true;
     if (medal) trophies.push(L.cup);
     finishNotes.push(
       `${ci.club.name} won the ${L.cup}.${medal ? "" : " You didn't play enough to get a medal, but you were in the photo."}`,
     );
-  }
+  } else if (g.flags["cupFinal"] === g.year)
+    finishNotes.push(
+      `${ci.club.name} lost the ${L.cup} final. The open-top bus was booked, and then quietly un-booked.`,
+    );
   // The league cup: won in the final he played in, and only there.
   const lcName = leagueCupOf(L);
   if (lcName && g.flags["lcupFinal"] === g.year) {
@@ -5321,7 +5420,8 @@ function simulateSeason(g: Game, rng: Rng) {
   if (rating > 0) g.meters.trust = clamp(g.meters.trust + (rating - 6.8) * 12, 0, 100);
   if (rating > 0)
     g.meters.fans = clamp(
-      g.meters.fans + (rating - 6.8) * 10 + trophies.length * 6 + (leagueMove === "up" ? 6 : 0),
+      // The season's results moved it as they happened; the report adds the verdict on the year.
+      g.meters.fans + (rating - 6.8) * 7 + trophies.length * 6 + (leagueMove === "up" ? 6 : 0),
       0,
       100,
     );

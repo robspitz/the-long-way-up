@@ -172,3 +172,5 @@ Open from the release brief:
 - [x] Preview compared with the live site and the live code (scripts/live-compare.ts): pace, creation, offers, Daily, Start at your club, shop, live-made saves, standing rules
 - [x] Creation by hand back to live's four taps (dream skippable from the third screen)
 - [ ] Rob to decide on publishing (after midnight UK: a Daily played to the same decisions can score higher under the new cups)
+
+Review fixes (1 Jan, preview only, not published): wage, role and length on the front of every sealed envelope; one newspaper a season with other pages as scrapbook cuttings; the main cup won only in a played final (`cupFinalStep`); Fan Love moving in-season; cold streak counting goals; two-footed players spared the weak-foot moment; real age in offer letters; stated results as the one source for score and table; the standing order charged yearly while he lives at home. Publish only when Rob says, after midnight UK.
