@@ -2,6 +2,7 @@ import { isAbroadNow, isNW, myClub, settledNow } from "./core";
 import { euroNow } from "./europe";
 import type { CardDef, Game } from "./types";
 import { MORE_ABROAD, MORE_EVENTS } from "./more/events";
+import { VETERAN_EVENTS } from "./more/veteran";
 
 const lowLeague = (g: Game) => myClub(g).league.base <= 58;
 const rich = (g: Game) => g.wage >= 8000;
@@ -2326,4 +2327,5 @@ export const NW_EVENTS: CardDef[] = [
 
 // The second helping, written in the short form.
 EVENTS.push(...MORE_EVENTS);
+EVENTS.push(...VETERAN_EVENTS);
 ABROAD_EVENTS.push(...MORE_ABROAD);

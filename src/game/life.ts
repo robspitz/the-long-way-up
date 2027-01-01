@@ -1,6 +1,7 @@
 import { myClub } from "./core";
 import type { CardDef, Game } from "./types";
 import { MORE_LIFE } from "./more/life";
+import { VETERAN_LIFE } from "./more/veteran";
 import { isGay } from "./partner";
 
 const fam = (g: Game) => g.people.family;
@@ -1944,3 +1945,4 @@ export const AFTER_OPTIONS: { id: string; title: string; blurb: string }[] = [
 ];
 
 LIFE_EVENTS.push(...MORE_LIFE);
+LIFE_EVENTS.push(...VETERAN_LIFE);

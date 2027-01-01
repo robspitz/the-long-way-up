@@ -177,6 +177,7 @@ import {
 import { BIG_GK, BIG_MATCHES, PLAYOFF_SEMI, type BigMatch } from "./bigmatch";
 import { freshest, noteLastTime, recallLine, stalest, stampDealt, tooSoon, versioned } from "./versions";
 import "./more/versions";
+import { VETERAN_CARDS, VETERAN_EVENTS, VETERAN_LIFE } from "./more/veteran";
 import { injuryVersions } from "./more/versions/injury";
 import { firstClubOf, seasonsAt } from "./history";
 import { bestPages, makePage, paste, type PressIn } from "./press";
@@ -3434,6 +3435,18 @@ export function buildSeason(
       } else evs.push(...drawDefs(LIFE_EVENTS, g, g.recentEvents, 1, rng, taken));
     }
   }
+  // The stories written for a long career come before the general pile, while he has any left to meet.
+  if (g.age >= 28 && evs.length < nE)
+    evs.push(
+      ...drawDefs(
+        VETERAN_EVENTS.filter((d) => (g.seen[d.id] ?? 0) === 0),
+        g,
+        g.recentEvents,
+        1,
+        rng,
+        taken,
+      ),
+    );
   evs.push(...drawDefs(EVENTS, g, g.recentEvents, Math.max(0, nE - evs.length), rng, taken));
   evs.length = Math.min(evs.length, nE);
 
@@ -3547,6 +3560,18 @@ export function buildSeason(
       taken,
     ),
   ].slice(0, nM);
+  // A man of twenty-eight has seen most of what a Saturday can do. In a Full season, one match
+  // moment he has already had gives way to a story from the rest of the week that he has not.
+  let vet: CardDef | undefined;
+  if (!quick && !debut && g.age >= 28 && moms.length >= 3 && opts.from === undefined) {
+    let at = -1;
+    moms.forEach((d, i) => {
+      if (!forced.includes(d) && (g.seen[d.id] ?? 0) > 0) at = i;
+    });
+    const unmet = at < 0 ? [] : VETERAN_CARDS.filter((d) => (g.seen[d.id] ?? 0) === 0);
+    vet = unmet.length ? drawDefs(unmet, g, g.recentEvents, 1, rng, taken)[0] : undefined;
+    if (vet) moms = moms.filter((_, i) => i !== at);
+  }
   // Some games are too big for one decision: a derby, a decider or a final is told in three.
   let big: BigMatch | undefined;
   if (!debut && !dueMoment && !rare && (g.flags["bigmatch"] ?? 0) < g.year - 1) {
@@ -3631,6 +3656,12 @@ export function buildSeason(
       });
     }
   }
+  if (vet)
+    slots.push({
+      def: vet,
+      kind: VETERAN_LIFE.includes(vet) ? "life" : "event",
+      at: Math.round(0.78 * total),
+    });
   const fixOf = (d: CardDef) => MOMENT_FIX[d.id] ?? "any";
   const rank = (d: CardDef) => (fixOf(d) === "first" ? -1 : fixOf(d) === "last" ? 1 : 0);
   const mPos = quick ? [0.72] : [0.25, 0.62, 0.9];

@@ -4,6 +4,15 @@
 import { playCareer } from "../src/test/sim";
 import { currentCard } from "../src/game/engine";
 import type { Game } from "../src/game/types";
+import { EVENTS } from "../src/game/events";
+import { LIFE_EVENTS } from "../src/game/life";
+import { VETERAN_CARDS, VETERAN_EVENTS, VETERAN_LIFE } from "../src/game/more/veteran";
+// --without-veteran measures the game as it was before the forty late-career cards went in.
+if (process.argv.includes("--without-veteran"))
+  for (const pool of [EVENTS, LIFE_EVENTS, VETERAN_CARDS, VETERAN_EVENTS, VETERAN_LIFE])
+    for (let i = pool.length - 1; i >= 0; i--) if (pool[i]?.id.startsWith("v_")) pool.splice(i, 1);
+const outAge: Record<string, [number, number]> = {};
+const vet: Record<string, { shows: number; minAge: number; careers: Set<number> }> = {};
 const from = Number(process.argv[2]), to = Number(process.argv[3]), top = Number(process.argv[4] ?? 30);
 const norm = (s: string) => s.replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 const BY_SLOT = process.argv.includes("--slot");
@@ -25,6 +34,10 @@ for (let seed = from; seed <= to; seed++) {
     const b = (byAge[band] ??= [0, 0]);
     if (!g.outcome) {
       cards++; b[0]++;
+      if (c.id.startsWith("v_")) {
+        const v = (vet[c.id] ??= { shows: 0, minAge: 99, careers: new Set() });
+        v.shows++; v.minAge = Math.min(v.minAge, g.age); v.careers.add(seed);
+      }
       // A card met in another version is another situation: it is counted as its own card.
       const cid = BY_SLOT ? c.id : `${c.id}${c.v ? `~${c.v}` : ""}`;
       slot.set(c.id, (slot.get(c.id) ?? 0) + 1);
@@ -47,7 +60,9 @@ for (let seed = from; seed <= to; seed++) {
       const ch = c.choices[i];
       const k = `${c.id}${c.v ? `~${c.v}` : ""}:${ch ? norm(ch.label).slice(0, 40) : "?"}:${ch && norm(ch.win.text) === t ? "w" : "l"}`;
       if (okeys.has(k)) repOutKey++; else okeys.add(k);
-      if (otexts.has(t)) repOutText++; else otexts.add(t);
+      const oa = (outAge[band] ??= [0, 0]);
+      oa[0]++;
+      if (otexts.has(t)) { repOutText++; oa[1]++; } else otexts.add(t);
     }
   });
   careers++;
@@ -57,7 +72,11 @@ console.log(JSON.stringify({ careers, seasons, cards, cardsPerCareer: Math.round
   repeatedCardPct: pct(repId, cards), sameSlotPct: pct(repSlot, cards), repeatedVersionPct: pct(repText, cards),
   outcomes: outs, repeatedOutcomePct: pct(repOutKey, outs), repeatedOutcomeWordsPct: pct(repOutText, outs),
   sameCardWithin4SeasonsPct: pct(close, cards),
-  byAge: Object.fromEntries(Object.entries(byAge).map(([k, v]) => [k, pct(v[1], v[0])])) }, null, 1));
+  byAge: Object.fromEntries(Object.entries(byAge).map(([k, v]) => [k, pct(v[1], v[0])])),
+  outcomeWordsByAge: Object.fromEntries(Object.entries(outAge).map(([k, v]) => [k, pct(v[1], v[0])])),
+  veteranCards: { met: Object.keys(vet).length, shows: Object.values(vet).reduce((a, v) => a + v.shows, 0),
+    youngestAge: Math.min(99, ...Object.values(vet).map((v) => v.minAge)),
+    each: Object.fromEntries(Object.entries(vet).sort().map(([k, v]) => [k, `${v.shows} shows, ${v.careers.size} careers, from ${v.minAge}`])) } }, null, 1));
 const rows = Object.entries(per).sort((a, b) => b[1].repeats - a[1].repeats).slice(0, top);
 console.log("\nrank id | kind | repeats | shows per career that sees it | most in one career | different openings seen");
 rows.forEach(([id, p], i) => console.log(`${i + 1}. ${id} | ${p.kind} | ${p.repeats} | ${(p.shows / p.careers).toFixed(1)} | ${p.max} | ${p.texts.size}`));
