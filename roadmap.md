@@ -174,3 +174,7 @@ Open from the release brief:
 - [ ] Rob to decide on publishing (after midnight UK: a Daily played to the same decisions can score higher under the new cups)
 
 Review fixes (1 Jan, preview only, not published): wage, role and length on the front of every sealed envelope; one newspaper a season with other pages as scrapbook cuttings; the main cup won only in a played final (`cupFinalStep`); Fan Love moving in-season; cold streak counting goals; two-footed players spared the weak-foot moment; real age in offer letters; stated results as the one source for score and table; the standing order charged yearly while he lives at home. Publish only when Rob says, after midnight UK.
+
+Final pre-publish batch (1 Jan) is built in preview, not published: Fan Love counts ordinary games and Morale has to be earned, result chips show what really changed, one-parent and driving-age rules, hat-tricks named in reports and journal, improved terms as their own letter, club counter-offers, big and quick envelope openings with club seals and sound, career backup code and save warning, stricter Daily score check, specific summer training, no single-option choices.
+- [ ] Rob to check on a real Android phone and a real iPhone (layout and save backup are only checked in a simulated phone here).
+- [ ] Publish only when Rob says, after midnight UK.
