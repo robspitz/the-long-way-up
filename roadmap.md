@@ -190,4 +190,4 @@ Playtest fixes on top of the final batch (1 Jan, late; preview only, not publish
 ## Envelope front tags (1 Jan 21:36, queued after repetition; preview only)
 - [x] Applicable Club won't sell / Release clause met tags and positive transfer fees on envelope fronts, secondary to wage, role and years; renewal stays open and opened details are not duplicated.
 - [x] Eight focused regression tests passed; 18 phone width/text checks passed (320/360/390px, normal/130/150%), screenshots captured; build OK.
-- [ ] Complete suite including the eight new tests started 21:43 UTC; await its completion notice before claiming a clean final count. Do not publish.
+- [x] Complete suite including the eight new tests: 537/537 tests, 48/48 files passed in one run (17m29s), finished 1 Jan 22:00 UTC. Nothing published.
