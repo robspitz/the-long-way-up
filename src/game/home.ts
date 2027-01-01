@@ -107,13 +107,13 @@ const FLOCKS: Record<Faith, { flock: string; day: string; month?: string }> = {
     day: "the feast of the town's patron saint, with the procession your family has always walked in",
   },
   orthodox: {
-    flock: "the church where you were christened, and your father, and his",
+    flock: "the church where you were christened, and your grandfather before you",
     day: "Easter, which your church keeps on its own date, and which this year lands on a match day",
     month: "April",
   },
   christian: {
-    flock: "the church your mother has sung in since before you were born",
-    day: "the thanksgiving service, where your mother's choir sings and the whole family is counted",
+    flock: "the church your grandmother has sung in since before you were born",
+    day: "the thanksgiving service, where your grandmother's choir sings and the whole family is counted",
   },
 };
 /** The secular default: a place, not a faith. */
@@ -143,7 +143,10 @@ export const faithIs = (g: Game, ...fs: Faith[]) => {
 /** Christmas at home is a family habit in secular and Christian countries, and nowhere else. */
 export const keepsChristmas = (g: Game) => !faithIs(g, "muslim", "jewish", "hindu", "buddhist");
 /** The month a holy day really falls in, where it has one. */
-export function holyMonth(g: Game, body: string): string | null {
+export function holyMonth(g: Game, body: string, title = ""): string | null {
+  // Christmas is in December wherever the fixture list happens to have a gap.
+  if (/Christmas|Boxing Day|Twenty-Fifth/.test(`${title} ${body}`)) return "December";
+  if (/fast before Easter/.test(body)) return "February";
   if (!body.includes("{holyDay}")) return null;
   return flockOf(g).month ?? null;
 }
@@ -363,7 +366,7 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "mates",
     title: "Friday Night",
     when: (g) => g.age <= 21,
-    body: "{bestMate} has turned eighteen, or twenty-one, or something; the group chat is not clear. Everyone you grew up with will be in town on Friday. You have a game on Saturday at three, and a manager who can smell a late night through a wall.",
+    body: "It is {bestMate}'s birthday, and the group chat has been planning it since March. Everyone you grew up with will be in town on Friday. You have a game on Saturday at three, and a manager who can smell a late night through a wall.",
     choices: [
       {
         label: "Go for one. Lemonade. Home by ten.",
@@ -465,7 +468,7 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "money",
     title: "The Roof",
     when: (g) => g.age >= 21 && g.wage >= 1500,
-    body: "Your nan's roof has gone, in the way roofs do, all at once and in February. There has been a family meeting. Nobody at it looked at you directly, which is how you know what was decided.",
+    body: "Your nan's roof has gone, in the way roofs do, all at once and in the rain. There has been a family meeting. Nobody at it looked at you directly, which is how you know what was decided.",
     choices: [
       {
         label: "Pay for the lot ({cost}).",
@@ -1074,7 +1077,7 @@ export const CONUNDRUMS: Conundrum[] = [
     title: "Reception",
     when: (g) =>
       eldestIs(g, 4, 5) && !abroad(g) && !flag(g, "kid_rooted") && !flag(g, "kid_portable"),
-    body: "{eldest} starts school in September. There is the primary at the end of the road, where the children of the man who does your gutters go; and there is the private one near the training ground, where half the squad's kids are, with a blazer and a waiting list the club can make shorter.",
+    body: "{eldest} starts school next September. There is the primary at the end of the road, where the children of the man who does your gutters go; and there is the private one near the training ground, where half the squad's kids are, with a blazer and a waiting list the club can make shorter.",
     choices: [
       {
         label: "The one at the end of the road.",
@@ -1520,7 +1523,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Make up the match days later, as you are allowed to.",
         win: [
-          "You talk it through with the imam back home, who has had this conversation with footballers before and has an answer ready. You fast the days you can and make up the rest in the winter. Your mother is told a simplified version.",
+          "You talk it through with the imam back home, who has had this conversation with footballers before and has an answer ready. You fast the days you can and make up the rest in the winter. {Parent} is told a simplified version.",
           { morale: 4, form: 3 },
         ],
       },
@@ -1536,7 +1539,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Say yes. Cook for all of them.",
         win: [
-          "Twenty-two footballers sit in silence waiting for the sun to go down, which is the longest any of them has ever gone without touching their phone. Then they eat everything. The trifle is a success. The club chef asks for your mother's recipe and is told no.",
+          "Twenty-two footballers sit in silence waiting for the sun to go down, which is the longest any of them has ever gone without touching their phone. Then they eat everything. The trifle is a success. The club chef asks for {parent}'s recipe and is told no.",
           { morale: 10, trust: 4, fans: 4, legacy: 1, memory: "Cooked iftar for the whole squad." },
         ],
       },
@@ -1582,13 +1585,13 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "family",
     title: "The Lights",
     when: (g) => g.age >= 17 && faithIs(g, "hindu"),
-    body: "It is Diwali on Thursday and your mother has been cooking since Sunday. There are, by her count, forty people coming. The club has an away game on the Friday night and the coach leaves on Thursday at four. {mgr} has asked what Diwali is, and then, to his credit, listened.",
+    body: "It is Diwali on Thursday and {parent} has been cooking since Sunday. There are, by {parHis} count, forty people coming. The club has an away game on the Friday night and the coach leaves on Thursday at four. {mgr} has asked what Diwali is, and then, to his credit, listened.",
     choices: [
       {
         label: "Be home for the lamps. Drive up through the night.",
         check: { cat: "phys", diff: 1, bonus: { Engine: 8, Professional: 6 } },
         win: [
-          "You light the lamps with your father, eat until it is medically unwise and leave at eleven with a tin of sweets for the squad. The tin is empty before the team talk. You play the full ninety and your mother watches the stream with thirty-nine guests.",
+          "You light the lamps with {parent}, eat until it is medically unwise and leave at eleven with a tin of sweets for the squad. The tin is empty before the team talk. You play the full ninety and {parent} watches the stream with thirty-nine guests.",
           { morale: 10, fans: 3, legacy: 1, flag: "diwali_kept" },
         ],
         lose: [
@@ -1599,7 +1602,7 @@ export const CONUNDRUMS: Conundrum[] = [
       {
         label: "Travel with the team. Take the sweets with you.",
         win: [
-          "Your mother packs four tins and a note for {mgr}. You video-call from the hotel while your father holds the phone at an angle that shows mostly ceiling. The kit man lights a tea light in the dressing room, on his own initiative, and nobody says anything daft.",
+          "{Parent} packs four tins and a note for {mgr}. You video-call from the hotel while your uncle holds the phone at an angle that shows mostly ceiling. The kit man lights a tea light in the dressing room, on his own initiative, and nobody says anything daft.",
           { morale: 4, trust: 4 },
         ],
       },
@@ -1638,7 +1641,7 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "family",
     title: "A Promise Somebody Else Made",
     when: (g) => g.age >= 19 && faithIs(g, "catholic"),
-    body: "When you were injured as a boy, your grandmother made a promise on your behalf: if the leg mended, you would walk to the shrine, as she did for your father. The leg mended. She has now mentioned, for the third Sunday running, that she is not getting any younger and that the shrine is not getting any nearer.",
+    body: "When you were injured as a boy, your grandmother made a promise on your behalf: if the leg mended, you would walk to the shrine, as she did for {parent}. The leg mended. She has now mentioned, for the third Sunday running, that she is not getting any younger and that the shrine is not getting any nearer.",
     choices: [
       {
         label: "Walk it with her, on the first free weekend.",
@@ -1695,17 +1698,17 @@ export const CONUNDRUMS: Conundrum[] = [
     theme: "identity",
     title: "A Few Words",
     when: (g) => g.age >= 18 && faithIs(g, "christian"),
-    body: "The pastor of your mother's church has asked whether you would say a few words to the young people on Sunday morning. Your mother has already said yes on your behalf and bought a hat. The club plays on Saturday evening, two hundred miles away, and recovery is at ten on Sunday.",
+    body: "The pastor of {parent}'s church has asked whether you would say a few words to the young people on Sunday morning. {Parent} has already said yes on your behalf and bought a hat. The club plays on Saturday evening, two hundred miles away, and recovery is at ten on Sunday.",
     choices: [
       {
         label: "Be there. Ask to do your recovery in the afternoon.",
         check: { cat: "ment", p: (g) => 0.5 + g.meters.trust / 250 },
         win: [
-          "You drive through the night, speak for six minutes about turning up when nobody is watching, and are sung at by forty children. Your mother's hat is admired. The physio opens the building for you at three and doesn't mention it to anyone.",
+          "You drive through the night, speak for six minutes about turning up when nobody is watching, and are sung at by forty children. {Parent}'s hat is admired. The physio opens the building for you at three and doesn't mention it to anyone.",
           { morale: 10, fans: 4, legacy: 1, flag: "service_kept" },
         ],
         lose: [
-          "{mgr} says recovery is at ten and it is not a suggestion. You record a video instead, which the pastor plays twice. Your mother wears the hat anyway and says you looked tired.",
+          "{mgr} says recovery is at ten and it is not a suggestion. You record a video instead, which the pastor plays twice. {Parent} wears the hat anyway and says you looked tired.",
           { morale: 2, trust: -2 },
         ],
       },
@@ -1762,7 +1765,7 @@ export function castOf(g: Game, def: Conundrum): NonNullable<Card["personal"]> {
 
 /** This season's personal decision: something always comes up. */
 const HOME_SCENE =
-  /on your bed|old bedroom|your bedroom|racing car on it|the big shop|drying up|Sunday at your mum's|landlady|function room at the cricket club|and two hours away|tea is at five|seen the payslip|Your family will be there|drive to the ground|in a lay-by|saves you a plate|[Dd]rive over|drive up at dawn|Drive up through the night|comes round with a casserole|Sunday dinner|Your old school has asked you to come|\{flock\}/;
+  /on your bed|old bedroom|your bedroom|racing car on it|the big shop|drying up|Sunday at \{parent\}'s|Sunday at your mum's|landlady|function room at the cricket club|and two hours away|tea is at five|seen the payslip|Your family will be there|drive to the ground|in a lay-by|saves you a plate|[Dd]rive over|drive up at dawn|Drive up through the night|comes round with a casserole|Sunday dinner|Your old school has asked you to come|\{flock\}/;
 const homeCache = new WeakMap<CardDef, boolean>();
 /** A story that only works with the family in the next room: not one for a player living abroad. */
 export function needsHome(def: CardDef): boolean {
@@ -1777,10 +1780,26 @@ export function needsHome(def: CardDef): boolean {
   return v;
 }
 
+const DRIVES =
+  /\b[Yy]ou (drive|drove|are driving)\b|\b[Dd]rive (over|up|back|straight|to the|her there|him home|through the night|like the wind)|\bthen drive\b|\band drive\b|\bdrive (home|back|to training)\b|driving home|do the driving|drive there|on the drive home|your car\b|your wing mirror|parking space/;
+const driveCache = new WeakMap<object, boolean>();
+/** A story in which he is behind the wheel himself: not one for a sixteen-year-old (UK: 17). */
+export function drivesHimself(def: Pick<CardDef, "body" | "choices">): boolean {
+  let v = driveCache.get(def);
+  if (v === undefined) {
+    v = DRIVES.test(
+      [def.body, ...def.choices.flatMap((c) => [c.label, c.win[0], c.lose?.[0] ?? ""])].join(" "),
+    );
+    driveCache.set(def, v);
+  }
+  return v;
+}
+
 export function pickConundrum(g: Game, rng: () => number): Conundrum | null {
   const away = abroad(g);
   const ok = [...CONUNDRUMS, ...SERVICE_ECHOES].filter(
-    (d) => (!d.when || d.when(g)) && !(away && needsHome(d)),
+    (d) =>
+      (!d.when || d.when(g)) && !(away && needsHome(d)) && (g.age >= 17 || !drivesHimself(d)),
   );
   const urgent = ok.find((d) => d.urgent && (g.seen[d.id] ?? 0) < 2);
   if (urgent) return urgent;

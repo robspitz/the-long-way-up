@@ -320,6 +320,9 @@ export interface SeasonRecord {
   note?: string;
   /** Double, Treble or Quadruple, when one season brought more than one trophy. */
   honour?: string;
+  /** League hat-tricks in the season, and the best of them in words. */
+  hats?: number;
+  hat?: string;
 }
 
 /** A cap that came with a presentation. */
@@ -361,6 +364,11 @@ export interface Report {
   /** The wage on the last day of the season, before any clause for going up or down. */
   wageWas?: number;
   wageTo: number;
+  /** New terms from the club at the season's end: shown as a letter of their own. */
+  terms?: { from: number; to: number; why: string; kind: "promotion" | "relegation" | "improved" };
+  /** League hat-tricks in the season, and the best of them in words. */
+  hats?: number;
+  hat?: string;
   wageNote: string | null;
   savingsFrom: number;
   savingsTo: number;

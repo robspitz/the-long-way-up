@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { DAILY_SCORE_CAP, dayBefore, isDay, ukDay } from "@/game/dailyDay";
+import {
+  DAILY_SCORE_CAP,
+  dayBefore,
+  implausible,
+  isDay,
+  scoreFromParts,
+  ukDay,
+} from "@/game/dailyDay";
 
 export interface BoardRow {
   name: string;
@@ -96,7 +103,8 @@ export const getDailyBoard = createServerFn({ method: "GET" })
 /**
  * Saves one score per device per day. There are no accounts by design, so the checks are the
  * ones a server can make on its own: a real day (today or yesterday in the UK, for a run that
- * finished after midnight), a score inside what a career can reach, and one row per device.
+ * finished after midnight), a score that is the sum of a career that could have been played
+ * (games, goals, caps and medals bounded by its length), and one row per device.
  */
 export const submitDailyScore = createServerFn({ method: "POST" })
   .inputValidator((d) =>
@@ -114,6 +122,22 @@ export const submitDailyScore = createServerFn({ method: "POST" })
           .min(8)
           .max(64)
           .regex(/^[A-Za-z0-9-]+$/),
+        // The career behind the score: the server adds it up again and checks it could happen.
+        parts: z.object({
+          gk: z.boolean(),
+          seasons: z.number().int().min(0).max(60),
+          age: z.number().int().min(0).max(99),
+          apps: z.number().int().min(0).max(5000),
+          goals: z.number().int().min(0).max(5000),
+          cs: z.number().int().min(0).max(5000),
+          assists: z.number().int().min(0).max(5000),
+          caps: z.number().int().min(0).max(1000),
+          intlGoals: z.number().int().min(0).max(1000),
+          peak: z.number().min(0).max(99),
+          top: z.number().int().min(0).max(100),
+          major: z.number().int().min(0).max(200),
+          other: z.number().int().min(0).max(300),
+        }),
       })
       .parse(d),
   )
@@ -122,6 +146,13 @@ export const submitDailyScore = createServerFn({ method: "POST" })
       const today = ukDay();
       if (!isDay(data.day) || (data.day !== today && data.day !== dayBefore(today)))
         return { saved: false, already: false, error: "That challenge has closed." };
+      // The score has to be the sum of a career, and the career has to be one that could be
+      // played: sixteen at the start, a season a year, and no more of anything than that holds.
+      const why = implausible(data.parts);
+      if (why || scoreFromParts(data.parts) !== data.score) {
+        console.warn("daily submit refused", why ?? "score does not match its parts");
+        return { saved: false, already: false, error: "That score doesn't add up." };
+      }
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { error } = await supabaseAdmin.from("daily_scores").insert({

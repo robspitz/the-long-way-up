@@ -240,22 +240,13 @@ export function StickerCard({ st, name, nation }: { st: Sticker; name: string; n
         onClick={() => setTurned((v) => !v)}
         className="block aspect-[5/7] w-full rounded-[6%] text-left perspective-[700px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
+        {/* One face at a time, turned with a flat flip: the back is never drawn mirrored. */}
         <div
-          className={cn(
-            "relative size-full transition-transform duration-500 transform-3d",
-            turned && "rotate-y-180",
-          )}
+          key={turned ? "back" : "front"}
+          className="sticker-turn size-full"
+          data-testid={turned ? "sticker-back" : "sticker-front"}
         >
-          <div className="absolute inset-0 backface-hidden">
-            {st.got ? <Front st={st} name={name} nation={nation} /> : <Gap st={st} />}
-          </div>
-          <div
-            className="absolute inset-0 rotate-y-180 backface-hidden"
-            data-testid="sticker-back"
-            aria-hidden={!turned}
-          >
-            <Back st={st} />
-          </div>
+          {turned ? <Back st={st} /> : st.got ? <Front st={st} name={name} nation={nation} /> : <Gap st={st} />}
         </div>
       </button>
       {st.dupes > 0 && (

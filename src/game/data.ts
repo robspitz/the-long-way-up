@@ -324,7 +324,7 @@ export const MODES: { id: "open" | "northwest"; name: string; blurb: string }[] 
     id: "northwest",
     name: "Never Leave The North West",
     blurb:
-      "Every club for your whole career is in the North West. Your mum can always get to the match, and will.",
+      "Every club for your whole career is in the North West. Your family can always get to the match, and will.",
   },
 ];
 
@@ -562,5 +562,14 @@ export const TRAINING: TrainingDef[] = [
     cat: "ment",
     fx: { trust: 3 },
     when: (g) => g.player.position === "GK",
+  },
+  {
+    id: "weakfoot",
+    name: "The other foot, against a wall",
+    blurb: "A tennis ball, a garage door, and the foot you only stand on.",
+    effect: "Technical attributes grow a little; two summers of it and you are two-footed",
+    cat: "tech",
+    fx: { confidence: 2 },
+    when: (g) => g.player.position !== "GK" && g.player.foot !== "Both",
   },
 ];

@@ -172,7 +172,7 @@ export const MORE_LIFE: CardDef[] = [
   card(
     "l_family_business",
     "The Family Firm",
-    "Your [uncle's garage|cousin's café|dad's old window-cleaning round] is in trouble. Nobody has asked you for anything. But the whole family has started mentioning, in passing, how well you are doing.",
+    "Your [uncle's garage|cousin's café|grandad's old window-cleaning round] is in trouble. Nobody has asked you for anything. But the whole family has started mentioning, in passing, how well you are doing.",
     [
       [
         "Put the money in. As a loan, on paper ({cost}).",

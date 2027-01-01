@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CalendarDays, Flame, Share2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { getClub } from "@/game/core";
-import { dailyScore, dailySpec, liveStreak, nextStreak } from "@/game/daily";
+import { dailyParts, dailyScore, dailySpec, liveStreak, nextStreak } from "@/game/daily";
 import { dayLabel, ukDay } from "@/game/dailyDay";
 import { POSITIONS } from "@/game/data";
 import { loadGame } from "@/game/engine";
@@ -389,6 +389,7 @@ export function DailyResult({ g }: { g: Game }) {
         score,
         clubId,
         deviceId: d.device,
+        parts: dailyParts(g),
       },
     })
       .then((r) => {

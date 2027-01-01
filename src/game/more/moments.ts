@@ -921,7 +921,7 @@ export const MORE_TOURNAMENT: CardDef[] = [
   card(
     "t_anthem",
     "The Anthem",
-    "The anthem. The camera goes slowly along the line, as it does. You have [never been sure of the second verse|a voice that has cleared rooms|been told by your mother to sing up]. It is four players away.",
+    "The anthem. The camera goes slowly along the line, as it does. You have [never been sure of the second verse|a voice that has cleared rooms|been told by {parent} to sing up]. It is four players away.",
     [
       [
         "Sing it. Loudly. With your whole chest.",

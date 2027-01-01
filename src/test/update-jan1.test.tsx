@@ -10,6 +10,7 @@ import { dailySpec, startDaily } from "@/game/daily";
 import { dreamsFor, dreamVerdict, numbersTarget, sealedLetter } from "@/game/dream";
 import {
   acceptOffer,
+  ageNow,
   careerSummary,
   choose,
   currentCard,
@@ -371,7 +372,7 @@ describe("sealed envelope offers", () => {
     expect(trade.textContent).toContain("Money");
     expect(trade.textContent).toContain("Prestige");
     // Double the wage is more money, said so.
-    expect(trade.textContent).toContain("a rise of 100%");
+    expect(trade.textContent).toContain("A rise of 100%");
     // Wage and role talks still live inside the opened offer.
     fireEvent.click(within(screen.getByTestId("offer-details")).getByText(/in for more money/));
     expect(onHaggle).toHaveBeenCalledWith(expect.objectContaining({ id: "other" }), "wage");
@@ -397,8 +398,10 @@ describe("sealed envelope offers", () => {
     const l = offerLetter(g, { ...o, role: "Bench", wage: Math.round(g.wage / 2) });
     expect(l.trade.find((t) => t.what === "Money")?.lean).toBe("less");
     expect(l.trade.find((t) => t.what === "Minutes")?.line).toContain("bench");
-    expect(l.paras.join(" ")).toContain("3 years");
-    expect(l.paras.join(" ")).toContain(`We have put ${money(1_000_000)}`);
+    // The figures are printed once, on the terms sheet: the letter does not say them again.
+    expect(l.paras.join(" ")).not.toContain("3 years");
+    expect(l.paras.join(" ")).not.toContain(money(Math.round(g.wage / 2)));
+    expect(l.trade.find((t) => t.what === "Money")?.line).toMatch(/A cut of \d+%/);
   });
 
   it("sends a late-career homecoming offer from a former club, with the armband, never from a rival", () => {
@@ -438,7 +441,7 @@ describe("the newspaper recap", () => {
     const surname = (g.player.name.split(" ").pop() ?? "").toUpperCase();
     expect(within(page).getByTestId("masthead").textContent?.length).toBeGreaterThan(3);
     expect(within(page).getByTestId("front-head").textContent).toContain(surname);
-    expect(page.textContent).toContain(`Age ${g.age}`);
+    expect(page.textContent).toContain(`Age ${ageNow(g)}`);
     expect(page.textContent).toContain(r.leagueName);
     expect(within(page).getByTestId("front-stats").textContent).toContain(r.rating.toFixed(2));
     for (const t of r.trophies) expect(within(page).getByTestId("front-trophies").textContent).toContain(t);

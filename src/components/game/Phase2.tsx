@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { CHALLENGES, parseCode } from "@/game/challenges";
 import { capFirst, clubInfo, compact, getClub, money } from "@/game/core";
-import { goalProgress } from "@/game/engine";
+import { ageNow, goalProgress } from "@/game/engine";
 import { AFTER_OPTIONS } from "@/game/life";
 import { mgrStanding } from "@/game/arcs";
 import { bondLabel, kidAge, kidStage } from "@/game/home";
@@ -81,7 +81,7 @@ function MatchChip({ m, i = 0 }: { m: Match; i?: number }) {
     <span
       data-testid="match"
       style={{ animationDelay: `${i * 55}ms` }}
-      title={`${m.home ? "Home" : "Away"} v ${oppName(m)}`}
+      title={`${m.home ? "Home" : "Away"} v ${oppName(m)}, league`}
       className={cn(
         "tick-in inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums",
         res === "W"
@@ -249,7 +249,7 @@ export function SeasonTicker({ g, r, onDone }: { g: Game; r: Report; onDone: () 
         kicker={`The season · ${r.season}`}
         title={getClub(r.clubId).name}
         crestId={r.clubId}
-        age={g.age}
+        age={ageNow(g)}
         season={r.season}
       />
       <Panel pitch className="crowd overflow-hidden">
@@ -526,7 +526,7 @@ export function AfterScreen({ g, onPick }: { g: Game; onPick: (id: string) => vo
       <Heading
         kicker={e.kind === "forced" ? "Full time" : "Retired"}
         title="What now?"
-        age={g.age}
+        age={ageNow(g)}
         season={`${g.year}`}
       >
         {e.text}

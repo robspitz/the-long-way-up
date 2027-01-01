@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { play } from "./sound";
 
 /** True only where the device has said animation is fine; anything unsure gets no waiting. */
 export function motionOK(): boolean {
@@ -8,11 +9,16 @@ export function motionOK(): boolean {
   );
 }
 
+/** How long an envelope takes to open: quick for an ordinary offer, slower for the big ones. */
+export const OPEN_MS = { quick: 320, big: 900 } as const;
+/** The letter's unfold, which follows the opening: ordinary about 0.6s in all, big about 1.3s. */
+export const UNFOLD_MS = { quick: 280, big: 400 } as const;
+
 /**
- * A short opening animation in front of an action. A second tap skips it, reduced motion never
- * sees it, and the action happens exactly once either way.
+ * An opening animation in front of an action. A second tap skips it, reduced motion never sees
+ * it, and the action happens exactly once either way. The paper is heard only with sound on.
  */
-export function useOpening(onOpen: () => void, ms = 560) {
+export function useOpening(onOpen: () => void, ms: number = OPEN_MS.quick) {
   const [opening, setOpening] = useState(false);
   const timer = useRef<number | null>(null);
   const done = useRef(false);
@@ -25,7 +31,11 @@ export function useOpening(onOpen: () => void, ms = 560) {
     act.current();
   };
   const start = () => {
-    if (opening || !motionOK()) return finish();
+    if (opening || !motionOK()) {
+      if (!opening) play("letter");
+      return finish();
+    }
+    play("letter");
     setOpening(true);
     timer.current = window.setTimeout(finish, ms);
   };

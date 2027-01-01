@@ -59,6 +59,7 @@ import { AfterScreen, ChallengesScreen, SeasonTicker } from "./Phase2";
 import { EpilogueScreen, StoryScreen } from "./Phase3";
 import { BookContext, ScrapbookScreen, type BookTab } from "./Scrapbook";
 import { crowd, play, setSound } from "./sound";
+import { BackupPanel, SaveWarning } from "./Backup";
 import {
   CardScreen,
   Hub,
@@ -164,7 +165,12 @@ function Title({
   hallCount,
   playable,
   onPlayable,
+  career,
+  onRestore,
 }: {
+  /** The career saved on this device, for the backup code. */
+  career: GameState | null;
+  onRestore: (g: GameState) => void;
   playable: boolean;
   onPlayable: (v: boolean) => void;
   onHall: () => void;
@@ -248,8 +254,9 @@ function Title({
           <span data-testid="hall-open">Hall of Fame{hallCount > 0 ? ` (${hallCount})` : ""}</span>
         </Btn>
         <PlayableSettings on={playable} onToggle={onPlayable} />
+        <BackupPanel g={career} onRestore={onRestore} />
         <p className="pt-1 text-center text-sm text-muted-foreground">
-          Free. No sign-up. Saves on this device.
+          Free. No sign-up. Saves on this device; a career code is your own backup.
         </p>
       </div>
     </div>
@@ -330,16 +337,27 @@ export function Game() {
   // Saving waits a beat so that writing the career never holds up the tap that changed it;
   // leaving the page, or switching between the career and the daily, writes it at once.
   const pendingSave = useRef<(() => void) | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Ask the browser, once, to keep this site's storage rather than clear it when it tidies up.
+  useEffect(() => {
+    void navigator.storage?.persist?.().catch(() => false);
+  }, []);
   useEffect(() => {
     if (!ready) return;
     const write = () => {
       pendingSave.current = null;
       try {
         const key = slot === "daily" ? DAILY_KEY : SAVE_KEY;
-        if (g) window.localStorage.setItem(key, JSON.stringify(g));
-        else window.localStorage.removeItem(key);
+        if (g) {
+          const raw = JSON.stringify(g);
+          window.localStorage.setItem(key, raw);
+          // Some browsers take the write and keep nothing: it is read back to be sure.
+          if (window.localStorage.getItem(key)?.length !== raw.length) throw new Error("save not kept");
+        } else window.localStorage.removeItem(key);
+        setSaveFailed(false);
       } catch {
-        /* storage full or blocked: the game still plays */
+        // Storage full or blocked: the game still plays, and the player is told at once.
+        if (g) setSaveFailed(true);
       }
     };
     pendingSave.current = write;
@@ -587,6 +605,17 @@ export function Game() {
           setBoardDay(day);
           setView("board");
         }}
+        career={g && !g.daily ? g : null}
+        onRestore={(saved) => {
+          pendingSave.current?.();
+          setSlot("career");
+          setG(saved);
+          setLastCareerName(saved.player.name.trim());
+          setTicked(saved.phase === "report" ? saved.seasonNo : -1);
+          setShop(false);
+          setBook(null);
+          setView("play");
+        }}
         playable={playable}
         onPlayable={(v) => {
           setPlayable(v);
@@ -676,7 +705,14 @@ export function Game() {
       />
     );
   else if (g.phase === "training")
-    body = <TrainingScreen g={g} onPick={(id) => act((s, rng) => chooseTraining(s, id, rng))} />;
+    body = (
+      <TrainingScreen
+        g={g}
+        onPick={(id, focus) =>
+          act((s, rng) => chooseTraining(s, id, rng, focus ? { focus } : {}))
+        }
+      />
+    );
   else if (g.phase === "cards")
     body = (
       <CardScreen
@@ -859,6 +895,7 @@ export function Game() {
         </div>
       </header>
       {moneyOn && g && !book && <MoneyBar g={g} open={shop} onToggle={() => setShop(!shop)} />}
+      {saveFailed && <SaveWarning g={g} />}
       {tripped && (
         <div
           role="alert"

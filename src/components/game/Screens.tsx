@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -28,6 +28,7 @@ import { AlbumLine, FreshPage, SeasonSticker, useBook } from "./Scrapbook";
 import {
   BallonReveal,
   DreamLetterPanel,
+  TermsLetter,
   FarewellPanel,
   FrontPageView,
   LegendPanel,
@@ -67,8 +68,11 @@ import {
   shareText,
   trainingOptions,
   trainingOutlook,
+  focusOptions,
   planCost,
   trophyLabel,
+  ageNow,
+  contractLeft,
 } from "@/game/engine";
 import { isSummerLeague, midWindow, oppName } from "@/game/season";
 import type { AttrChange, CapMark, Game, Offer, Pace, Role } from "@/game/types";
@@ -215,6 +219,13 @@ function OfferCard({
   const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
   const talk = o.talk ?? [];
   const view = partnerView(g, o);
+  // The letters that matter open slowly enough to be felt: a first club, a way home, and the
+  // first time one of the game's great clubs writes.
+  const elite = ci.tier === 1 && ci.league.up === null && ci.league.base >= 76;
+  const big =
+    first ||
+    !!o.home ||
+    (elite && o.kind !== "loan" && !(myClub(g).tier === 1 && myClub(g).league.base >= 76));
   if (sealed && !open && !o.gone)
     return (
       <div className="rise-in" style={{ "--i": i } as CSSProperties}>
@@ -223,6 +234,7 @@ function OfferCard({
           from={ci.club.name}
           line={`${ci.league.name} · ${landOf(ci).replace(/^the /, "")}`}
           onOpen={onToggle}
+          big={big}
           testId="offer-head"
           terms={[
             { label: "Wage / wk", value: money(o.wage) },
@@ -301,9 +313,11 @@ function OfferCard({
         )}
         {o.forced && <Chip tone="bad">Already agreed</Chip>}
         {o.home && <Chip tone="pitch">Homecoming · captain</Chip>}
-        <Chip tone={o.role === "Star" || o.role === "Starter" ? "pitch" : "muted"}>
-          Role: {o.role}
-        </Chip>
+        {!open && (
+          <Chip tone={o.role === "Star" || o.role === "Starter" ? "pitch" : "muted"}>
+            Role: {o.role}
+          </Chip>
+        )}
         {ci.club.nw && <Chip tone="amber">North West</Chip>}
         {abroad && (
           <Chip>
@@ -328,9 +342,10 @@ function OfferCard({
       )}
       {open && (
         <div data-testid="offer-details">
-          <OfferLetterView g={g} o={o} unfold />
-          <div className="mt-3 cells-3">
+          {/* The terms, once: everything else on the card is about why, not how much. */}
+          <div className="mb-3 cells-2" data-testid="offer-terms">
             <Stat label="Wage / wk" value={money(o.wage)} />
+            <Stat label="Role" value={o.role} />
             <Stat
               label={o.kind === "loan" ? "Loan" : "Contract"}
               value={`${o.years} yr${o.years > 1 ? "s" : ""}`}
@@ -341,6 +356,7 @@ function OfferCard({
               value={o.fee ? money(o.fee) : Math.round(ci.rating)}
             />
           </div>
+          <OfferLetterView g={g} o={o} unfold big={big} />
           <p className="mt-2 text-xs text-muted-foreground">
             First-team wages here run from {money(band[0])} to {money(band[1])} a week.
             {o.wage < band[0]
@@ -493,7 +509,7 @@ function StayCard({
             <div className="label-caps">Current deal</div>
             <div className="mt-1 font-display text-xl font-bold">{wageText(g.wage)}</div>
             <div className="mt-1 text-sm text-muted-foreground">
-              {g.role} · {g.contractYears} yr{g.contractYears > 1 ? "s" : ""} left
+              {g.role} · {contractLeft(g)}
             </div>
             <Btn variant="pitch" className="mt-3" onClick={onStay}>
               Stay put on current deal
@@ -634,7 +650,7 @@ export function OffersScreen({
                   ? "A way out, till May"
                   : "Stay or go?"
         }
-        age={g.age}
+        age={ageNow(g)}
         season={seasonLabel(g.year)}
       >
         {first
@@ -760,7 +776,7 @@ export function JanuaryNews({ g, onNext }: { g: Game; onNext: () => void }) {
       <Heading
         kicker={`${midWindow(g)} ${midWindow(g) === "January" ? g.year + 1 : g.year} · Window shut`}
         title={g.parentClubId ? "On loan" : ci.club.name}
-        age={g.age}
+        age={ageNow(g)}
         season={seasonLabel(g.year)}
       >
         The window has closed. This is where it left you.
@@ -816,7 +832,7 @@ export function Hub({
       <Heading
         kicker={`Summer ${g.year} · Season ${g.seasonNo + 1}`}
         title={g.player.name}
-        age={g.age}
+        age={ageNow(g)}
         season={seasonLabel(g.year)}
       />
       <div className="space-y-3">
@@ -922,7 +938,7 @@ export function Hub({
           <Stat
             label="Contract"
             value={
-              expired ? "Expired" : `${g.contractYears} yr${g.contractYears > 1 ? "s" : ""} left`
+              contractLeft(g)
             }
             sub={g.releaseClause ? `Release clause ${money(g.releaseClause)}` : undefined}
           />
@@ -1147,19 +1163,25 @@ function PlanNote({ g, id }: { g: Game; id: string }) {
   );
 }
 
-export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) => void }) {
+export function TrainingScreen({
+  g,
+  onPick,
+}: {
+  g: Game;
+  onPick: (id: string, focus?: string) => void;
+}) {
   const opts = trainingOptions(g);
   return (
     <div>
       <Heading
         kicker={`Pre-season ${g.year}`}
         title="How will you spend the summer?"
-        age={g.age}
+        age={ageNow(g)}
         season={seasonLabel(g.year)}
       >
-        One plan for the summer, from this year's options. Growth slows with age; Fitness keeps the
-        decline at bay. The same kind of work pays less each summer you repeat it; mixing it up pays
-        best.
+        One plan for the summer, from this year's options. Tap a plan to spread the work evenly, or
+        tap one thing under it to put most of the summer into that. Growth slows with age; the same
+        work pays less each summer you repeat it; mixing it up pays best.
       </Heading>
       {g.flags["preWin"] ? (
         <p className="mb-3 text-sm text-foreground/80" data-testid="plan-first">
@@ -1167,28 +1189,69 @@ export function TrainingScreen({ g, onPick }: { g: Game; onPick: (id: string) =>
         </p>
       ) : null}
       <div className="space-y-2">
-        {opts.map((t, i) => (
-          <button
-            key={t.id}
-            type="button"
-            data-testid="plan"
-            onClick={() => onPick(t.id)}
-            style={{ animationDelay: `${i * 60}ms` }}
-            className="panel rise-in w-full p-4 text-left transition duration-200 hover:border-primary/60 active:scale-[0.99]"
-          >
-            <div className="font-display text-xl font-bold uppercase tracking-wide">
-              {t.name.replace("{mentor}", g.people.mentor.name)}
+        {opts.map((t, i) => {
+          const focus = focusOptions(g, t.id);
+          return (
+            <div
+              key={t.id}
+              style={{ animationDelay: `${i * 60}ms` }}
+              className="panel rise-in overflow-hidden transition duration-200 hover:border-primary/60"
+            >
+              <button
+                type="button"
+                data-testid="plan"
+                onClick={() => onPick(t.id)}
+                className="w-full p-4 text-left active:scale-[0.99]"
+              >
+                <div className="font-display text-xl font-bold uppercase tracking-wide">
+                  {t.name.replace("{mentor}", g.people.mentor.name)}
+                </div>
+                <p className="mt-0.5 text-sm text-muted-foreground">{t.blurb}</p>
+                <p className="mt-1.5 text-sm font-medium text-primary">{t.effect}</p>
+                {planCost(g, t.id) > 0 && (
+                  <p className="mt-1 text-sm font-semibold tabular-nums" data-testid="plan-price">
+                    Costs {money(planCost(g, t.id))}, paid from your savings
+                  </p>
+                )}
+                <PlanNote g={g} id={t.id} />
+              </button>
+              {focus.length > 0 && (
+                <div
+                  className="border-t border-border/70 bg-background/35 px-4 pt-2.5 pb-3"
+                  data-testid="plan-focus-row"
+                >
+                  <div className="label-caps">Or work on one thing</div>
+                  <div className="mt-1.5 cells-2 [--cells-gap:0.375rem]">
+                    {focus.map((f) => (
+                      <button
+                        key={f.name}
+                        type="button"
+                        data-testid="plan-focus"
+                        onClick={() => onPick(t.id, f.name)}
+                        className="grow rounded-lg border border-input bg-card/80 px-3 py-2 text-left transition hover:border-primary/60 active:scale-[0.99]"
+                      >
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="font-semibold whitespace-nowrap">{f.name}</span>
+                          <span className="shrink-0 font-display text-lg font-bold tabular-nums text-muted-foreground">
+                            {f.now}
+                          </span>
+                        </span>
+                        <span className="block text-xs font-medium text-primary" data-testid="focus-gain">
+                          {f.gain}
+                        </span>
+                        {f.note && (
+                          <span className="block text-xs text-muted-foreground" data-testid="focus-note">
+                            {f.note}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-            <p className="mt-0.5 text-sm text-muted-foreground">{t.blurb}</p>
-            <p className="mt-1.5 text-sm font-medium text-primary">{t.effect}</p>
-            {planCost(g, t.id) > 0 && (
-              <p className="mt-1 text-sm font-semibold tabular-nums" data-testid="plan-price">
-                Costs {money(planCost(g, t.id))}, paid from your savings
-              </p>
-            )}
-            <PlanNote g={g} id={t.id} />
-          </button>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -1215,7 +1278,7 @@ function odds(p: number): { text: string; tone: "pitch" | "amber" | "bad" } {
   return { text: `${word} · ${pct}%`, tone: pct >= 58 ? "pitch" : pct >= 40 ? "amber" : "bad" };
 }
 
-function Scoreboard({ g, minute, score, fix, opp: other, after, ft }: Scoreline & { g: Game }) {
+function Scoreboard({ g, minute, score, fix, opp: other, after, ft, comp }: Scoreline & { g: Game }) {
   const real = fix !== undefined ? g.fixtures[fix] : undefined;
   if (!real && !other) return null;
   // A cup final is not one of the league games: it has an opponent and nothing else.
@@ -1249,16 +1312,30 @@ function Scoreboard({ g, minute, score, fix, opp: other, after, ft }: Scoreline 
       <span className="rounded-md bg-primary px-1.5 py-0.5 font-display text-sm font-extrabold text-primary-foreground tabular-nums">
         {clock}
       </span>
-      <span className="font-display text-lg font-bold uppercase leading-tight">
-        {f.home ? me : opp}{" "}
-        <span className="text-primary tabular-nums">
-          {f.home ? a : b}-{f.home ? b : a}
-        </span>{" "}
-        {f.home ? opp : me}
+      <span className="min-w-0">
+        {/* Which competition: two games against the same side are never mistaken for one. */}
+        <span className="label-caps block text-muted-foreground" data-testid="score-comp">
+          {comp ?? (real ? myClub(g).league.name : "Cup")}
+        </span>
+        <span className="block font-display text-lg font-bold uppercase leading-tight">
+          {f.home ? me : opp}{" "}
+          <span className="text-primary tabular-nums">
+            {f.home ? a : b}-{f.home ? b : a}
+          </span>{" "}
+          {f.home ? opp : me}
+        </span>
       </span>
     </div>
   );
 }
+/** The competition a match story belongs to, when its stage names one ("May · FA Cup final"). */
+function compOf(card: { stage: string; fix?: number | undefined; kind: string }): string | undefined {
+  if (card.fix !== undefined) return undefined;
+  if (card.kind === "tournament") return card.stage.split(" · ")[0];
+  const tail = card.stage.split(" · ").slice(1).join(" · ");
+  return tail && !/^(Home|Away) v /.test(tail) ? tail : undefined;
+}
+
 interface Scoreline {
   minute: number;
   score: [number, number];
@@ -1268,6 +1345,8 @@ interface Scoreline {
   after?: boolean;
   /** The game is over: said in place of the minute. */
   ft?: string;
+  /** The competition, when it is not the league. */
+  comp?: string | undefined;
 }
 
 export function CardScreen({
@@ -1288,6 +1367,13 @@ export function CardScreen({
   const [hand, setHand] = useState<{ key: string; i: number } | null>(null);
   // Paris: the result waits for the countdown, or for the skip.
   const [revealed, setRevealed] = useState(false);
+  // The result of a choice is brought to the top of the screen, under the money bar: it is
+  // never left above the fold or behind the button.
+  const outRef = useRef<HTMLDivElement>(null);
+  const hasOut = g.outcome !== null;
+  useEffect(() => {
+    if (hasOut) outRef.current?.scrollIntoView?.({ block: "start" });
+  }, [hasOut, g.cardIndex, g.seasonNo]);
   const card = currentCard(g);
   if (!card) return null;
   const ballonNight = card.id === "ballon" && g.cardMode === "ceremony" && g.ballon !== null;
@@ -1390,7 +1476,7 @@ export function CardScreen({
               </div>
               <FitWords as="h1" text={card.title} className="mt-2 text-4xl font-extrabold text-balance" />
             </div>
-            <AgeBadge age={g.age} season={seasonLabel(g.year)} small />
+            <AgeBadge age={ageNow(g)} season={seasonLabel(g.year)} small />
           </div>
           {/* Before the choice the score sits in the header; afterwards it follows the words. */}
           {!out && (card.fix !== undefined || card.opp) && (
@@ -1400,6 +1486,7 @@ export function CardScreen({
               opp={card.opp}
               minute={card.minute ?? 60}
               score={card.score ?? [0, 0]}
+              comp={compOf(card)}
             />
           )}
           {card.clock && (
@@ -1531,7 +1618,7 @@ export function CardScreen({
           })}
         </div>
       ) : (
-        <div className="slide-in mt-3 space-y-3" data-testid="outcome">
+        <div className="slide-in mt-3 scroll-mt-16 space-y-3" data-testid="outcome" ref={outRef}>
           {ballonNight && <BallonReveal g={g} onDone={() => setRevealed(true)} />}
           <Panel
             className={cn(
@@ -1565,6 +1652,7 @@ export function CardScreen({
                 opp={card.opp}
                 minute={card.minute ?? 60}
                 score={card.score ?? [0, 0]}
+                comp={compOf(card)}
                 after
                 {...(card.ft ? { ft: card.ft } : {})}
               />
@@ -1589,7 +1677,8 @@ export function CardScreen({
               <FreshPage g={g} id={out.page} />
             </div>
           )}
-          <StickyBar className="mt-0">
+          {/* In the flow, under the result: the button never sits on top of what just happened. */}
+          <StickyBar className="mt-0" inFlow>
             <Btn onClick={onNext}>
               Continue <ArrowRight className="size-5" />
             </Btn>
@@ -1626,12 +1715,13 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
         kicker={`Season report · ${r.season}`}
         title={getClub(r.clubId).name}
         crestId={r.clubId}
-        age={g.age}
+        age={ageNow(g)}
         season={r.season}
       />
       {r.trophies.length > 0 && <Confetti />}
       <div className="space-y-3">
         <FrontPageView g={g} r={r} />
+        {r.terms && <TermsLetter g={g} r={r} />}
         {(r.pages ?? []).map((id) => (
           <FreshPage key={id} g={g} id={id} />
         ))}
@@ -1687,7 +1777,11 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
         ) : (
           <div className="rise-in cells-4" style={{ animationDelay: "80ms" }}>
             <Stat label="Apps" value={r.apps} sub={r.games ? `of ${r.games} games` : undefined} />
-            <Stat label="Goals" value={r.goals} />
+            <Stat
+              label="Goals"
+              value={r.goals}
+              sub={r.hats ? `${r.hats} hat-trick${r.hats === 1 ? "" : "s"}` : undefined}
+            />
             <Stat label="Assists" value={r.assists} />
             <Stat
               label={r.cs !== null ? "Cl. sheets" : "Rating"}
@@ -1861,7 +1955,7 @@ export function TournamentResult({ g, onNext }: { g: Game; onNext: () => void })
       <Heading
         kicker={t.name}
         title={`${g.player.nation}: ${t.stage}`}
-        age={g.age}
+        age={ageNow(g)}
         season={seasonLabel(g.year)}
       />
       {t.stage === "Winners" && <Confetti />}
@@ -1987,7 +2081,7 @@ export function Legacy({
       <Heading
         kicker={e.kind === "forced" ? "Full time" : "Retired"}
         title="The final whistle"
-        age={g.age}
+        age={ageNow(g)}
         season={`${g.year}`}
       >
         {e.text}
@@ -2039,7 +2133,15 @@ export function Legacy({
                 </>
               ) : (
                 <>
-                  <Stat label="Goals" value={s.goals} />
+                  <Stat
+                    label="Goals"
+                    value={s.goals}
+                    sub={
+                      g.history.some((h) => h.hats)
+                        ? `${g.history.reduce((a, h) => a + (h.hats ?? 0), 0)} hat-tricks`
+                        : undefined
+                    }
+                  />
                   <Stat label="Assists" value={s.assists} />
                   <Stat
                     label={showCs ? "Cl. sheets" : "Seasons"}

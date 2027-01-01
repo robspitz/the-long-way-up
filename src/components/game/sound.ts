@@ -86,8 +86,38 @@ function tone(freq: number, at: number, seconds: number, type: OscillatorType, p
   osc.stop(t + seconds + 0.05);
 }
 
-export function play(kind: "whistle" | "cheer" | "groan" | "trophy"): void {
+/** A seal giving way and a sheet of paper coming out: short, soft, and only with sound on. */
+function letter(): void {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const part = (at: number, seconds: number, freq: number, q: number, peak: number) => {
+    if (!ctx) return;
+    const src = ctx.createBufferSource();
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    src.buffer = buf;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = freq;
+    band.Q.value = q;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t + at);
+    gain.gain.linearRampToValueAtTime(peak, t + at + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + at + seconds);
+    src.connect(band).connect(gain).connect(ctx.destination);
+    src.start(t + at);
+    src.stop(t + at + seconds);
+  };
+  // The crack of the wax, then the rustle.
+  part(0.03, 0.05, 3200, 2.5, 0.09);
+  part(0.14, 0.32, 5200, 0.7, 0.035);
+  part(0.26, 0.26, 2600, 0.8, 0.025);
+}
+
+export function play(kind: "whistle" | "cheer" | "groan" | "trophy" | "letter"): void {
   if (!enabled || !ctx) return;
+  if (kind === "letter") return letter();
   if (kind === "whistle") {
     tone(2700, 0, 0.32, "square", 0.05);
     tone(2850, 0.02, 0.3, "sine", 0.06);

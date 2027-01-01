@@ -211,8 +211,8 @@ export function deadlineCard(d: DeadlineIn): Card {
           0.68,
           [
             d.cross
-              ? `You have never been on a private jet. There are six seats, a bowl of fruit nobody touches and a pilot who says he has 'done a few of these'. A car meets the steps and you are at ${d.club}'s training ground before the evening news, which is showing the plane. Your mum rings to ask if that was you.`
-              : `You have never been in a helicopter. The pilot has, he says, 'done a few of these', and puts you down on ${d.club}'s training pitch inside the hour, flattening a mannequin wall. It is live on the television. Your mum rings to ask if that was you.`,
+              ? `You have never been on a private jet. There are six seats, a bowl of fruit nobody touches and a pilot who says he has 'done a few of these'. A car meets the steps and you are at ${d.club}'s training ground before the evening news, which is showing the plane. Your nan rings to ask if that was you.`
+              : `You have never been in a helicopter. The pilot has, he says, 'done a few of these', and puts you down on ${d.club}'s training pitch inside the hour, flattening a mannequin wall. It is live on the television. Your nan rings to ask if that was you.`,
             { dd: 0, followers: 0.06 },
           ],
           [

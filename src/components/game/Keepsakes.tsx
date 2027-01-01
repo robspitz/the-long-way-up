@@ -1,7 +1,9 @@
+import { ageNow } from "@/game/engine";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Equal, Mail, MailOpen, Trophy } from "lucide-react";
 import { ballonStandings, farewell } from "@/game/ceremony";
-import { getClub, money } from "@/game/core";
+import { clubInfo, getClub, money } from "@/game/core";
+import { NONLEAGUE_IDS } from "@/game/nonleague";
 import { dreamName, dreamVerdict, dreamsFor, sealedLetter } from "@/game/dream";
 import { careerHonours } from "@/game/honours";
 import { frontPage, journal } from "@/game/journal";
@@ -11,7 +13,7 @@ import type { DreamId, Game, Offer, PlayerSetup, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Chip, Crest, Dots, fitWord, Panel, Stat } from "./ui";
 import { FitWords } from "./fit";
-import { useOpening } from "./motion";
+import { OPEN_MS, UNFOLD_MS, useOpening } from "./motion";
 
 const PAPER = "bg-[#efe7d3] text-[#16130f]";
 const ordinal = (n: number) => {
@@ -21,45 +23,103 @@ const ordinal = (n: number) => {
 };
 
 const SEAL_FACE =
-  "inline-flex size-9 items-center justify-center rounded-full bg-[#9c1c14] font-display text-xs font-extrabold text-[#efe7d3] shadow-[inset_0_-3px_0_rgba(0,0,0,0.25),0_2px_6px_rgba(0,0,0,0.4)]";
+  "inline-flex size-9 items-center justify-center rounded-full font-display text-xs font-extrabold shadow-[inset_0_-3px_0_rgba(0,0,0,0.25),0_2px_6px_rgba(0,0,0,0.4)]";
 
-/** A red wax seal, pressed slightly off-centre, as they always are. It can be stamped on, or cracked in two. */
+/** Dark or light lettering, whichever can be read on the wax. */
+function inkOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#efe7d3";
+  const n = parseInt(m[1] ?? "0", 16);
+  const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return lum > 150 ? "#16130f" : "#f7f0dd";
+}
+/** The letters pressed into a seal: a club's initials, or a man's. */
+export function initialsOf(name: string): string {
+  const words = name
+    .replace(/[^\p{L}\p{N} ]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w && !/^(of|the|de|da|del|la|le|and|und|e|y)$/i.test(w));
+  const out = words.length >= 2 ? words.slice(0, 3).map((w) => w[0]).join("") : (words[0] ?? "").slice(0, 3);
+  return out.toUpperCase() || "LWU";
+}
+
+/**
+ * A wax seal in the sender's colours with the sender's initials, pressed slightly off-centre,
+ * as they always are. It can be stamped on, or cracked in two.
+ */
 function Seal({
   className,
   broken = false,
   stamp = false,
+  c1 = "#9c1c14",
+  c2 = "#efe7d3",
+  text = "LWU",
 }: {
   className?: string;
   broken?: boolean;
   stamp?: boolean;
+  c1?: string;
+  c2?: string;
+  text?: string;
 }) {
+  const wax: CSSProperties = {
+    backgroundColor: c1,
+    color: inkOn(c1),
+    outline: `2px solid ${c2}`,
+    outlineOffset: "-4px",
+  };
   if (broken)
     return (
       <span
         aria-hidden="true"
         data-testid="seal-broken"
+        data-seal={text}
         className={cn("relative inline-block size-9 shrink-0 -rotate-6", className)}
       >
         <span
           className={cn(SEAL_FACE, "seal-left absolute inset-0")}
-          style={{ clipPath: "polygon(0 0, 56% 0, 44% 48%, 58% 100%, 0 100%)" }}
+          style={{ ...wax, clipPath: "polygon(0 0, 56% 0, 44% 48%, 58% 100%, 0 100%)" }}
         >
-          LWU
+          {text}
         </span>
         <span
           className={cn(SEAL_FACE, "seal-right absolute inset-0")}
-          style={{ clipPath: "polygon(56% 0, 100% 0, 100% 100%, 58% 100%, 44% 48%)" }}
+          style={{ ...wax, clipPath: "polygon(56% 0, 100% 0, 100% 100%, 58% 100%, 44% 48%)" }}
         >
-          LWU
+          {text}
         </span>
       </span>
     );
   return (
-    <span aria-hidden="true" className={cn(SEAL_FACE, "shrink-0 -rotate-6", stamp && "seal-stamp", className)}>
-      LWU
+    <span
+      aria-hidden="true"
+      data-testid="seal"
+      data-seal={text}
+      style={wax}
+      className={cn(SEAL_FACE, "shrink-0 -rotate-6", stamp && "seal-stamp", className)}
+    >
+      {text}
     </span>
   );
 }
+
+/** The stock a club writes on: heavy cream at the top, a creased brown envelope in non-league. */
+export type PaperKind = "heavy" | "plain" | "kraft";
+export function paperOf(clubId: string, meta: Game["clubMeta"] = {}): PaperKind {
+  const ci = clubInfo(meta, clubId);
+  if (NONLEAGUE_IDS.includes(ci.league.id)) return "kraft";
+  return ci.league.up === null && ci.league.base >= 72 && ci.tier === 1 ? "heavy" : "plain";
+}
+const PAPER_CLS: Record<PaperKind, string> = {
+  heavy: "paper-heavy",
+  plain: `${PAPER} shadow-[0_8px_22px_rgba(0,0,0,0.4)]`,
+  kraft: "paper-kraft shadow-[0_8px_22px_rgba(0,0,0,0.4)]",
+};
+const FLAP_CLS: Record<PaperKind, string> = {
+  heavy: "bg-[linear-gradient(to_bottom,#efe6cd,#e4d9bb)]",
+  plain: "bg-[linear-gradient(to_bottom,#e6dcc2,#dcd1b4)]",
+  kraft: "bg-[linear-gradient(to_bottom,#bb9c6c,#ad8e5f)]",
+};
 
 /**
  * The moving parts of an envelope: the flap, lined in the sender's colours, and the sheet that
@@ -70,17 +130,20 @@ function EnvelopeFx({
   c1,
   c2,
   sheet = true,
+  paper = "plain",
 }: {
   opening: boolean;
   c1: string;
   c2: string;
   sheet?: boolean;
+  paper?: PaperKind;
 }) {
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0">
       <span
         className={cn(
-          "env-flap absolute inset-x-0 top-0 block h-16 rounded-t-xl bg-[linear-gradient(to_bottom,#e6dcc2,#dcd1b4)]",
+          "env-flap absolute inset-x-0 top-0 block h-16 rounded-t-xl",
+          FLAP_CLS[paper],
           opening && "env-flap-open",
         )}
         style={{ "--c1": c1, "--c2": c2 } as CSSProperties}
@@ -113,8 +176,11 @@ export function SealedEnvelope({
   onOpen,
   testId = "envelope",
   terms,
+  big = false,
   children,
 }: {
+  /** A letter that matters (a first club, a way home): it opens slowly enough to be felt. */
+  big?: boolean;
   /** Written on the front: wage, role and length, in that order. */
   terms?: { label: string; value: string }[];
   clubId: string;
@@ -125,27 +191,32 @@ export function SealedEnvelope({
   children?: ReactNode;
 }) {
   // A tap opens it; a second tap while it is opening skips straight to the letter.
-  const { opening, start } = useOpening(onOpen);
+  const ms = big ? OPEN_MS.big : OPEN_MS.quick;
+  const { opening, start } = useOpening(onOpen, ms);
   const club = getClub(clubId);
+  const paper = paperOf(clubId);
   return (
     <button
       type="button"
       onClick={start}
       data-testid={testId}
       data-opening={opening ? "yes" : "no"}
+      data-paper={paper}
+      data-big={big ? "yes" : "no"}
       aria-label={`Open the sealed envelope from ${from}`}
       className={cn(
-        PAPER,
-        "relative block w-full rounded-xl p-4 text-left shadow-[0_8px_22px_rgba(0,0,0,0.4)] transition active:scale-[0.99]",
+        PAPER_CLS[paper],
+        "relative block w-full rounded-xl p-4 text-left transition active:scale-[0.99]",
+        opening && "env-press",
       )}
-      style={{ borderBottom: `4px solid ${club.c1}` }}
+      style={{ borderBottom: `${paper === "heavy" ? 6 : 4}px solid ${club.c1}`, "--env-ms": `${ms}ms` } as CSSProperties}
     >
-      <EnvelopeFx opening={opening} c1={club.c1} c2={club.c2} />
+      <EnvelopeFx opening={opening} c1={club.c1} c2={club.c2} paper={paper} />
       <span className="relative flex flex-wrap items-center gap-3">
         <Crest clubId={clubId} size={44} />
         <span className="min-w-32 flex-[1_1_0%]">
           <span className="block font-sans text-[0.65rem] font-bold tracking-widest text-[#5b554a] uppercase">
-            Sealed offer · private
+            {paper === "kraft" ? "Sealed offer · by hand" : paper === "heavy" ? "Sealed offer · private and confidential" : "Sealed offer · private"}
           </span>
           <FitWords
             as="span"
@@ -154,7 +225,7 @@ export function SealedEnvelope({
           />
           <span className="mt-0.5 block font-serif text-sm text-[#3d382f]">{line}</span>
         </span>
-        <Seal broken={opening} />
+        <Seal broken={opening} c1={club.c1} c2={club.c2} text={initialsOf(club.name)} />
       </span>
       {terms && terms.length > 0 && (
         <span
@@ -192,17 +263,21 @@ export function OfferLetterView({
   g,
   o,
   unfold = false,
+  big = false,
 }: {
   g: Game;
   o: Offer;
   /** Fresh out of its envelope: it unfolds rather than slides in. */
   unfold?: boolean;
+  /** One of the letters that matter: it unfolds a little more slowly. */
+  big?: boolean;
 }) {
   const l = offerLetter(g, o);
   const club = getClub(o.clubId);
   return (
     <article
       data-testid="offer-letter"
+      style={{ "--unfold-ms": `${big ? UNFOLD_MS.big : UNFOLD_MS.quick}ms` } as CSSProperties}
       className={cn(
         PAPER,
         unfold ? "letter-unfold" : "slide-in",
@@ -217,7 +292,7 @@ export function OfferLetterView({
       />
       <div className="flex items-center justify-between gap-3 border-b-2 border-[#16130f] pb-2">
         <div className="min-w-0">
-          <div className="font-display text-xl leading-none font-extrabold uppercase">{l.from}</div>
+          <FitWords as="div" text={l.from} className="font-display text-xl leading-none font-extrabold uppercase" />
           <div className="font-sans text-[0.62rem] font-bold tracking-widest uppercase">
             {o.kind === "renewal" ? "Contract offer" : o.kind === "loan" ? "Loan offer" : "Offer of employment"} · {g.year}
           </div>
@@ -286,7 +361,7 @@ export function FrontPageView({ g, r }: { g: Game; r: Report }) {
           </span>
         )}
         <span className="font-sans text-xs font-bold tracking-wide uppercase">
-          Age {g.age} · {r.leagueName}
+          Age {ageNow(g)} · {r.leagueName}
         </span>
         {p.honour && (
           <span
@@ -325,6 +400,69 @@ export function FrontPageView({ g, r }: { g: Game; r: Report }) {
   );
 }
 
+/**
+ * New terms from the club at the season's end, as a letter of their own: a rise (or a clause
+ * doing its work) is an event, not a line at the bottom of the report.
+ */
+export function TermsLetter({ g, r }: { g: Game; r: Report }) {
+  const t = r.terms;
+  if (!t) return null;
+  const club = getClub(r.clubId);
+  const up = t.to > t.from;
+  const pct = t.from > 0 ? Math.round(Math.abs(t.to / t.from - 1) * 100) : 0;
+  const first = g.player.name.trim().split(" ")[0] ?? g.player.name;
+  const head =
+    t.kind === "promotion" ? "Promotion clause" : t.kind === "relegation" ? "Relegation clause" : "Improved terms";
+  return (
+    <article
+      data-testid="terms-letter"
+      data-kind={t.kind}
+      style={{ "--unfold-ms": `${UNFOLD_MS.big}ms` } as CSSProperties}
+      className={cn(PAPER, "letter-unfold relative overflow-hidden rounded-xl p-4 font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]")}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 block h-1.5"
+        style={{ background: `linear-gradient(90deg, ${club.c1} 50%, ${club.c2} 50%)` }}
+      />
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+        <Crest clubId={r.clubId} size={40} />
+        <div className="min-w-0">
+          <div className="font-sans text-[0.65rem] font-bold tracking-widest text-[#5b554a] uppercase">
+            A letter from the club · {head}
+          </div>
+          <FitWords
+            as="div"
+            text={up ? `A rise of ${pct}%` : `A cut of ${pct}%`}
+            className="font-display text-2xl leading-none font-bold uppercase"
+          />
+        </div>
+        <Seal c1={club.c1} c2={club.c2} text={initialsOf(club.name)} stamp />
+      </div>
+      <div className="mt-3 cells-2 border-y border-[#16130f]/25 py-2 text-center">
+        <span className="grow">
+          <span className="block font-sans text-[0.6rem] font-bold tracking-wider text-[#5b554a] uppercase">
+            You were on
+          </span>
+          <span className="block font-display text-xl font-bold tabular-nums">{money(t.from)} / wk</span>
+        </span>
+        <span className="grow">
+          <span className="block font-sans text-[0.6rem] font-bold tracking-wider text-[#5b554a] uppercase">
+            From now
+          </span>
+          <span className={cn("block font-display text-xl font-bold tabular-nums", up ? "text-[#1d6b3a]" : "text-[#9c1c14]")}>
+            {money(t.to)} / wk
+          </span>
+        </span>
+      </div>
+      <p className="mt-2.5 text-[0.92rem] leading-snug">
+        Dear {first}, {t.why || (up ? "the board has looked at the season you have had and at what you are paid, and has moved the second to match the first." : "the terms of your contract have changed with the club's division.")}
+      </p>
+      <p className="mt-1.5 text-sm text-[#3d382f] italic">The Chairman, {club.name}</p>
+    </article>
+  );
+}
+
 /** The career so far, a page a season, newest first. */
 export function JournalView({ g }: { g: Game }) {
   const j = journal(g);
@@ -339,8 +477,9 @@ export function JournalView({ g }: { g: Game }) {
         <Stat
           label="Earned"
           value={t.earned > 0 ? money(t.earned) : "-"}
-          sub={t.earnedPartial ? "since the journal began" : "in wages"}
+          sub={t.earnedPartial ? "wages since the journal began" : "every wage packet"}
         />
+        <Stat label="In the bank" value={money(t.savings)} sub="what is left of it" />
         <Stat label="Peak value" value={t.peakValue > 0 ? money(t.peakValue) : "-"} />
         <Stat
           label="Peak rating"
@@ -348,6 +487,11 @@ export function JournalView({ g }: { g: Game }) {
           sub={t.peakClub ? `at ${t.peakAge}, ${t.peakClub}` : undefined}
         />
       </div>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground" data-testid="journal-money-note">
+        Earned is every wage packet since the first. In the bank is what is left today, after tax,
+        living, the shop and whatever else happened to it.
+        {!gk && t.hatTricks > 0 ? ` Hat-tricks: ${t.hatTricks}.` : ""}
+      </p>
       {j.entries.length === 0 && (
         <p className="mt-4 rounded-lg border border-border bg-card/70 p-4 text-sm text-muted-foreground" data-testid="journal-empty">
           Nothing written yet. The first page goes in at the end of the first season.
@@ -386,15 +530,21 @@ export function JournalView({ g }: { g: Game }) {
               </div>
             )}
             <dl className="mt-2 space-y-1 text-sm">
+              {e.hat && (
+                <div data-testid="journal-hat">
+                  <dt className="label-caps inline">Hat-trick · </dt>
+                  <dd className="inline">{e.hat.replace(/^a hat-trick /, "").replace(/^in /, "In ")}</dd>
+                </div>
+              )}
               {e.choice && (
-                <div>
-                  <dt className="label-caps inline">Key choice · </dt>
+                <div data-testid="journal-key">
+                  <dt className="label-caps inline">Key moment · </dt>
                   <dd className="inline">{e.choice}</dd>
                 </div>
               )}
               {e.wage !== null && (
-                <div>
-                  <dt className="label-caps inline">Wage · </dt>
+                <div data-testid="journal-wage">
+                  <dt className="label-caps inline">Wage that season · </dt>
                   <dd className="inline tabular-nums">{money(e.wage)} a week</dd>
                 </div>
               )}
@@ -462,7 +612,7 @@ export function DreamPicker({
           data-testid="dream-letter"
           className={cn(PAPER, "slide-in relative rounded-lg p-4 font-serif shadow-[0_6px_18px_rgba(0,0,0,0.35)]")}
         >
-          <Seal key={p.dream ?? "none"} stamp className="absolute top-3 right-3" />
+          <Seal key={p.dream ?? "none"} stamp className="absolute top-3 right-3" text={initialsOf(p.name || "L W U")} />
           <div className="font-sans text-[0.62rem] font-bold tracking-widest uppercase">
             To be opened when I retire
           </div>
@@ -485,7 +635,7 @@ export function SealedDream({ p }: { p: PlayerSetup }) {
       data-testid="sealed-dream"
       className={cn(PAPER, "mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-lg p-3 font-serif")}
     >
-      <Seal stamp />
+      <Seal stamp text={initialsOf(p.name || "L W U")} />
       <p className="text-sm leading-snug">
         In the bottom of your kit bag: the letter you wrote to yourself. Sealed. It is opened the
         day you stop playing, and not before.
@@ -498,7 +648,8 @@ export function SealedDream({ p }: { p: PlayerSetup }) {
 export function DreamLetterPanel({ g }: { g: Game }) {
   const v = dreamVerdict(g);
   const [open, setOpen] = useState(false);
-  const { opening, start } = useOpening(() => setOpen(true));
+  const { opening, start } = useOpening(() => setOpen(true), OPEN_MS.big);
+  const mine = initialsOf(g.player.name);
   if (!v) return null;
   if (!open)
     return (
@@ -507,10 +658,12 @@ export function DreamLetterPanel({ g }: { g: Game }) {
         onClick={start}
         data-testid="dream-sealed"
         data-opening={opening ? "yes" : "no"}
-        className={cn(PAPER, "relative grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl p-4 text-left font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]")}
+        data-big="yes"
+        style={{ "--env-ms": `${OPEN_MS.big}ms` } as CSSProperties}
+        className={cn(PAPER, "relative grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl p-4 text-left font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]", opening && "env-press")}
       >
         <EnvelopeFx opening={opening} c1="#9c1c14" c2="#efe7d3" />
-        <Seal broken={opening} className="relative" />
+        <Seal broken={opening} className="relative" text={mine} />
         <span className="relative">
           <span className="block font-sans text-[0.65rem] font-bold tracking-widest uppercase">
             The letter you wrote at sixteen
@@ -526,6 +679,7 @@ export function DreamLetterPanel({ g }: { g: Game }) {
     <article
       data-testid="dream-verdict"
       data-grade={v.grade}
+      style={{ "--unfold-ms": `${UNFOLD_MS.big}ms` } as CSSProperties}
       className={cn(PAPER, "letter-unfold rounded-xl p-4 font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]")}
     >
       <div className="flex items-center justify-between gap-2 border-b-2 border-[#16130f] pb-1.5">
@@ -752,10 +906,12 @@ export function BallonReveal({ g, onDone }: { g: Game; onDone: () => void }) {
             {winner && (
               <div
                 data-testid="ballon-envelope"
-                className={cn(PAPER, "relative mt-[4.5rem] mb-3 rounded-lg px-3 pt-4 pb-3 text-center font-serif shadow-[0_6px_18px_rgba(0,0,0,0.35)]")}
+                data-big="yes"
+                style={{ "--env-ms": `${OPEN_MS.big}ms`, "--unfold-ms": `${UNFOLD_MS.big}ms` } as CSSProperties}
+                className={cn("paper-heavy relative mt-[4.5rem] mb-3 rounded-lg px-3 pt-4 pb-3 text-center font-serif")}
               >
                 <EnvelopeFx opening sheet={false} c1="#c9961a" c2="#e6c15a" />
-                <div className="letter-unfold relative">
+                <div className="letter-unfold relative" style={{ animationDelay: `${Math.round(OPEN_MS.big * 0.55)}ms` }}>
                   <div className="font-sans text-[0.62rem] font-bold tracking-widest uppercase">
                     And the Ballon d'Or goes to
                   </div>

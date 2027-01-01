@@ -257,3 +257,63 @@ export function dreamVerdict(g: Game): DreamVerdict | null {
     sign: `${f}, aged ${g.age}`,
   };
 }
+
+/**
+ * The letter in the kit bag, once a summer: one line on how the dream stands, until it is done
+ * or the boots are hung up. It throws no dice and changes nothing; it is only there to be read.
+ */
+export function dreamSummerLine(g: Game): string | null {
+  const id = g.player.dream;
+  if (!id || g.ending) return null;
+  const h = g.history;
+  const n = h.length;
+  const has = (t: string) => g.trophies.some((x) => x.name === t);
+  const apps = h.reduce((a, r) => a + r.apps, 0);
+  const goals = h.reduce((a, r) => a + r.goals, 0);
+  const sheets = h.reduce((a, r) => a + (r.cs ?? 0), 0);
+  const bag = [
+    "The letter is still in the bottom of the kit bag, under a shin pad.",
+    "You found the letter again while looking for a stud key.",
+    "The envelope in the kit bag has gone soft at the corners.",
+    "The letter has now survived four kit bags and one flood in a boot room.",
+  ][n % 4];
+  const done = (line: string) => (g.flags["dreamDone"] ? null : ((g.flags["dreamDone"] = g.year), line));
+  if (id === "worldcup")
+    return has("World Cup")
+      ? done(`${bag} It says you would win the World Cup. You have. You leave it sealed anyway: a deal is a deal.`)
+      : g.caps > 0
+        ? `${bag} It says 'win the World Cup'. ${g.caps} cap${g.caps === 1 ? "" : "s"} so far, and a tournament every fourth summer.`
+        : `${bag} It says 'win the World Cup'. ${g.player.nation} have not rung yet. They will need to.`;
+  if (id === "ballon")
+    return has("Ballon d'Or")
+      ? done(`${bag} It says 'Ballon d'Or'. There is one on the sideboard. You leave the letter sealed: a deal is a deal.`)
+      : `${bag} It says 'Ballon d'Or'. You are rated ${Math.round(g.peakOvr)} at your best so far; the men who win it are nearer ninety.`;
+  if (id === "european")
+    return g.trophies.some((t) => /Champions League|European Cup/.test(t.name))
+      ? done(`${bag} It says 'the one with the big ears'. You have held it. The letter stays sealed: a deal is a deal.`)
+      : `${bag} It says 'the European Cup'. ${g.euro ? "You are at least in Europe this year, which is where it is kept." : "First you need a club that plays on those nights."}`;
+  if (id === "oneclub") {
+    const perm = new Set(h.filter((r) => !r.loan).map((r) => r.clubId));
+    return perm.size <= 1
+      ? `${bag} It says 'one club'. ${n} season${n === 1 ? "" : "s"} in, it is still true.`
+      : `${bag} It says 'one club'. It has been ${perm.size}. Sixteen-year-olds do not know what a transfer window is.`;
+  }
+  if (id === "home") {
+    const firstId = firstClubOf(h);
+    return !firstId
+      ? `${bag} It says 'finish where it started'. It has only just started.`
+      : g.clubId === firstId
+        ? `${bag} It says 'finish where it started'. You are still where it started, which makes it easy so far.`
+        : `${bag} It says 'finish at ${getClub(firstId).name}'. They still send a Christmas card.`;
+  }
+  if (id === "numbers") {
+    const t = numbersTarget(g.player.position);
+    const now = t.of === "goals" ? goals : t.of === "sheets" ? sheets : apps;
+    return now >= t.n
+      ? done(`${bag} It says '${t.n} ${t.what}'. You passed it. The letter stays sealed: a deal is a deal.`)
+      : `${bag} It says '${t.n} ${t.what}'. You are on ${now}: ${t.n - now} to go.`;
+  }
+  return g.caps >= 50
+    ? done(`${bag} It says 'fifty caps'. You have ${g.caps}. The letter stays sealed: a deal is a deal.`)
+    : `${bag} It says 'fifty caps'. You have ${g.caps}: ${50 - g.caps} to go.`;
+}

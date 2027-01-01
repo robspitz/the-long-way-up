@@ -136,7 +136,7 @@ const AGENT_STYLES: AgentStyle[] = ["Shark", "Old School", "Family Friend"];
 export const AGENT_BLURB: Record<AgentStyle, string> = {
   Shark: "Gets you more money. Occasionally loses you the deal.",
   "Old School": "Handshakes and long lunches. Steady.",
-  "Family Friend": "Knows your mum. Never walks away, never asks for much.",
+  "Family Friend": "Knows your family. Never walks away, never asks for much.",
 };
 const MENTOR_ROLES = [
   "the kit man who has washed every shirt you've ever worn",
@@ -532,7 +532,7 @@ export function seasonPeople(
           "Dead level, which satisfies nobody, least of all the two of you.",
           "The same number, to the point. The papers have printed it in a box.",
           "Level. He will have checked twice, and so have you.",
-          "Nothing in it. Your mums have agreed not to discuss it in the supermarket.",
+          "Nothing in it. Your families have agreed not to discuss it in the supermarket.",
         ],
         rng,
       )}`;
@@ -660,4 +660,30 @@ function growFollowers(g: Game): number {
   if (g.followers > target * 1.3) return Math.round(g.followers * 0.9);
   if (target <= g.followers) return Math.round(g.followers * 0.985);
   return Math.round(Math.min(g.followers * 2.5, g.followers + (target - g.followers) * 0.3));
+}
+
+/**
+ * The words for the parent this career established (his mum or his dad), and nobody else: a
+ * story never mentions a parent the player has not got.
+ */
+export function parentWords(g: Game): {
+  parent: string;
+  Parent: string;
+  parHe: string;
+  ParHe: string;
+  parHim: string;
+  parHis: string;
+  parSelf: string;
+} {
+  const parent = g.people.family.parent;
+  const mum = parent !== "your dad";
+  return {
+    parent,
+    Parent: parent.replace(/^y/, "Y"),
+    parHe: mum ? "she" : "he",
+    ParHe: mum ? "She" : "He",
+    parHim: mum ? "her" : "him",
+    parHis: mum ? "her" : "his",
+    parSelf: mum ? "herself" : "himself",
+  };
 }

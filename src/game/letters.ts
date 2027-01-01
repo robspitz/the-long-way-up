@@ -58,10 +58,8 @@ export function offerLetter(g: Game, o: Offer): OfferLetter {
   const cur = start ? null : myClub(g);
   const renewal = o.kind === "renewal";
   const yrs = `${o.years} year${o.years === 1 ? "" : "s"}`;
-  const terms =
-    o.kind === "loan"
-      ? `The terms: a loan, your wages as they are (${money(o.wage)} a week), and a place in the squad as ${o.role === "Bench" ? "cover" : `a ${o.role.toLowerCase()}`}.`
-      : `The terms: ${money(o.wage)} a week for ${yrs}, as ${o.role === "Star" ? "the player the side is built around" : o.role === "Starter" ? "a first-team starter" : o.role === "Rotation" ? "a rotation player" : "a squad player, starting on the bench"}${o.fee ? `. We have put ${money(o.fee)} to ${cur?.club.name ?? "your club"}` : ""}${o.clause ? `, with a release clause of ${money(o.clause)}` : ""}.`;
+  // The figures are printed once, on the terms sheet clipped to the letter: the letter itself
+  // is about why, and does not say them again.
   const firstId = firstClubOf(g.history);
   const been = seasonsAt(g.history, o.clubId);
   const open = o.home
@@ -98,12 +96,12 @@ export function offerLetter(g: Game, o: Offer): OfferLetter {
     what: "Money",
     lean: ratio >= 1.08 ? "more" : ratio <= 0.92 ? "less" : "same",
     line: start
-      ? `${money(o.wage)} a week, which is youth terms.`
+      ? "Youth terms, which is where everybody starts."
       : ratio >= 1.08
-        ? `${money(o.wage)} a week against ${money(g.wage)} now: a rise of ${Math.round((ratio - 1) * 100)}%.`
+        ? `A rise of ${Math.round((ratio - 1) * 100)}% on what you are on now.`
         : ratio <= 0.92
-          ? `${money(o.wage)} a week against ${money(g.wage)} now: a cut of ${Math.round((1 - ratio) * 100)}%.`
-          : `${money(o.wage)} a week: about what you are on.`,
+          ? `A cut of ${Math.round((1 - ratio) * 100)}% on what you are on now.`
+          : "About what you are on now.",
   });
   const gap = cur ? ci.rating - cur.rating : 0;
   trade.push({
@@ -119,11 +117,11 @@ export function offerLetter(g: Game, o: Offer): OfferLetter {
             ? `A smaller club than ${cur.club.name}: ${ci.league.name}.`
             : `About the size of ${cur.club.name}: ${ci.league.name}.`,
   });
-  const captain = o.home ? " The armband is yours if you want it; the lad wearing it has been told, and took it well." : "";
+  const captain = o.home ? "The armband is yours if you want it; the lad wearing it has been told, and took it well." : "";
   return {
     from: club,
     to: g.player.name,
-    paras: [`Dear ${first(g.player.name)},`, open, why, `${terms}${captain}`, o.reason],
+    paras: [`Dear ${first(g.player.name)},`, open, why, ...(captain ? [captain] : []), o.reason],
     trade,
     sign: renewal
       ? `The Chairman, ${club}`

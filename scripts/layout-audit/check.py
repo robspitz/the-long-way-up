@@ -203,6 +203,56 @@ async def main():
             await page.get_by_role("button", name="The Long Way Up").click()
             await page.get_by_role("button", name="Try a shot").click()
             await audit(page, "practice")
+        async def terms(page):
+            await expect(page.get_by_test_id("terms-letter")).to_be_visible()
+            await audit(page, "terms-letter", page.get_by_test_id("terms-letter"))
+        async def hat(page):
+            await expect(page.get_by_test_id("front-page")).to_contain_text("hat-trick")
+            await audit(page, "report-hat", page.get_by_test_id("front-stats"))
+        async def kraft(page):
+            env = page.locator('[data-testid="offer-head"][data-paper="kraft"]').first
+            await expect(env).to_be_visible()
+            await audit(page, "envelope-kraft", env)
+            await env.click()
+            await expect(page.get_by_test_id("offer-terms")).to_be_visible()
+            await audit(page, "offer-terms-once", page.get_by_test_id("offer-terms"))
+        async def counter(page):
+            await expect(page.get_by_test_id("renewal-section")).to_contain_text("come most of the way")
+            await audit(page, "renewal-counter", page.get_by_test_id("renewal-section"))
+        async def journal(page):
+            await page.get_by_role("button", name="Scrapbook").click()
+            await page.get_by_role("tab", name="Journal").click()
+            await expect(page.get_by_test_id("journal-money-note")).to_be_visible()
+            await audit(page, "journal-totals")
+            await audit(page, "journal-entry", page.get_by_test_id("journal-hat").first)
+            await page.get_by_role("tab", name=re.compile("Stickers")).click()
+            got = page.locator('[data-testid="sticker"][data-got="true"]').first
+            await got.get_by_role("button").click()
+            await expect(got.get_by_test_id("sticker-back")).to_be_visible()
+            await audit(page, "sticker-back", got)
+        async def training(page):
+            await expect(page.get_by_test_id("plan-focus").first).to_be_visible()
+            await audit(page, "training-focus", page.get_by_test_id("plan-focus-row").first)
+        async def backup(page):
+            await page.get_by_role("button", name="The Long Way Up").click()
+            await page.get_by_test_id("backup-open").click()
+            await page.get_by_test_id("backup-copy").click()
+            await expect(page.get_by_test_id("backup-code")).to_be_visible()
+            await audit(page, "backup", page.get_by_test_id("backup-panel"))
+        async def result(page):
+            await page.get_by_test_id("choice").first.click()
+            out = page.get_by_test_id("outcome")
+            await expect(out).to_be_visible()
+            await expect(page.locator('[data-testid="sticky-bar"][data-flow="true"]')).to_be_visible()
+            await audit(page, "result-continue", out)
+        await run("terms", "report-terms", terms)
+        await run("hat", "report-hat", hat)
+        await run("kraft", "window-nonleague", kraft)
+        await run("counter", "window-counter", counter)
+        await run("journal", "journal-full", journal)
+        await run("training", "phase-training", training)
+        await run("backup", "season-young", backup)
+        await run("result", "season-star", result)
         await run("extras", None, extras)
         await run("home", None, home)
         await run("create", None, create)

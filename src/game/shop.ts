@@ -506,7 +506,7 @@ export const SHOP: ShopItem[] = [
     group: "car",
     tier: 1.5,
     name: "Nearly-new hot hatch",
-    blurb: "Loud exhaust, louder paint, and an insurance quote that made your dad sit down.",
+    blurb: "Loud exhaust, louder paint, and an insurance quote the broker read out twice, to be sure.",
     price: 24000,
     upkeep: 2600,
     minAge: 17,
@@ -719,7 +719,7 @@ export const SHOP: ShopItem[] = [
   {
     id: "fam2b",
     group: "family",
-    name: "A little car for your mum",
+    name: "A little car for the family",
     blurb: "Automatic, with heated seats. In the colour you were told, not the one you chose.",
     price: 16000,
     fx: { morale: 6 },

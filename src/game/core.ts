@@ -254,10 +254,34 @@ export function seasonLabel(year: number): string {
 }
 
 /** Fill [a|b|c] alternations and {token} placeholders. */
+const AN_NOT = /^(uni|use|usu|eur|one$|once$|one-|u-|uk$|ufo|uefa|utili|uten|ura|uru|uzb|ewe)/i;
+const AN_H = /^(hour|honest|honou?r|heir)/i;
+/**
+ * "a" or "an", decided by the word that turned up: a club or a job filled into a sentence
+ * does not know what came before it ("an Accrington Stanley shirt", "a Wrexham one").
+ */
+export function articles(text: string): string {
+  return text.replace(/\b([Aa]) (8\d*|11|18)\b/g, "$1n $2").replace(/\b([Aa])(n?) ([A-Za-z][\w'-]*)/g, (m, a: string, n: string, w: string, at: number) => {
+    // A capital A in mid-sentence is a name (Serie A, Group A), not an article.
+    if (a === "A" && !/(^|[.!?:;,]\s+|["'(\u2018\u201c]\s*|\n\s*|\u00b7\s*)$/.test(text.slice(Math.max(0, at - 3), at)))
+      return m;
+    const caps = w.length > 1 && w === w.toUpperCase();
+    const vowel = (/^[aeiou]/i.test(w) && !AN_NOT.test(w)) || AN_H.test(w);
+    // Initials are said letter by letter (an FA Cup tie, a UEFA man): left as written.
+    if (caps && !/^[AEIO]/.test(w)) return m;
+    if (caps && text === text.toUpperCase()) return vowel === !!n ? m : `${a}${vowel ? (a === "A" ? "N" : "n") : ""} ${w}`;
+    // Initials that begin with a vowel sound take "an" (an AC Milan scout); never the reverse.
+    if (caps) return n ? m : `${a}n ${w}`;
+    return vowel === !!n ? m : `${a}${vowel ? "n" : ""} ${w}`;
+  });
+}
+
 export function fill(text: string, ctx: Record<string, string>, r: Rng): string {
-  return text
-    .replace(/\[([^[\]]*\|[^[\]]*)\]/g, (_, body: string) => pick(r, body.split("|")))
-    .replace(/\{(\w+)\}/g, (m, k: string) => ctx[k] ?? m);
+  return articles(
+    text
+      .replace(/\[([^[\]]*\|[^[\]]*)\]/g, (_, body: string) => pick(r, body.split("|")))
+      .replace(/\{(\w+)\}/g, (m, k: string) => ctx[k] ?? m),
+  );
 }
 
 /** One of several ways of saying it: whichever this career has heard least. */

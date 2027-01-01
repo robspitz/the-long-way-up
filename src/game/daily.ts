@@ -1,7 +1,7 @@
 import { CLUBS } from "./clubs";
 import { rngFrom } from "./core";
 import { BACKGROUNDS, NATIONS, PERSONALITIES, POSITIONS, traitsFor } from "./data";
-import { DAILY_SCORE_CAP, dayBefore } from "./dailyDay";
+import { dayBefore, scoreFromParts, type DailyParts } from "./dailyDay";
 import { careerSummary, newGame } from "./engine";
 import type { Game, PlayerSetup } from "./types";
 
@@ -70,24 +70,36 @@ export function startDaily(name: string, day: string, scored: boolean): Game {
 
 const MAJOR_POT = /title$|Champions League|Libertadores|World Cup|Euros|Copa America/;
 
+/** What the score is made of: counted here, added up by `scoreFromParts` (and again by the server). */
+export function dailyParts(g: Game): DailyParts {
+  const s = careerSummary(g);
+  const top = s.trophies.filter((t) => t.name === "Ballon d'Or" || t.name === "World Cup").length;
+  const major = s.trophies.filter(
+    (t) => t.name !== "Ballon d'Or" && t.name !== "World Cup" && MAJOR_POT.test(t.name),
+  ).length;
+  return {
+    gk: g.player.position === "GK",
+    seasons: s.seasons,
+    age: Math.round(g.age),
+    apps: s.apps,
+    goals: s.goals,
+    cs: s.cs,
+    assists: s.assists,
+    caps: s.caps,
+    intlGoals: s.intlGoals,
+    peak: s.peak,
+    top,
+    major,
+    other: s.trophies.length - top - major,
+  };
+}
+
 /**
  * The daily score: a whole career in one number. Longevity counts, quality counts more,
  * and silverware most of all. Worked out the same way mid-career, as a running total.
  */
 export function dailyScore(g: Game): number {
-  const s = careerSummary(g);
-  const gk = g.player.position === "GK";
-  let pts = s.apps * 2 + (gk ? s.cs * 5 : s.goals * 5) + s.assists * 3;
-  pts += s.caps * 10 + s.intlGoals * 8;
-  pts += Math.round(Math.max(0, s.peak - 50) ** 2 * 3);
-  for (const t of s.trophies)
-    pts +=
-      t.name === "Ballon d'Or" || t.name === "World Cup"
-        ? 2500
-        : MAJOR_POT.test(t.name)
-          ? 600
-          : 250;
-  return Math.max(0, Math.min(DAILY_SCORE_CAP, Math.round(pts)));
+  return scoreFromParts(dailyParts(g));
 }
 
 /** Consecutive days played, counted from the last day and today's date. */

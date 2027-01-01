@@ -362,12 +362,24 @@ export function Heading({
 }
 
 /** Keeps the main button within reach of a thumb, however long the screen above it is. */
-export function StickyBar({ children, className }: { children: ReactNode; className?: string }) {
+export function StickyBar({
+  children,
+  className,
+  inFlow = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Sits under the content instead of floating over it: for a screen whose words must all be read. */
+  inFlow?: boolean;
+}) {
   return (
     <div
       data-testid="sticky-bar"
+      data-flow={inFlow || undefined}
       className={cn(
-        "sticky bottom-0 z-30 -mx-4 mt-4 bg-linear-to-t from-background from-70% to-transparent px-4 pt-5 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+        inFlow
+          ? "-mx-4 px-4 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          : "sticky bottom-0 z-30 -mx-4 mt-4 bg-linear-to-t from-background from-70% to-transparent px-4 pt-5 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
         className,
       )}
     >

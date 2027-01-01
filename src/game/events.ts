@@ -171,28 +171,28 @@ export const EVENTS: CardDef[] = [
   },
   {
     id: "family_house",
-    title: "Mum's House",
+    title: "The House You Grew Up In",
     when: (g) => g.savings > 20000 && g.age >= 19,
-    body: "Your mum mentions, for the third time this month and entirely in passing, that [the boiler's on its way out|the neighbours have had an extension|the stairs are getting a bit much].",
+    body: "{Parent} mentions, for the third time this month and entirely in passing, that [the boiler's on its way out|the neighbours have had an extension|the stairs are getting a bit much].",
     choices: [
       {
         label: "Sort it properly ({cost}).",
         win: [
-          "She says you shouldn't have. She has told the whole street by Sunday. Money well spent.",
+          "{ParHe} says you shouldn't have. {ParHe} has told the whole street by Sunday. Money well spent.",
           { moneyW: -30, morale: 14, fans: 2 },
         ],
       },
       {
         label: "Pay for the repairs ({cost}).",
         win: [
-          "She says it's 'plenty'. There is a very slight pause before 'plenty'.",
+          "{ParHe} says it's 'plenty'. There is a very slight pause before 'plenty'.",
           { moneyW: -6, morale: 6 },
         ],
       },
       {
         label: "Change the subject.",
         win: [
-          "You talk about the football instead. She says 'that's nice, love' in a tone you will be thinking about at 3am.",
+          "You talk about the football instead. {ParHe} says 'that's nice, love' in a tone you will be thinking about at 3am.",
           { morale: -6 },
         ],
       },
@@ -339,7 +339,7 @@ export const EVENTS: CardDef[] = [
         label: "Go on. Be yourself.",
         check: { cat: "ment", diff: 2, bonus: { Showman: 12, Maverick: -6, Professional: 6 } },
         win: [
-          "You come across as funny and normal. A clip does numbers. Your mum listens to all 94 minutes.",
+          "You come across as funny and normal. A clip does numbers. {Parent} listens to all 94 minutes.",
           { media: 12, fans: 6 },
         ],
         lose: [
@@ -742,7 +742,7 @@ export const EVENTS: CardDef[] = [
         label: "Ring home every night.",
         only: ["Quiet"],
         win: [
-          "Your dad doesn't say much, but he's started reading the {club} match reports aloud to your mum. Twice.",
+          "{Parent} doesn't say much, but has started reading the {club} match reports aloud to your nan. Twice.",
           { morale: 10 },
         ],
       },
@@ -780,7 +780,7 @@ export const EVENTS: CardDef[] = [
     title: "First Proper Wage",
     // Once, in the first season the money is real: not three years after it started arriving.
     when: (g) => g.age <= 21 && g.wage >= 600 && (g.flags["waged"] ?? g.year) >= g.year,
-    body: "Your first proper pay packet lands. It is more than your dad earns. [He has seen the payslip and gone for a walk.|Your mum has hidden the payslip from him.|He's asked what you plan to do with it, twice.]",
+    body: "Your first proper pay packet lands. It is more than {parent} earns. [{ParHe} has seen the payslip and gone for a walk.|Your nan has hidden the payslip from {parHim}.|{ParHe} has asked what you plan to do with it, twice.]",
     choices: [
       {
         label: "Save most of it.",
@@ -799,7 +799,7 @@ export const EVENTS: CardDef[] = [
       {
         label: "Take the family out somewhere with tablecloths ({cost}).",
         win: [
-          "Your nan sends the soup back. Your dad insists on leaving the tip himself. Best night of the year.",
+          "Your nan sends the soup back. {Parent} insists on leaving the tip {parSelf}. Best night of the year.",
           { moneyW: -2, morale: 12 },
         ],
       },
@@ -1501,7 +1501,7 @@ export const ABROAD_EVENTS: CardDef[] = [
       {
         label: "Fly the family out ({cost}).",
         win: [
-          "Your mum rearranges the kitchen. Your dad stands on the balcony saying 'not bad, this' for four days. You play your best game the following week.",
+          "{Parent} rearranges the kitchen, then stands on the balcony saying 'not bad, this' for four days. You play your best game the following week.",
           { moneyW: -4, morale: 14, settle: 12, form: 4 },
         ],
       },
@@ -1753,7 +1753,7 @@ export const PART_TIME_EVENTS: CardDef[] = [
   {
     id: "pt_envelope",
     title: "The Envelope",
-    body: "Wages at {club} come in a brown envelope from the treasurer on a Thursday. This Thursday there is no envelope. There is the chairman, who says the [floodlight bill|new boiler|postponed Boxing Day gate] has 'knocked things sideways' and asks whether the lads could wait a fortnight.",
+    body: "Wages at {club} come in a brown envelope from the treasurer on a Thursday. This Thursday there is no envelope. There is the chairman, who says the [floodlight bill|new boiler|postponed bank holiday gate] has 'knocked things sideways' and asks whether the lads could wait a fortnight.",
     choices: [
       {
         label: "Wait. The club's skint, not crooked.",
@@ -1927,7 +1927,7 @@ export const ISRAEL_EVENTS: CardDef[] = [
     id: "isr_heat",
     title: "Thirty-Four at Kick-Off",
     when: (g) => inIsrael(g) && g.clubSeasons <= 2,
-    body: "It is [August|early September|allegedly autumn] and the match starts at half past eight because the afternoon would kill somebody. It is still thirty-four degrees and the air could be wrung out. You grew up training in sideways rain. Your shirt is soaked through in the warm-up.",
+    body: "The match starts at half past eight because the afternoon would kill somebody. It is still thirty-four degrees and the air could be wrung out. You grew up training in sideways rain. Your shirt is soaked through in the warm-up.",
     choices: [
       {
         label: "Do what the locals do: slow down, keep the ball.",
@@ -1972,7 +1972,7 @@ export const ISRAEL_EVENTS: CardDef[] = [
       {
         label: "Tell them the truth: it was that cold.",
         win: [
-          "You describe a Tuesday night away in February. Nobody believes the bit about the pies. Your mother has cooked for forty, and for one evening it is as if you never left.",
+          "You describe a Tuesday night away in February. Nobody believes the bit about the pies. {Parent} has cooked for forty, and for one evening it is as if you never left.",
           { morale: 16, fans: 8, confidence: 6 },
         ],
       },
@@ -2109,7 +2109,7 @@ export const NW_EVENTS: CardDef[] = [
     id: "nw_london",
     title: "London Calling",
     when: (g) => isNW(g) && g.age >= 19,
-    body: "A [London|south-coast|very wealthy London] club has rung your agent with an offer worth [double|nearly triple|a silly multiple of] your wage. Your agent has not stopped pacing. Your mum has said she 'wouldn't dream of interfering', and then interfered for forty minutes.",
+    body: "A [London|south-coast|very wealthy London] club has rung your agent with an offer worth [double|nearly triple|a silly multiple of] your wage. Your agent has not stopped pacing. {Parent} has said {parHe} 'wouldn't dream of interfering', and then interfered for forty minutes.",
     choices: [
       {
         label: "Turn it down. You're not moving for a four-quid coffee.",
@@ -2144,7 +2144,7 @@ export const NW_EVENTS: CardDef[] = [
     id: "nw_family",
     title: "Sunday Dinner",
     when: isNW,
-    body: "Sunday at your mum's, as ever. [Your nan has views on the left-back.|Your uncle has brought a notebook of tactical suggestions.|Your dad has the match on record and a finger on the pause button.] There is enough gravy to float a ferry.",
+    body: "Sunday at {parent}'s, as ever. [Your nan has views on the left-back.|Your uncle has brought a notebook of tactical suggestions.|{Parent} has the match on record and a finger on the pause button.] There is enough gravy to float a ferry.",
     choices: [
       {
         label: "Sit there and take it. Second helpings.",
@@ -2161,10 +2161,10 @@ export const NW_EVENTS: CardDef[] = [
         ],
       },
       {
-        label: "Help your dad with the allotment first.",
+        label: "Help {parent} with the allotment first.",
         only: ["Quiet", "Professional", "Engine"],
         win: [
-          "Two hours of digging in silence. He says 'you did all right Saturday' while looking at a cabbage. You nearly cry.",
+          "Two hours of digging in silence. {ParHe} says 'you did all right Saturday' while looking at a cabbage. You nearly cry.",
           { morale: 14, fitness: 3 },
         ],
       },
@@ -2209,7 +2209,7 @@ export const NW_EVENTS: CardDef[] = [
     id: "nw_mural",
     title: "The Mural",
     when: (g) => isNW(g) && g.meters.fans >= 60,
-    body: "Someone has painted you on the gable end of [a chip shop|a tyre fitter's|the pub by the ground]. It is forty feet high. The likeness is [generous|uncanny from the nose down|closer to your dad, if anything].",
+    body: "Someone has painted you on the gable end of [a chip shop|a tyre fitter's|the pub by the ground]. It is forty feet high. The likeness is [generous|uncanny from the nose down|closer to your uncle, if anything].",
     choices: [
       {
         label: "Go down and thank the artist.",

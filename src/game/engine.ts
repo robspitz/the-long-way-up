@@ -1,3 +1,4 @@
+import { dreamSummerLine } from "./dream";
 import { playableChoice, type Played } from "./playable";
 import { CLUBS, type League } from "./clubs";
 import { CUP_DRAWS, CUP_NEXT } from "./cups";
@@ -12,6 +13,7 @@ import {
 import { originOf } from "./prologue";
 import {
   capFirst,
+  articles,
   attrDefs,
   catAvg,
   clamp,
@@ -126,6 +128,7 @@ import {
   seasonPeople,
   setManager,
   handOver,
+  parentWords,
 } from "./people";
 import {
   ballonPlace,
@@ -208,6 +211,7 @@ import {
   homeCtx,
   jobFor,
   needsHome,
+  drivesHimself,
   partnerJob,
   castOf,
   type Conundrum,
@@ -512,7 +516,7 @@ const REASONS = {
     "Sunshine, a full stadium and a shop window. Their words, in roughly that order.",
   ],
   homecoming: [
-    "A club from home has rung. Your mother already knows, somehow.",
+    "A club from home has rung. {Parent} already knows, somehow.",
     "They want the one who went abroad to come back and show everybody what he learnt.",
     "Home. Hebrew in the dressing room, your aunt in the stand, and nobody asking how to spell your surname.",
   ],
@@ -570,10 +574,10 @@ const REASONS = {
     "Back to the club that knows how you take your tea, and has opinions on why you left.",
   ],
   nw: [
-    "Twenty minutes from your mum's. She has already worked out the bus.",
+    "Twenty minutes from {parent}'s. {ParHe} has already worked out the bus.",
     "You could get there on the tram, which settles it, really.",
     "Their chairman went to school with your uncle. This counts as scouting round here.",
-    "Close enough to home that your dad can watch, and tell you afterwards where you went wrong.",
+    "Close enough to home that {parent} can watch, and tell you afterwards where you went wrong.",
   ],
   renewal: [
     "The club would like to keep you. The offer shows exactly how much.",
@@ -665,7 +669,11 @@ function mkOffer(
     key !== "back"
   )
     key = "nw";
-  const reason = fill(pick(rng, REASONS[key]), { pos: POS_NAME[g.player.position] }, rng);
+  const reason = fill(
+    pick(rng, REASONS[key]),
+    { pos: POS_NAME[g.player.position], ...parentWords(g) },
+    rng,
+  );
   if (ci.league.country === "ISR" && kind !== "renewal") g.flags["isrOffer"] = g.seasonNo;
   offerSeq += 1;
   return {
@@ -1039,6 +1047,37 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
     race.note = `${rv.name} is their other choice for the shirt. Turn it down and he gets the move.`;
     g.notes["race"] = race.clubId;
   }
+  // Staying is not a pay cut: the club reads the other offers too, and comes most of the way
+  // to the best of them. Where it had made no offer and the interest is serious, it makes one.
+  if (g.clubId && !g.parentClubId && p > 0 && ROLE_RANK[g.role] >= 1) {
+    const best = out
+      .filter(
+        (o) =>
+          (o.kind === "transfer" || o.kind === "free") &&
+          !clubInfo(g.clubMeta, o.clubId).league.money,
+      )
+      .sort((x, y) => y.wage - x.wage)[0];
+    if (best) {
+      const keen = longServing(g) || isCaptain(g) ? 0.93 : 0.86;
+      // A club can stretch past its usual top wage to keep a man, but not without limit.
+      const ceiling = Math.max(g.wage, roundMoney(wageBand(cur)[1] * 1.15));
+      const target = Math.min(roundMoney(best.wage * keen), ceiling);
+      const said = `${cur.club.name} know what ${getClub(best.clubId).name} have put on the table, and have come most of the way to it to keep you.`;
+      const ren = out.find((o) => o.kind === "renewal");
+      if (ren) {
+        if (target > ren.wage) {
+          ren.wage = target;
+          ren.note = said;
+        }
+      } else if (!expired && best.wage >= g.wage * 1.25 && target >= g.wage * 1.1) {
+        const o = mkOffer(g, g.clubId, "renewal", side);
+        o.wage = Math.max(o.wage, target);
+        o.years = Math.max(2, o.years);
+        o.note = said;
+        out.unshift(o);
+      }
+    }
+  }
   return out.slice(0, 5);
 }
 
@@ -1211,7 +1250,7 @@ function advanceDeadline(g: Game, rng: Rng) {
     g.meters.trust = clamp(g.meters.trust - 6, 0, 100);
     g.meters.fans = clamp(g.meters.fans - 3, 0, 100);
     g.news = [
-      `The move to ${wanted} collapsed on deadline day. You are still a ${getClub(g.clubId).name} player. ${g.manager} says he 'never doubted your commitment', having watched you leave in a hurry.`,
+      articles(`The move to ${wanted} collapsed on deadline day. You are still a ${getClub(g.clubId).name} player. ${g.manager} says he 'never doubted your commitment', having watched you leave in a hurry.`),
     ];
     g.memories.push({
       year: g.year,
@@ -1413,13 +1452,20 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
       g.news.unshift(
         first
           ? `You have signed for ${getClub(o.clubId).name}. ${pick(rng, [
-              "Your mum has bought four copies of the local paper.",
-              "Your dad has told the man at the garage, the postman and a lady at a bus stop.",
+              `${parentWords(g).Parent} has bought four copies of the local paper.`,
+              "Your uncle has told the man at the garage, the postman and a lady at a bus stop.",
               "Your nan has put the photograph in the window, facing out.",
               "Your old PE teacher has claimed full credit in the staff room.",
-              "Your mum cried, then asked whether they'd be washing your kit or she would.",
+              `${parentWords(g).Parent} cried, then asked whether they'd be washing your kit or ${parentWords(g).parHe} would.`,
             ])}`
-          : `Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}. ${fresh(
+          : `${((): string => {
+              keepKey(
+                g,
+                50,
+                `Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}`,
+              );
+              return "";
+            })()}Signed for ${getClub(o.clubId).name}${o.fee ? ` for ${money(o.fee)}` : " on a free"}. ${fresh(
               g,
               "signed",
               [
@@ -1523,9 +1569,9 @@ export function negotiate(g0: Game, offerId: string, what: "wage" | "clause", rn
       `Thirty years I've been doing this, and I've never once asked for too much. ${ask.replace(/^a /, "A ")}.`,
     ],
     "Family Friend": [
-      `His mum thinks he's worth a bit more, and frankly so do I. Could you do ${ask}?`,
+      `${parentWords(g).Parent.replace(/^Your/, "His")} thinks he's worth a bit more, and frankly so do I. Could you do ${ask}?`,
       `I'm not really an agent, I just don't want him done over. Is ${ask} mad?`,
-      `I promised his dad I'd ask, so I'm asking: ${ask}. Sorry. Is that all right?`,
+      `I promised ${parentWords(g).parent.replace(/^your/, "his")} I'd ask, so I'm asking: ${ask}. Sorry. Is that all right?`,
       `We've talked it over at Sunday dinner, and the table feels it should be ${ask}.`,
     ],
   };
@@ -1696,6 +1742,29 @@ function janAt(g: Game): number {
   return i > 0 ? i : Math.round(g.fixtures.length / 2);
 }
 
+/** Where the year has got to: 0 before the turn of the year (or in summer), 1 after it, 2 once the season is over. */
+export function seasonHalf(g: Game): 0 | 1 | 2 {
+  if (g.phase === "report" || g.phase === "tournamentResult") return 2;
+  if (g.phase === "janNews") return 1;
+  if (g.phase !== "cards") return 0;
+  if (g.cardMode === "tournament" || g.cardMode === "ceremony") return 2;
+  if (g.cardMode !== "season" || !g.fixtures.length) return 0;
+  if (g.flags["jan"] === g.year) return 1;
+  return (g.cards[g.cardIndex]?.at ?? 0) >= janAt(g) ? 1 : 0;
+}
+/** His age today: the birthday falls at the turn of the year, half-way through the season. */
+export const ageNow = (g: Game): number => g.age + (seasonHalf(g) > 0 ? 1 : 0);
+/** What is left on the contract today, which is less in January than it was in August. */
+export function contractLeft(g: Game): string {
+  const n = g.contractYears;
+  if (n <= 0) return "Expired";
+  const yrs = (k: number) => `${k} yr${k > 1 ? "s" : ""} left`;
+  const half = seasonHalf(g);
+  if (half === 0) return yrs(n);
+  if (half === 2) return n === 1 ? "Ends this summer" : yrs(n - 1);
+  return n === 1 ? "6 months left" : n === 2 ? "18 months left" : `${n - 1}½ yrs left`;
+}
+
 /** True when the season has reached the turn of the year and the window has not been. */
 function januaryDue(g: Game): boolean {
   if (g.flags["jan"] === g.year || !g.fixtures.length || !g.clubId || g.age < 17) return false;
@@ -1840,7 +1909,7 @@ function openJanuary(g: Game, rng: Rng, force?: Offer[]): boolean {
     // Nobody rang. The window is still a decision.
     // Whichever of the quiet-window stories this career has heard least, and never last year's.
     const pool = JANUARY_CARDS.filter(
-      (d) => (!d.when || d.when(g)) && (g.notes["janLast"] !== d.id || JANUARY_CARDS.length < 2),
+      (d) => okFor(g, d) && (g.notes["janLast"] !== d.id || JANUARY_CARDS.length < 2),
     );
     const least = Math.min(...pool.map((d) => g.seen[d.id] ?? 0));
     const fewest = pool.filter((d) => (g.seen[d.id] ?? 0) === least);
@@ -2484,8 +2553,7 @@ function peopleCtx(g: Game, rng: Rng): Record<string, string> {
     kid: f.kids[f.kids.length - 1] ?? "the little one",
     newKid: KID_NAMES.find((k) => !f.kids.includes(k)) ?? "the baby",
     again: f.kids.length ? " again" : "",
-    parent: f.parent,
-    Parent: f.parent.replace(/^y/, "Y"),
+    ...parentWords(g),
     friend: pick(rng, FIRST_NAMES),
     memory: mem?.text ?? "a goal nobody else remembers",
     handle: handleOf(g),
@@ -2675,6 +2743,13 @@ export function buildCard(
     ...(TRAIT_KIN[g.player.trait] ?? []),
   ];
   let defs = def.choices.filter((c) => !c.only || c.only.some((o) => gates.includes(o)));
+  // Never a "choice" of one: the option that is out of character is still his to take, at
+  // longer odds than it would be for the man it was written for.
+  const offScript = new Set<(typeof defs)[number]>();
+  if (defs.length < 2 && def.choices.length >= 2) {
+    for (const c of def.choices) if (!defs.includes(c)) offScript.add(c);
+    defs = def.choices.filter((c) => defs.includes(c) || offScript.has(c));
+  }
   const affordable = defs.filter(
     (c) =>
       !(
@@ -2725,13 +2800,17 @@ export function buildCard(
           );
       // Nothing on a football pitch is a certainty: the top end is squeezed.
       if (p > 0.75) p = 0.75 + (p - 0.75) * 0.6;
+      if (offScript.has(c)) p = Math.max(0.12, p - 0.15);
     }
     const own: string[] = [g.player.trait, g.player.personality];
-    const tag = c.only
+    const tag = offScript.has(c)
+      ? null
+      : c.only
       ? (c.only.find((o) => own.includes(o)) ??
         (c.only.some((o) => gates.includes(o)) ? g.player.trait : null))
       : null;
-    const hint = def.curve ? "" : hintFor(c.win[1], c.lose?.[1], g.player.position === "GK");
+    const hint0 = def.curve ? "" : hintFor(c.win[1], c.lose?.[1], g.player.position === "GK");
+    const hint = offScript.has(c) ? [hint0, "not like you"].filter(Boolean).join(" · ") : hint0;
     return {
       label: fill(c.label, cctx, rng),
       tag,
@@ -2792,7 +2871,7 @@ function drawDefs(
       !taken.has(d.id) &&
       (!d.pos || d.pos.includes(g.player.position)) &&
       !(g.player.position === "GK" && GK_SKIP.includes(d.id)) &&
-      (!d.when || d.when(g)) &&
+      okFor(g, d) &&
       // Drink, cards for money and sponsors of that kind wait until he is eighteen.
       !(g.age < 18 && ADULT.includes(d.id)) &&
       // Nobody's mum is in the next room when the next room is in another country.
@@ -2981,13 +3060,72 @@ export function trainingOutlook(g: Game, id: string): TrainingOutlook {
   return { run, mult, rounded, strain, note };
 }
 
+/** What the same one attribute is worth the first, second and third summer running. */
+const FOCUS_FADE = [1, 0.6, 0.3];
+
+export interface FocusOption {
+  /** The attribute, by name. */
+  name: string;
+  /** What it reads today. */
+  now: number;
+  /** Summers in a row spent on it, counting this one. */
+  run: number;
+  /** Roughly what the summer adds to it, in points. */
+  gain: string;
+  note: string | null;
+}
+
+/**
+ * The specific work a summer plan can be spent on: one attribute of the kind the plan trains.
+ * It takes most of the plan's gain for itself and leaves the rest of that kind a little; the
+ * plan's own fade and overtraining still apply, and the same attribute pays less each summer.
+ */
+export function focusOptions(g: Game, id: string): FocusOption[] {
+  const plan = TRAINING.find((t) => t.id === id);
+  if (!plan?.cat || id === "weakfoot") return [];
+  const defs = attrDefs(g.player.position);
+  const look = trainingOutlook(g, id);
+  const ageT = g.age < 24 ? 1 : g.age < 30 ? 0.6 : 0.35;
+  const over = overall(g) >= g.potential ? 0.4 : 1;
+  const names = defs.map(([name], i) => ({ name, i })).filter((x) => defs[x.i]?.[1] === plan.cat);
+  if (names.length < 2) return [];
+  return names.map(({ name, i }) => {
+    const run = (g.notes["focus"] === name ? (g.flags["focusRun"] ?? 0) : 0) + 1;
+    const fade = FOCUS_FADE[Math.min(run, FOCUS_FADE.length) - 1] ?? 0.3;
+    const others = g.attrs.filter((_, k) => defs[k]?.[1] !== plan.cat);
+    const lead = (g.attrs[i] ?? 0) - (others.length ? others.reduce((x, y) => x + y, 0) / others.length : 0);
+    const est = 0.9 * FOCUS_SHARE * ageT * over * look.mult * fade * clamp(1 - (lead - 5) / 10, 0.25, 1);
+    return {
+      name,
+      now: Math.round(g.attrs[i] ?? 0),
+      run,
+      gain: est >= 1.25 ? "about +1 to +2" : est >= 0.6 ? "about +1" : "under +1",
+      note:
+        run >= 3
+          ? "Third summer running on this one thing: very little left in it."
+          : run === 2
+            ? "Second summer running on this: it pays less."
+            : lead > 8
+              ? "Already well ahead of the rest of your game: it has less left to give."
+              : null,
+    };
+  });
+}
+/** How much of a plan's gain the chosen attribute takes, and what is left for the others. */
+const FOCUS_SHARE = 1.7;
+const FOCUS_REST = 0.45;
+
 export function chooseTraining(
   g0: Game,
   id: string,
   rng: Rng,
-  opts: { crisis?: string } = {},
+  opts: { crisis?: string; focus?: string } = {},
 ): Game {
   const g = clone(g0);
+  const focus =
+    opts.focus && focusOptions(g, id).some((f) => f.name === opts.focus) ? opts.focus : null;
+  if (focus) g.notes["planFocus"] = focus;
+  else delete g.notes["planFocus"];
   if (g.flags["preWin"]) {
     // Chosen before the window: it is kept, and done once his club for the season is settled.
     delete g.flags["preWin"];
@@ -3021,6 +3159,26 @@ function train(g: Game, id: string, rng: Rng, opts: { crisis?: string } = {}): v
   } else {
     // A summer off takes the edge off a habit; it does not wipe the slate.
     g.flags["trainRun"] = Math.max(0, (g.flags["trainRun"] ?? 0) - 1);
+  }
+  // The one thing he chose to work on, if he chose one: the same thing pays less each summer.
+  const focus = g.notes["planFocus"];
+  delete g.notes["planFocus"];
+  if (focus && plan?.cat) {
+    g.flags["focusRun"] = (g.notes["focus"] === focus ? (g.flags["focusRun"] ?? 0) : 0) + 1;
+    g.notes["focus"] = focus;
+    g.flags["focusOn"] = g.year;
+  } else {
+    delete g.flags["focusOn"];
+    if (!plan?.cat) g.flags["focusRun"] = Math.max(0, (g.flags["focusRun"] ?? 0) - 1);
+  }
+  if (id === "weakfoot") {
+    g.flags["weakFoot"] = (g.flags["weakFoot"] ?? 0) + 1;
+    if ((g.flags["weakFoot"] ?? 0) >= 2 && g.player.foot !== "Both") {
+      g.player = { ...g.player, foot: "Both" };
+      g.news.push(
+        "Two summers against the garage door have done it: you are, officially, two-footed. The scouting report has been amended in biro.",
+      );
+    }
   }
   g.flags["rounded"] = look.rounded ? g.year : 0;
   g.flags["strain"] = look.strain ? look.run : 0;
@@ -3193,7 +3351,7 @@ export function buildSeason(
           !g.recentEvents.includes(d.id) &&
           (g.seen[d.id] ?? 0) === 0 &&
           d.choices.some((c) => c.win[1].partner === "meet" || c.win[1].kid) &&
-          (!d.when || d.when(g)),
+          okFor(g, d),
       );
       const first = due.length && rng() < 0.5 ? due[Math.floor(rng() * due.length)] : undefined;
       if (first) {
@@ -3219,7 +3377,7 @@ export function buildSeason(
     g.age < 19 || follow ? 0 : seenCurves === 0 ? CURVE_CHANCE : seenCurves === 1 ? 0.003 : 0;
   if (rng() < pCurve) {
     const pool = CURVEBALLS.filter(
-      (d) => !g.curveballs.some((c) => c.id === d.id) && (!d.when || d.when(g)),
+      (d) => !g.curveballs.some((c) => c.id === d.id) && okFor(g, d),
     );
     if (pool.length) {
       const d = pick(rng, pool);
@@ -3235,7 +3393,7 @@ export function buildSeason(
   // Old choices come back, years on, when he has stopped expecting them.
   if (!life.length) {
     const echo = ECHOES.find(
-      (d) => (g.seen[d.id] ?? 0) === 0 && (!d.when || d.when(g)) && !gkSkipsEcho(g, d.id),
+      (d) => (g.seen[d.id] ?? 0) === 0 && okFor(g, d) && !gkSkipsEcho(g, d.id),
     );
     if (echo && rng() < 0.6) life.push(echo);
   }
@@ -3263,7 +3421,7 @@ export function buildSeason(
     const d = [...allMoments, ...RIVAL_MOMENTS].find((m) => m.id === id2);
     if (
       d &&
-      (!d.when || d.when(g)) &&
+      okFor(g, d) &&
       (!d.pos || d.pos.includes(g.player.position)) &&
       !(gk && GK_SKIP.includes(id2)) &&
       !g.recentMoments.slice(-3).includes(id2)
@@ -3350,6 +3508,8 @@ export function buildSeason(
     fix?: number;
     label?: string;
     act?: number;
+    /** The month it is told under, when that is not the month of the game it sits beside. */
+    month?: string;
   }
   const slots: Slot[] = [];
   if (crisis) slots.push({ def: crisis, kind: "crisis", at: 0 });
@@ -3373,12 +3533,21 @@ export function buildSeason(
       g.flags["home"] = g.year;
       g.notes["homeTheme"] = con.theme;
       // A holy day is dated when it falls, not when the fixture list has a gap.
-      const hm = holyMonth(g, con.body);
+      const hm = holyMonth(g, con.body, con.title);
       const hi = hm ? g.fixtures.findIndex((m) => monthName(g, m.m) === hm) : -1;
-      const homeAt = hi >= 0 ? hi : Math.round((quick ? 0.42 : 0.34) * total);
       const homeFrom =
         opts.from !== undefined ? clamp(Math.round(opts.from * total) + 1, 0, total - 1) : 0;
-      slots.push({ def: con, kind: "life", at: Math.max(homeAt, homeFrom), label: "Home" });
+      // A league with no games that month (one that stops for the winter) still has the day:
+      // it is told after the last game, under its own month.
+      const homeAt =
+        hi >= 0 ? hi : hm ? total - 1 : Math.round((quick ? 0.42 : 0.34) * total);
+      slots.push({
+        def: con,
+        kind: "life",
+        at: Math.max(homeAt, homeFrom),
+        label: "Home",
+        ...(hm && (hi < 0 || hi < homeFrom) ? { month: hm } : {}),
+      });
     }
   }
   const fixOf = (d: CardDef) => MOMENT_FIX[d.id] ?? "any";
@@ -3482,7 +3651,7 @@ export function buildSeason(
   const cards: Card[] = opts.lead ? [opts.lead] : [];
   let mi = 0;
   for (const sl of slots) {
-    const month = monthAt(sl.at);
+    const month = sl.month ?? monthAt(sl.at);
     const f = sl.fix !== undefined ? g.fixtures[sl.fix] : undefined;
     const stage =
       sl.kind === "crisis"
@@ -3663,7 +3832,10 @@ function insertFollow(g: Game, id: string, from: Card, rng: Rng): void {
       def,
       g,
       "life",
-      id === "rehab" ? `Rehab · ${monthAt(at)}` : `Real life · ${monthAt(at)}`,
+      id === "rehab"
+        ? `Rehab · ${monthAt(at)}`
+        : // The pre-contract story is a January story wherever the fixture list has got to.
+          `Real life · ${id === "precontract" ? "January" : monthAt(at)}`,
       rng,
       level,
     );
@@ -3861,6 +4033,9 @@ function jumpShip(g: Game, card: Card, rng: Rng): string {
   return `${ci.club.name}, of ${whereOf(g, ci.club.id)}, took you the same afternoon: ${money(o.wage)} a week, ${o.years} year${o.years > 1 ? "s" : ""}, and nobody in a grey suit in the car park.`;
 }
 
+/** Above this, good news moves Morale less and less. */
+export const MORALE_EASE = 55;
+
 export function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: string; good: boolean }[] {
   const d: { label: string; amount: string; good: boolean }[] = [];
   const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -3869,10 +4044,13 @@ export function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: str
     if (v) {
       // The last few points are the hardest: nobody is adored, or delighted, all the time.
       const cur = g.meters[k];
+      // Good news lands softer the happier he already is; bad news always lands in full.
       const eased =
-        v > 0 && k !== "fitness" && cur > 75
-          ? Math.max(1, Math.round(v * Math.max(0.25, (100 - cur) / 25)))
-          : v;
+        v > 0 && k === "morale" && cur > MORALE_EASE
+          ? Math.max(1, Math.round(v * Math.max(0.2, (100 - cur) / (100 - MORALE_EASE))))
+          : v > 0 && k !== "fitness" && cur > 75
+            ? Math.max(1, Math.round(v * Math.max(0.25, (100 - cur) / 25)))
+            : v;
       g.meters[k] = clamp(cur + eased, 0, 100);
       d.push({ label: METER_LABEL[k], amount: sign(eased), good: v > 0 });
     }
@@ -4085,6 +4263,27 @@ export function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: str
 }
 
 /** One tag for each thing a result changed: two Confidence changes are shown as their sum. */
+/**
+ * The bars on a result are read off the bars themselves: every change the choice made is
+ * shown, whatever part of the rules made it, and nothing is shown that did not happen.
+ */
+function trueDeltas(
+  g: Game,
+  deltas: { label: string; amount: string; good: boolean }[],
+  bars0: Record<MeterKey, number>,
+  form0: number,
+): { label: string; amount: string; good: boolean }[] {
+  const bars = new Set<string>([...METERS.map((k) => METER_LABEL[k]), "Form"]);
+  const out: { label: string; amount: string; good: boolean }[] = [];
+  const add = (label: string, now: number, was: number) => {
+    const d = Math.round(now) - Math.round(was);
+    if (d !== 0) out.push({ label, amount: d > 0 ? `+${d}` : `${d}`, good: d > 0 });
+  };
+  for (const k of METERS) add(METER_LABEL[k], g.meters[k], bars0[k]);
+  add("Form", g.form, form0);
+  return [...out, ...deltas.filter((d) => !bars.has(d.label))];
+}
+
 export function mergeDeltas<T extends { label: string; amount: string; good: boolean }>(
   ds: T[],
 ): T[] {
@@ -4123,6 +4322,9 @@ export function choose(g0: Game, idx: number, rng: Rng, hand?: Played): Game {
   const counting = g.cardMode === "season" && g.player.position !== "GK" && g.fixtures.length > 0;
   if (counting) g.flags["offG"] = offGoals(g);
   const goals0 = goalsSoFar(g);
+  // What the bars read before the choice: the result shows exactly how far each one moved.
+  const bars0 = { ...g.meters };
+  const form0 = g.form;
   const work0 = g.work.goals;
   const sheets0 = g.work.cs;
   // The till receipt is for the visit it was printed on.
@@ -4153,6 +4355,27 @@ export function choose(g0: Game, idx: number, rng: Rng, hand?: Played): Game {
       card.personal.who.map((w) => w.name.replace(/^Your /, "your ")).join(" and "),
     ].join("\n");
   const deltas = applyFx(g, out.fx, rng);
+  {
+    const last = !card.act || card.act.n === card.act.of;
+    const final = /\bfinal\b/i.test(`${card.title} ${card.stage}`) && !/semi/i.test(card.stage);
+    const w =
+      card.kind !== "moment" && card.kind !== "tournament"
+        ? card.personal
+          ? 10
+          : 0
+        : final && last
+          ? 60
+          : card.id === "debut"
+            ? 50
+            : card.act && last
+              ? 40
+              : card.id === "po_semi"
+                ? 40
+                : success === true && out.fx.star
+                  ? 20
+                  : 0;
+    if (w > 0) keepKey(g, w, `${card.title}: ${ch.label}`);
+  }
   if (card.kind === "moment" && !card.act) {
     if (success === true && (out.fx.star || (out.fx.form ?? 0) >= 10)) {
       g.work.highlight = card.title;
@@ -4402,7 +4625,7 @@ export function choose(g0: Game, idx: number, rng: Rng, hand?: Played): Game {
   g.outcome = {
     success,
     text,
-    deltas: mergeDeltas(deltas),
+    deltas: mergeDeltas(trueDeltas(g, deltas, bars0, form0)),
     post,
     ...(bigMoment ? { big: true } : {}),
     ...(newPage && newPage !== lastPage ? { page: newPage } : {}),
@@ -4419,24 +4642,39 @@ export function next(g0: Game, rng: Rng): Game {
   return g;
 }
 
+/**
+ * The moment the journal keeps for the season: the biggest thing that happened, not the last
+ * thing he was asked. A final outranks a hat-trick, a hat-trick a debut or a move, and so on down.
+ */
+function keepKey(g: Game, weight: number, text: string): void {
+  if (weight < (g.flags["keyW"] ?? 0)) return;
+  g.flags["keyW"] = weight;
+  g.notes["keyPick"] = text;
+}
+
+/** A story he is eligible for: its own rule, and no driving himself about before seventeen. */
+const okFor = (g: Game, d: CardDef): boolean =>
+  (!d.when || d.when(g)) && (g.age >= 17 || !drivesHimself(d));
+
 /** On to the next card or, when there are none left, the end of whatever this was. */
 function advance(g: Game, rng: Rng): void {
   if (g.cardIndex + 1 < g.cards.length) {
     g.cardIndex += 1;
     if (g.cardMode === "season") {
       playTo(g, g.cards[g.cardIndex]?.at ?? 0, rng);
-      crowd(g);
       checkStakes(g, rng);
       payWeeks(g);
       slump(g, rng);
       bankGoal(g);
+      crowd(g);
+      settleMood(g);
     }
     return;
   }
   if (g.cardMode === "season") bankGoal(g);
   if (g.cardMode === "season" && cupFinalStep(g, rng)) {
-    crowd(g);
     bankGoal(g);
+    crowd(g);
     return;
   }
   if (g.cardMode === "season") crowd(g);
@@ -4455,34 +4693,60 @@ function advance(g: Game, rng: Rng): void {
   } else simulateSeason(g, rng);
 }
 
-/** The most Fan Love can move in one season on results alone, either way. */
-export const CROWD_SWING = 8;
+/**
+ * Ordinary weeks wear the shine off good news and take the sting out of bad: Morale drifts back
+ * towards the middle between stories, so a lift has to be earned again.
+ */
+function settleMood(g: Game): void {
+  const m = g.meters.morale;
+  if (m > 55) g.meters.morale = m - (m - 55) * 0.1;
+  else if (m < 42) g.meters.morale = m + (42 - m) * 0.05;
+  // Nobody is adored for long on what he did in the autumn.
+  const f = g.meters.fans;
+  if (f > 76) g.meters.fans = f - (f - 76) * 0.09;
+}
+
+/** The most Fan Love can move in one season on the football alone, either way. */
+export const CROWD_SWING = 20;
+/** What a crowd expects of a position every game, in tenths: a striker is paid to score. */
+const CROWD_ASK: Record<string, number> = { ST: 2.8, W: 1.9, AM: 1.7, CM: 1, DM: 0.7, FB: 0.7, CB: 0.7, GK: 1.2 };
+/** Tenths of a point of Fan Love for each goal. */
+const CROWD_GOAL = 9.5;
 
 /**
  * Fan Love follows the football as it is played: his goals, clean sheets, the results he was on
- * the pitch for and the form he is in. Counted once a game, in tenths, and capped for the season.
+ * the pitch for and the form he is in, set against what a crowd expects of his position. It
+ * only reads games already settled (who played, who scored), counts each once, in tenths, and
+ * is capped for the season.
  */
 function crowd(g: Game): void {
   if (!g.clubId || !g.fixtures.length) return;
-  const gk = g.player.position === "GK";
+  syncGoals(g);
+  const pos = g.player.position;
+  const gk = pos === "GK";
+  const back = pos === "CB" || pos === "FB" || pos === "DM";
+  const ask = CROWD_ASK[pos] ?? 8;
   let i = g.flags["fanAt"] ?? 0;
   let tenths = g.flags["fanTenths"] ?? 0;
   const moved = g.flags["fanMoved"] ?? 0;
   for (; i < g.fixtures.length; i++) {
     const m = g.fixtures[i];
-    if (!m?.done) break;
+    if (!m?.done || m.app === undefined) break;
     if (!m.app) continue;
-    let d = m.gf > m.ga ? 3 : m.gf < m.ga ? -3 : 0;
-    d += gk ? (m.ga === 0 ? 5 : m.ga >= 3 ? -3 : 0) : Math.min(3, m.mine) * 8;
-    d += g.form >= 62 ? 1 : g.form <= 42 ? -2 : 0;
+    let d = (m.gf > m.ga ? 0.5 : m.gf < m.ga ? -0.6 : 0) - ask;
+    if (gk) d += m.ga === 0 ? 2.4 : m.ga >= 3 ? -0.8 : 0.6;
+    else d += Math.min(3, m.mine) * CROWD_GOAL + (m.mine >= 3 ? 8 : 0);
+    if (back) d += m.ga === 0 ? 1.4 : m.ga >= 3 ? -0.6 : 0;
+    d += g.form >= 62 ? 0.2 : g.form <= 42 ? -0.5 : 0;
     // The last few points of adoration are the hardest to come by.
-    if (d > 0 && g.meters.fans >= 85) d = Math.round(d / 2);
+    const at = g.meters.fans + tenths / 10;
+    if (d > 0 && at >= 82) d *= at >= 92 ? 0.3 : 0.65;
     tenths += d;
   }
   g.flags["fanAt"] = i;
   const whole = Math.trunc(tenths / 10);
   const step = clamp(whole, -CROWD_SWING - moved, CROWD_SWING - moved);
-  g.flags["fanTenths"] = tenths - whole * 10;
+  g.flags["fanTenths"] = Math.round((tenths - whole * 10) * 100) / 100;
   if (step !== 0) {
     g.flags["fanMoved"] = moved + step;
     g.meters.fans = clamp(g.meters.fans + step, 0, 100);
@@ -4610,7 +4874,7 @@ function checkStakes(g: Game, rng: Rng): void {
         !d.summer &&
         !(g.age < 18 && ADULT.includes(d.id)) &&
         (!d.pos || d.pos.includes(g.player.position)) &&
-        (!d.when || d.when(g)),
+        okFor(g, d),
     ).sort((x, y) => (g.seen[x.id] ?? 0) - (g.seen[y.id] ?? 0));
     const fresh0 = pool.filter((d) => (g.seen[d.id] ?? 0) === (g.seen[pool[0]?.id ?? ""] ?? 0));
     const def = fresh0[Math.floor(rng() * 1e6) % Math.max(1, fresh0.length)];
@@ -4642,7 +4906,7 @@ function checkStakes(g: Game, rng: Rng): void {
       ) &&
       (!d.pos || d.pos.includes(g.player.position)) &&
       !(gk && GK_SKIP.includes(d.id)) &&
-      (!d.when || d.when(g)),
+      okFor(g, d),
   );
   const last = card.act || card.id === "survival_day";
   const def =
@@ -4926,6 +5190,11 @@ function develop(
   // The same kind of summer pays less each year it is repeated; old saves count as a first year.
   const fade = trainCat ? fadeOf(g.flags["trainRun"] ?? 1) : 1;
   const rounded = !!trainCat && g.flags["rounded"] === g.year;
+  // Specific work: one attribute takes most of the plan, the rest of its kind a little.
+  const focusName = g.flags["focusOn"] === g.year ? (g.notes["focus"] ?? null) : null;
+  const focusAt = focusName ? defs.findIndex(([name, cat]) => name === focusName && cat === trainCat) : -1;
+  const focusFade = FOCUS_FADE[Math.min(g.flags["focusRun"] ?? 1, FOCUS_FADE.length) - 1] ?? 0.3;
+  const half = g.training === "weakfoot" ? 0.5 : 1;
   const rest = (cat: string) => {
     const o = before.filter((_, k) => defs[k]?.[1] !== cat);
     return o.length ? o.reduce((x, y) => x + y, 0) / o.length : 0;
@@ -4939,7 +5208,8 @@ function develop(
     if (trainCat === cat) {
       // A strength already well ahead of the rest of his game has less left to give.
       const lead = (before[i] ?? 0) - rest(cat);
-      c.train = 0.9 * ageT * over * fade * clamp(1 - (lead - 5) / 10, 0.25, 1);
+      c.train = 0.9 * half * ageT * over * fade * clamp(1 - (lead - 5) / 10, 0.25, 1);
+      if (focusAt >= 0) c.train *= i === focusAt ? FOCUS_SHARE * focusFade : FOCUS_REST;
     }
     if (rounded) c.train += 0.1 * ageT * over;
   });
@@ -4969,7 +5239,7 @@ function develop(
     if (from === to || !c) return;
     const parts: [number, string][] = [
       [c.grow, why],
-      [c.train, "your summer plan"],
+      [c.train, focusAt === i ? `your summer's work on ${name}` : "your summer plan"],
       [c.mom, "big-match moments"],
       [
         Math.abs(c.dec),
@@ -5148,6 +5418,30 @@ function simulateSeason(g: Game, rng: Rng) {
   playTo(g, g.fixtures.length, rng);
   // The last games are settled like every other: as they are played.
   syncGoals(g);
+  // Hat-tricks are counted and named: the best of them is the best day of the year.
+  const hats =
+    g.player.position === "GK" ? [] : g.fixtures.filter((m) => m.done && m.app && m.mine >= 3);
+  const hatBest = [...hats].sort(
+    (a, b) =>
+      Number(b.gf > b.ga) - Number(a.gf > a.ga) ||
+      b.mine - a.mine ||
+      Math.abs(a.gf - a.ga) - Math.abs(b.gf - b.ga),
+  )[0];
+  const hatLine = hatBest
+    ? `${hatBest.mine >= 4 ? `${hatBest.mine} goals` : "a hat-trick"} in the ${hatBest.gf}-${hatBest.ga} ${
+        hatBest.gf > hatBest.ga ? "win" : hatBest.gf < hatBest.ga ? "defeat" : "draw"
+      } ${hatBest.home ? "at home to" : "away at"} ${oppName(hatBest)}`
+    : null;
+  if (hatBest && hatLine) {
+    g.memories.push({
+      year: yearAt(g, g.fixtures.indexOf(hatBest)),
+      text: hatLine,
+      kind: "moment",
+      clubId: g.clubId,
+      good: true,
+    });
+    keepKey(g, 55, `${hatLine.replace(/^a /, "A ")}, and the match ball`);
+  }
   const wageNow = g.wage;
   // The report compares with the wage he started the season on.
   const wageFrom = g.flags["wage0"] || g.wage;
@@ -5421,7 +5715,7 @@ function simulateSeason(g: Game, rng: Rng) {
   if (rating > 0)
     g.meters.fans = clamp(
       // The season's results moved it as they happened; the report adds the verdict on the year.
-      g.meters.fans + (rating - 6.8) * 7 + trophies.length * 6 + (leagueMove === "up" ? 6 : 0),
+      g.meters.fans + (rating - 6.8) * 5 + trophies.length * 4 + (leagueMove === "up" ? 5 : 0),
       0,
       100,
     );
@@ -5430,14 +5724,17 @@ function simulateSeason(g: Game, rng: Rng) {
     0,
     100,
   );
-  g.meters.morale = clamp(
-    g.meters.morale +
-      (55 - g.meters.morale) * 0.3 +
-      (share < 0.3 ? -8 : 3) +
-      (leagueMove === "up" ? 8 : leagueMove === "down" ? -8 : 0),
-    0,
-    100,
+  // Morale settles to what the year deserved: a good one lifts it, a flat or wasted one does not.
+  const moraleTo = clamp(
+    52 +
+      (rating > 0 ? (rating - 6.8) * 22 : -6) +
+      trophies.length * 5 +
+      (share < 0.3 ? -10 : 2) +
+      (leagueMove === "up" ? 8 : leagueMove === "down" ? -10 : 0),
+    20,
+    92,
   );
+  g.meters.morale = clamp(g.meters.morale + (moraleTo - g.meters.morale) * 0.45, 0, 100);
   g.maxFans = Math.max(g.maxFans, g.meters.fans);
   // Confidence follows the football: a good year lifts it, a year on the bench drains it.
   const confTarget =
@@ -5455,7 +5752,8 @@ function simulateSeason(g: Game, rng: Rng) {
   // Adoration fades a little every summer; it has to be earned again.
   for (const k of ["fans", "media", "morale", "trust"] as const) {
     const v = g.meters[k];
-    if (v > 84) g.meters[k] = Math.round(84 + (v - 84) * 0.55);
+    const top = k === "fans" ? 72 : 84;
+    if (v > top) g.meters[k] = Math.round(top + (v - top) * (k === "fans" ? 0.7 : 0.55));
   }
   const c = L.country;
   if (!isHome(g, c)) g.settled[c] = clamp((g.settled[c] ?? 30) + 10, 0, 100);
@@ -5517,6 +5815,20 @@ function simulateSeason(g: Game, rng: Rng) {
     }
     g.role = roleTo;
   }
+  // New terms at the season's end are a letter of their own, not a footnote.
+  const terms =
+    g.wage !== wageNow
+      ? {
+          from: wageNow,
+          to: g.wage,
+          why: wageNote ?? "",
+          kind: (leagueMove === "up" ? "promotion" : leagueMove === "down" ? "relegation" : "improved") as
+            | "promotion"
+            | "relegation"
+            | "improved",
+        }
+      : null;
+  if (terms) wageNote = null;
   if (roleNote) wageNote = wageNote ? `${wageNote} ${roleNote}` : roleNote;
   // Most of it was paid in already, week by week; this is the rest of the year.
   g.savings += Math.max(0, Math.round(wageNow * 52 * KEEP) - (g.flags["paid"] ?? 0));
@@ -5710,8 +6022,9 @@ function simulateSeason(g: Game, rng: Rng) {
     ovr: Math.round(ovr1),
     finish,
     trophies,
-    wage: g.wage,
+    wage: wageNow,
     value: valueTo,
+    ...(hats.length && hatLine ? { hats: hats.length, hat: hatLine } : {}),
     ...(honour ? { honour: honour.name } : {}),
     ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
     ...(won ? { caps: won.caps, intlGoals: won.goals } : {}),
@@ -5807,6 +6120,8 @@ function simulateSeason(g: Game, rng: Rng) {
         ovr1,
         roleFrom,
         verdict,
+        hats: hats.length,
+        hat: hatBest && hatLine ? { line: hatLine, month: monthName(g, hatBest.m) } : null,
       },
       rng,
     ),
@@ -5825,6 +6140,8 @@ function simulateSeason(g: Game, rng: Rng) {
     wageWas: wageNow,
     wageTo: g.wage,
     wageNote,
+    ...(terms ? { terms } : {}),
+    ...(hats.length && hatLine ? { hats: hats.length, hat: hatLine } : {}),
     savingsFrom,
     savingsTo: g.savings,
     finish,
@@ -5856,11 +6173,19 @@ function simulateSeason(g: Game, rng: Rng) {
   // For the journal: how the season read, and the choice he made in it.
   const kept = g.history[g.history.length - 1];
   if (kept) {
-    const sentences = g.report.story.match(/[^.!?]+[.!?]+/g) ?? [g.report.story];
-    kept.note = sentences.slice(0, 2).join("").trim().slice(0, 320);
+    // Whole sentences only: the journal never stops half-way through one.
+    const sentences = g.report.story.match(/[^.!?]+[.!?]+["')]?/g) ?? [g.report.story];
+    let note = (sentences[0] ?? "").trim();
+    for (const x of sentences.slice(1, 3)) if (`${note}${x}`.length <= 340) note = `${note}${x}`;
+    kept.note = note.trim();
     const plan = TRAINING.find((t) => t.id === g.training)?.name;
-    if (g.report.home) kept.choice = `${g.report.home.title}: ${g.report.home.chose}`;
+    const key = g.notes["keyPick"];
+    if (key && (g.flags["keyW"] ?? 0) > 10) kept.choice = key;
+    else if (g.report.home) kept.choice = `${g.report.home.title}: ${g.report.home.chose}`;
+    else if (key) kept.choice = key;
     else if (plan) kept.choice = `Summer plan: ${plan}`;
+    delete g.notes["keyPick"];
+    delete g.flags["keyW"];
   }
   // The academy lad who wants his number: only for a man who has been here a long time.
   if (
@@ -5893,6 +6218,8 @@ interface StoryIn {
   ovr1: number;
   roleFrom: Role;
   verdict: VerdictKey;
+  hats?: number;
+  hat?: { line: string; month: string } | null;
 }
 function story(g: Game, s: StoryIn, rng: Rng): string {
   const club = getClub(g.clubId).name;
@@ -5924,7 +6251,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
       breakthrough: [
         first75
           ? `The year it clicked. ${first} went from a name on the teamsheet to the first name on it: ${s.apps} games for ${club}, ${avg}, and a manager who has stopped pretending he has other options.`
-          : `The year it clicked. ${first} went from hoping for a game to expecting one: ${s.apps} appearances for ${club}, ${avg}, and a manager who has started asking his opinion.`,
+          : `The year it clicked. ${first} went from hoping for a game to expecting one: ${s.apps} appearances for ${club}, ${avg}, and a manager who has ${g.meters.trust >= 60 ? "started asking his opinion" : "stopped looking past him when he names the team"}.`,
         `A breakthrough season. ${s.apps} appearances, ${avg}, and the sort of year after which people at ${club} start sentences with 'I always said'.`,
         `This was the season ${first} stopped being a prospect. ${s.apps} games for ${club}, ${avg}, and his name spelt right in the programme at last.`,
       ],
@@ -5992,7 +6319,13 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
       ),
     );
   const hiM = g.notes["hiMonth"];
-  if (g.work.highlight && hiM)
+  if (s.hat && !g.work.cupWon) {
+    parts.push(
+      `The best day of it came in ${s.hat.month}: ${s.hat.line}, and the match ball to prove it.${
+        (s.hats ?? 1) > 1 ? ` It was one of ${s.hats} hat-tricks.` : ""
+      }`,
+    );
+  } else if (g.work.highlight && hiM)
     parts.push(
       `The best day of it came in ${hiM}: "${g.work.highlight}", already improving in the retelling.`,
     );
@@ -6010,7 +6343,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
         rng,
       ),
     );
-  else if (g.work.lowlight)
+  else if (g.work.lowlight && !s.hat)
     parts.push(
       fresh(
         g,
@@ -6088,7 +6421,7 @@ function story(g: Game, s: StoryIn, rng: Rng): string {
       pick(rng, ["The legs are beginning to file objections.", "Time, as ever, is unbeaten."]),
     );
   if (g.age >= 37 && s.apps > 0) parts.push(`He is ${g.age}. Somebody should probably tell him.`);
-  return parts.join(" ");
+  return articles(parts.join(" "));
 }
 
 /* -------------------------------------------------------------- tournament */
@@ -6360,6 +6693,9 @@ function startSummer(g: Game, rng: Rng) {
   }
   // What staying has earned, before anybody else rings.
   g.news.push(...loyaltySummer(g));
+  // The dream he sealed at sixteen: one line a summer on how it stands.
+  const dreamLine = dreamSummerLine(g);
+  if (dreamLine) g.news.push(dreamLine);
   g.offers = fairBids(g, generateOffers(g, rng));
   g.fixtures = [];
   g.training = null;
@@ -6499,7 +6835,7 @@ export function legacyTitle(g: Game): { title: string; blurb: string } {
       return {
         title: "King of the North West",
         blurb:
-          "The world came calling and you let it ring. Everything you won, you won within an hour of your mum's.",
+          "The world came calling and you let it ring. Everything you won, you won within an hour of home.",
       };
     if (s.permClubs.length === 1 && s.seasons >= 10)
       return {
@@ -6937,5 +7273,6 @@ export function safeStep(g: Game, fn: (s: Game, rng: Rng) => Game): { g: Game; e
 export function step(g: Game, fn: (s: Game, rng: Rng) => Game): Game {
   const r = rngFrom(g.rngState);
   const n = fn(g, r.rng);
-  return { ...n, rngState: r.state() };
+  // News is written in many places: "a" and "an" are settled once, on the way out.
+  return { ...n, news: n.news.map(articles), rngState: r.state() };
 }

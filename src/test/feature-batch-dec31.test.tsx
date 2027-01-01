@@ -205,7 +205,7 @@ describe("2. the prologue", () => {
 describe("3. a one-club career", () => {
   it("a man who stays is offered a better deal a year early, every time", () => {
     let asked = 0;
-    stayer(11, 14, "stockport-county", (g) => {
+    stayer(16, 14, "stockport-county", (g) => {
       if (g.contractYears !== 1 || g.clubSeasons < 3 || g.role === "Bench" || g.parentClubId)
         return;
       asked++;
@@ -218,7 +218,7 @@ describe("3. a one-club career", () => {
   }, 180_000);
 
   it("can be played from sixteen to a stand with his name on it, at one club", () => {
-    const g = stayer(11, 16, "stockport-county");
+    const g = stayer(16, 16, "stockport-county");
     const s = careerSummary(g);
     expect(s.permClubs).toEqual(["stockport-county"]);
     expect(g.clubSeasons).toBeGreaterThanOrEqual(15);

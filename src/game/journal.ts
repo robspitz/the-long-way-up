@@ -89,12 +89,16 @@ export function fanQuotes(seed: number, key: number, mood: Mood, n: number): str
 }
 
 const surname = (g: Game) => (g.player.name.trim().split(" ").pop() || g.player.name).toUpperCase();
-const statsLine = (r: { apps: number; goals: number; assists: number; cs: number | null; rating: number }, gk: boolean) =>
+const statsLine = (
+  r: { apps: number; goals: number; assists: number; cs: number | null; rating: number; hats?: number },
+  gk: boolean,
+) =>
   [
     `${r.apps} game${r.apps === 1 ? "" : "s"}`,
     gk ? null : `${r.goals} goal${r.goals === 1 ? "" : "s"}`,
     gk ? null : `${r.assists} assist${r.assists === 1 ? "" : "s"}`,
     r.cs !== null ? `${r.cs} clean sheet${r.cs === 1 ? "" : "s"}` : null,
+    !gk && r.hats ? `${r.hats} hat-trick${r.hats === 1 ? "" : "s"}` : null,
     r.apps > 0 ? `${r.rating.toFixed(2)} average` : null,
   ]
     .filter(Boolean)
@@ -169,6 +173,9 @@ export interface JournalEntry {
   stats: string;
   finish: string;
   choice: string | null;
+  /** The best of the season's hat-tricks, in words. */
+  hat: string | null;
+  /** The wage he was actually paid that season, not what was agreed after it. */
   wage: number | null;
   quote: string;
   trophies: string[];
@@ -184,6 +191,9 @@ export interface Journal {
     cs: number | null;
     trophies: number;
     earned: number;
+    /** What is in the bank today: what is left of the wages after living, tax and spending. */
+    savings: number;
+    hatTricks: number;
     /** Some seasons were played before wages were written down. */
     earnedPartial: boolean;
     peakValue: number;
@@ -229,6 +239,7 @@ export function journal(g: Game): Journal {
       stats: statsLine(r, gk),
       finish: r.finish,
       choice: r.choice ?? (life ? life.text : null),
+      hat: r.hat ?? null,
       wage: r.wage ?? null,
       quote: fanQuotes(g.seed, i, moodOf(r), 1)[0] ?? "",
       trophies: r.trophies,
@@ -253,6 +264,8 @@ export function journal(g: Game): Journal {
       cs: h.some((r) => r.cs !== null) ? h.reduce((a, r) => a + (r.cs ?? 0), 0) : null,
       trophies: g.trophies.length,
       earned: paid.reduce((a, r) => a + (r.wage ?? 0) * 52, 0),
+      savings: Math.round(g.savings),
+      hatTricks: h.reduce((a, r) => a + (r.hats ?? 0), 0),
       earnedPartial: paid.length < h.length,
       peakValue,
       peakOvr: Math.round(g.peakOvr),

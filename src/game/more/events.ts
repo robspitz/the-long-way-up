@@ -446,7 +446,7 @@ export const MORE_EVENTS: CardDef[] = [
   card(
     "x_boo_boys",
     "Section 114",
-    "There is a corner of the home end that has decided it is your fault. Every loose touch gets a groan with your name on it. Today your [mum|dad|nan] was sitting four rows in front of them.",
+    "There is a corner of the home end that has decided it is your fault. Every loose touch gets a groan with your name on it. Today {parent} was sitting four rows in front of them.",
     [
       [
         "Answer them on the pitch.",
