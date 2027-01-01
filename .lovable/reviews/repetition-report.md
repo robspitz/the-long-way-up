@@ -78,24 +78,24 @@ Memory comes from a completed choice, not a card merely dealt. Examples: “Your
 
 ## After: same 300 seeds
 
-7,697 seasons, 63,885 cards/outcomes, 213 per career.
+7,643 seasons, 63,323 cards/outcomes, 211 per career.
 
 | Measure | Before | After | Target |
 |---|---:|---:|---:|
-| Repeated situation/version | 32.8% | **13.9%** | <20% |
-| Repeated outcome words | 12.7% | **5.4%** | <8% |
+| Repeated situation/version | 32.8% | **14.2%** | <20% |
+| Repeated outcome words | 12.7% | **5.5%** | <8% |
 | Same title/body | 5.0% | 2.6% | — |
-| Same card/choice/result | 22.6% | 8.7% | — |
-| Same situation inside four seasons | 10.6% | 0.7% | Forced occasions only |
+| Same card/choice/result | 22.6% | 9.0% | — |
+| Same situation inside four seasons | 10.6% | 0.5% | Forced occasions only |
 
-**Measurement distinction:** after the rewrite, “card” means its situation/version, not just its internal slot ID. Slot IDs deliberately stay the same. Counting IDs alone is **32.6%** after (32.8% before), not under 20%. Players meet different situations in those slots, not renamed duplicates. Repeated outcome words are 5.4% independently of that distinction.
+**Measurement distinction:** after the rewrite, “card” means its situation/version, not just its internal slot ID. Slot IDs deliberately stay the same. Counting IDs alone is **32.6%** after (32.8% before), not under 20%. Players meet different situations in those slots, not renamed duplicates. Repeated outcome words are 5.5% independently of that distinction.
 
 | Age | Repeated cards before | Repeated situations after |
 |---|---:|---:|
 | 16–21 | 4.0% | 0.2% |
-| 22–27 | 22.7% | 3.2% |
-| 28–32 | 41.9% | 17.2% |
-| 33+ | 55.8% | 30.1% |
+| 22–27 | 22.7% | 3.4% |
+| 28–32 | 41.9% | 19.0% |
+| 33+ | 55.8% | 30.2% |
 
 The oldest careers still repeat most. New-card writing is held at five examples for Rob's OK.
 
@@ -104,7 +104,7 @@ The oldest careers still repeat most. New-card writing is held at five examples 
 | Item | Evidence | Still open |
 |---|---|---|
 | Rewrites | All 128 registered versions reached in 150 careers; zero unfilled tokens | Real-player writing judgement |
-| Five earlier continuity fixes | 300 careers / 7,697 seasons: zero false Europe lines, duplicate manager arrivals, departed players returning, wrong games-left lines | None found |
+| Five earlier continuity fixes | 300 careers / 7,643 seasons: zero false Europe lines, duplicate manager arrivals, departed players returning, wrong games-left lines | None found |
 | Spacing / memory / saves | New tests include exact counts and an old-save fixture played to retirement | Real Safari/device save-loss check separate |
 | Narrow phone layout | 650 screen/size checks across every main screen at 320–412px, including 130–150% text: zero problems | Real Android/iPhone still needed |
 | Full suite | Final complete run result in closing reply | — |

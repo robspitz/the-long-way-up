@@ -3498,6 +3498,7 @@ export function buildSeason(
       okFor(g, d) &&
       (!d.pos || d.pos.includes(g.player.position)) &&
       !(gk && GK_SKIP.includes(id2)) &&
+      (["derby", "contract_year", "back_again", "debut", "pen_first"].includes(id2) || !tooSoon(g, id2)) &&
       !g.recentMoments.slice(-3).includes(id2)
     ) {
       forced.push(d);
@@ -3811,6 +3812,16 @@ export function buildSeason(
       inj.at = Math.min(total, sl.at + 1);
       inj.stage = `Treatment room · ${month}`;
       cards.push(inj);
+    }
+  }
+
+  // A draw belongs immediately before its tie, even when another moment shares its fixture index.
+  for (const [tie, draw] of Object.entries(CUP_DRAWS)) {
+    const ti = cards.findIndex((c) => c.id === tie);
+    const di = cards.findIndex((c) => c.id === draw.id);
+    if (di >= 0 && ti > di + 1) {
+      const [d] = cards.splice(di, 1);
+      if (d) cards.splice(ti - 1, 0, d);
     }
   }
 
@@ -5069,6 +5080,7 @@ function checkStakes(g: Game, rng: Rng): void {
     const pool = EVENTS.filter(
       (d) =>
         !have.has(d.id) &&
+        !tooSoon(g, d.id) &&
         !EXPIRY_CARDS.includes(d.id) &&
         !d.summer &&
         !(g.age < 18 && ADULT.includes(d.id)) &&
@@ -5097,6 +5109,7 @@ function checkStakes(g: Game, rng: Rng): void {
   const pool = [...MOMENTS, ...(gk ? GK_MOMENTS : [])].filter(
     (d) =>
       !used.has(d.id) &&
+      !tooSoon(g, d.id) &&
       !STAKE_NEEDS[d.id] &&
       !EXPIRY_CARDS.includes(d.id) &&
       !FIRST_GAMES.includes(d.id) &&

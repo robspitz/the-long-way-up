@@ -390,7 +390,11 @@ describe("5. the play-offs: score strip, final and season page", () => {
     s0.player.position = "GK";
     const g = next(choose(s0, 0, win), win);
     const labels = (currentCard(g)?.choices ?? []).map((c) => c.label).join(" ");
-    expect(labels).toMatch(/cross|hands/);
+    // Keeper versions cover gloves, walls and kicks as well as the original cross/hands story.
+    const c = currentCard(g);
+    if (c?.v) expect(c.v).toMatch(/^gk_/);
+    else expect(labels).toMatch(/cross|hands/);
+    expect(`${c?.body} ${labels}`).toMatch(/cross|hands|gloves|goal kick|wall/);
     expect(labels).not.toMatch(/tackle/);
   });
 });
