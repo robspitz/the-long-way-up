@@ -165,3 +165,10 @@ Open from the release brief:
 - [x] Full regression suite clean: 448/448 tests, 42/42 files (full run 15:07 UTC)
 - [x] Final browser audit: 44 screens × 10 phone-size/font combinations = 440 checks, 0 problems; screenshots at 360px normal/large text and 390px
 - [ ] Rob to decide on publishing (likely after midnight UK)
+
+## Better than live (1 Jan 2027, evening) - PREVIEW ONLY, not published
+- [x] Animated envelopes and letters: offers, dream letter (sealed and reopened), Ballon d'Or winner; skippable, reduced-motion safe
+- [x] Surprise me: every tap shows a new player and rolls new first-club offers; works without typing a name
+- [x] Preview compared with the live site and the live code (scripts/live-compare.ts): pace, creation, offers, Daily, Start at your club, shop, live-made saves, standing rules
+- [x] Creation by hand back to live's four taps (dream skippable from the third screen)
+- [ ] Rob to decide on publishing (after midnight UK: a Daily played to the same decisions can score higher under the new cups)

@@ -1,8 +1,9 @@
 import { FitWords } from "./fit";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ORIGINS, originOf } from "@/game/prologue";
-import { surpriseFill } from "@/game/create";
-import { getClub, getLeague } from "@/game/core";
+import { randomSeed, surpriseFill } from "@/game/create";
+import { getClub, getLeague, rngFrom } from "@/game/core";
+import { dreamName } from "@/game/dream";
 import { ArrowLeft, ArrowRight, Shuffle } from "lucide-react";
 import { BACKGROUNDS, MODES, PACES, PERSONALITIES, POSITIONS, traitsFor } from "@/game/data";
 import type { Challenge } from "@/game/challenges";
@@ -68,7 +69,8 @@ export function Create({
   keeping = null,
   startClub = null,
 }: {
-  onDone: (p: PlayerSetup) => void;
+  /** The second value is the dice "Surprise me" rolled, or null to let the career roll its own. */
+  onDone: (p: PlayerSetup, seed: number | null) => void;
   onBack: () => void;
   /** The last saved career name on this device; empty or null means there is no saved career. */
   keeping?: string | null;
@@ -92,7 +94,13 @@ export function Create({
     pace: "full",
   });
   // What the player has picked himself: "Surprise me" leaves those alone.
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set());
+  // A returning player's own name counts as picked; an empty field is the dice's to fill.
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(previousName ? ["name"] : []));
+  // The dice "Surprise me" last rolled: they deal the first offers too, so each tap changes those.
+  const [seed, setSeed] = useState<number | null>(null);
+  const [rolls, setRolls] = useState(0);
+  // A career started from a seed code or a challenge keeps the dice it was sent.
+  const fixedDice = seedCode !== null;
   const set = <K extends keyof PlayerSetup>(k: K, v: PlayerSetup[K]) => {
     setChosen((c) => new Set(c).add(k));
     setP((o) => {
@@ -104,11 +112,28 @@ export function Create({
     });
   };
   const named = p.name.trim().length > 0;
-  // Fills in everything he hasn't answered and goes straight to the last question.
+  // Rerolls everything he hasn't answered himself, and the dice that deal his first offers.
   const surprise = () => {
-    setP((o) => surpriseFill(o, chosen));
-    setStep(2);
+    const dice = randomSeed();
+    const mine = new Set(chosen);
+    if (!p.name.trim()) mine.delete("name");
+    setP((o) => surpriseFill(o, mine, rngFrom((dice ^ 0x5bd1e995) >>> 0).rng));
+    if (!fixedDice) setSeed(dice);
+    setRolls((n) => n + 1);
+    setStep(0);
+    window.scrollTo({ top: 0 });
   };
+  const rolled: [string, string][] = [
+    ["Name", p.name],
+    ["Nationality", p.nation],
+    ["Position", POSITIONS.find((x) => x.id === p.position)?.name ?? p.position],
+    ["Foot", p.foot],
+    ["Your thing", p.trait],
+    ["Personality", p.personality],
+    ["Came from", p.background],
+    ["Started", ORIGINS.find((o) => o.id === originOf(p))?.name ?? ""],
+    ["Dream", dreamName(p) ?? "No dream"],
+  ];
   const pos = POSITIONS.find((x) => x.id === p.position);
   const chosenClub = startClub ? getClub(startClub) : null;
   const chosenLeague = chosenClub ? getLeague(chosenClub.league) : null;
@@ -131,6 +156,48 @@ export function Create({
         ))}
       </div>
 
+      {step === 0 && rolls > 0 && (
+        <Panel className="mb-3 border-primary">
+          <div data-testid="surprise-card" data-roll={rolls} data-dice={seed ?? "fixed"}>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="label-caps flex items-center gap-1.5 text-primary">
+                <Shuffle key={rolls} className="dice-in size-4" aria-hidden="true" />
+                The dice say · Roll {rolls}
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="min-h-8 text-sm font-semibold text-foreground/80 underline underline-offset-4"
+              >
+                Change something
+              </button>
+            </div>
+            <dl key={rolls} className="mt-2 flex flex-wrap gap-1.5" aria-live="polite">
+              {rolled.map(([what, value], i) => (
+                <div
+                  key={what}
+                  data-testid={`rolled-${what.toLowerCase().replace(/ /g, "-")}`}
+                  style={{ "--i": i } as CSSProperties}
+                  className="dice-in max-w-full rounded-lg border border-input bg-secondary/60 px-2 py-1"
+                >
+                  <dt className="label-caps">{what}</dt>
+                  <dd className="flex items-center gap-1.5 font-display text-sm leading-tight font-bold uppercase">
+                    {what === "Nationality" && <Flag nation={value} size={18} />}
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-sm text-foreground/85" data-testid="surprise-dice-note">
+              {fixedDice
+                ? "The clubs stay as the code says: a seeded career keeps its dice."
+                : chosenClub
+                  ? `${chosenClub.name} stay your first club. Everything after that has been reshuffled.`
+                  : "Different clubs will write to you, too: the dice behind the first offers were rolled again."}
+            </p>
+          </div>
+        </Panel>
+      )}
       {step === 0 && (
         <Panel className="mb-3 border-primary/40">
           <p className="text-sm text-foreground/85" data-testid="keeping-note">
@@ -396,11 +463,22 @@ export function Create({
         {step === 0 && (
           <button
             type="button"
-            disabled={!named}
             onClick={surprise}
+            data-testid="surprise"
             className="mb-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-input bg-secondary px-4 font-display text-base font-bold uppercase tracking-wider text-foreground disabled:opacity-40"
           >
-            <Shuffle className="size-4" /> Surprise me with the rest
+            <Shuffle className="size-4" /> {rolls ? "Surprise me again" : "Surprise me with the rest"}
+          </button>
+        )}
+        {step === 2 && !p.dream && (
+          // The dream is optional: nobody who does not want one pays a tap for it.
+          <button
+            type="button"
+            data-testid="skip-dream"
+            onClick={() => onDone(p, seed)}
+            className="mb-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-input bg-secondary px-4 text-center font-display text-base font-bold uppercase tracking-wider text-foreground"
+          >
+            Sign the forms now · no dream
           </button>
         )}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
@@ -412,12 +490,14 @@ export function Create({
             <ArrowLeft className="size-5" />
             <span className="sr-only">Back</span>
           </Btn>
-          {step < STEPS.length - 1 ? (
+          {step === 0 && rolls > 0 && named ? (
+            <Btn onClick={() => onDone(p, seed)}>Sign the forms</Btn>
+          ) : step < STEPS.length - 1 ? (
             <Btn disabled={step === 0 && !named} onClick={() => setStep(step + 1)}>
               Next <ArrowRight className="size-5" />
             </Btn>
           ) : (
-            <Btn onClick={() => onDone(p)}>
+            <Btn onClick={() => onDone(p, seed)}>
               {p.dream ? "Seal it and sign the forms" : "Skip the dream and sign the forms"}
             </Btn>
           )}

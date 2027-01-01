@@ -320,7 +320,7 @@ function OfferCard({
       )}
       {open && (
         <div data-testid="offer-details">
-          <OfferLetterView g={g} o={o} />
+          <OfferLetterView g={g} o={o} unfold />
           <div className="mt-3 cells-3">
             <Stat label="Wage / wk" value={money(o.wage)} />
             <Stat

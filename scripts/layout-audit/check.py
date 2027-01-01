@@ -37,7 +37,8 @@ async def main():
             await page.goto(APP, wait_until="domcontentloaded")
             await expect(page.get_by_role("button", name="Start a career").or_(page.get_by_role("button", name="Continue career")).first).to_be_visible()
             if save:
-                await page.evaluate("([k, v]) => localStorage.setItem(k, v)", [KEY, save_text(save)])
+                # The app writes its own (empty) save 200ms after it starts: put ours in after that.
+                await page.evaluate("async ([k, v]) => { await new Promise(r => setTimeout(r, 500)); localStorage.setItem(k, v); }", [KEY, save_text(save)])
                 await page.reload(wait_until="domcontentloaded")
                 await expect(page.get_by_role("button", name="Continue career")).to_be_visible(timeout=45_000)
                 await page.get_by_role("button", name="Continue career").click()
@@ -98,6 +99,14 @@ async def main():
             await page.get_by_role("button", name="Seal it and sign the forms").click()
             await expect(page.get_by_test_id("sealed-dream")).to_be_visible()
             await audit(page, "first-offers")
+        async def surprise(page):
+            await page.get_by_role("button", name="Start a career").click()
+            await page.get_by_test_id("surprise").click()
+            await expect(page.get_by_test_id("surprise-card")).to_have_attribute("data-roll", "1")
+            await audit(page, "surprise")
+            await page.get_by_test_id("surprise").click()
+            await expect(page.get_by_test_id("surprise-card")).to_have_attribute("data-roll", "2")
+            await audit(page, "surprise-again", page.get_by_test_id("surprise-card"))
         async def season(page, name):
             await expect(page.get_by_test_id("season-strip")).to_be_visible()
             await audit(page, name)
@@ -141,6 +150,8 @@ async def main():
             rev = page.get_by_test_id("ballon-reveal")
             await expect(rev).to_have_attribute("data-done", "yes", timeout=25_000)
             await audit(page, "ballon", rev)
+            await expect(page.get_by_test_id("ballon-envelope")).to_be_visible()
+            await audit(page, "ballon-envelope", page.get_by_test_id("ballon-envelope"))
         async def legacy(page):
             lg = page.get_by_test_id("legend")
             await expect(lg).to_be_visible()
@@ -178,6 +189,7 @@ async def main():
         await run("extras", None, extras)
         await run("home", None, home)
         await run("create", None, create)
+        await run("surprise", None, surprise)
         await run("daily", None, daily)
         await run("season-young", "season-young", young)
         await run("season-star", "season-star", star)

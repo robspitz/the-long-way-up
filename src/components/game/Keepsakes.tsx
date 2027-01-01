@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Equal, Mail, MailOpen, Trophy } from "lucide-react";
 import { ballonStandings, farewell } from "@/game/ceremony";
 import { getClub, money } from "@/game/core";
@@ -11,6 +11,7 @@ import type { DreamId, Game, Offer, PlayerSetup, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Chip, Crest, Dots, fitWord, Panel, Stat } from "./ui";
 import { FitWords } from "./fit";
+import { useOpening } from "./motion";
 
 const PAPER = "bg-[#efe7d3] text-[#16130f]";
 const ordinal = (n: number) => {
@@ -19,17 +20,84 @@ const ordinal = (n: number) => {
   return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 };
 
-/** A red wax seal, pressed slightly off-centre, as they always are. */
-function Seal({ className }: { className?: string }) {
+const SEAL_FACE =
+  "inline-flex size-9 items-center justify-center rounded-full bg-[#9c1c14] font-display text-xs font-extrabold text-[#efe7d3] shadow-[inset_0_-3px_0_rgba(0,0,0,0.25),0_2px_6px_rgba(0,0,0,0.4)]";
+
+/** A red wax seal, pressed slightly off-centre, as they always are. It can be stamped on, or cracked in two. */
+function Seal({
+  className,
+  broken = false,
+  stamp = false,
+}: {
+  className?: string;
+  broken?: boolean;
+  stamp?: boolean;
+}) {
+  if (broken)
+    return (
+      <span
+        aria-hidden="true"
+        data-testid="seal-broken"
+        className={cn("relative inline-block size-9 shrink-0 -rotate-6", className)}
+      >
+        <span
+          className={cn(SEAL_FACE, "seal-left absolute inset-0")}
+          style={{ clipPath: "polygon(0 0, 56% 0, 44% 48%, 58% 100%, 0 100%)" }}
+        >
+          LWU
+        </span>
+        <span
+          className={cn(SEAL_FACE, "seal-right absolute inset-0")}
+          style={{ clipPath: "polygon(56% 0, 100% 0, 100% 100%, 58% 100%, 44% 48%)" }}
+        >
+          LWU
+        </span>
+      </span>
+    );
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-flex size-9 shrink-0 -rotate-6 items-center justify-center rounded-full bg-[#9c1c14] font-display text-xs font-extrabold text-[#efe7d3] shadow-[inset_0_-3px_0_rgba(0,0,0,0.25),0_2px_6px_rgba(0,0,0,0.4)]",
-        className,
-      )}
-    >
+    <span aria-hidden="true" className={cn(SEAL_FACE, "shrink-0 -rotate-6", stamp && "seal-stamp", className)}>
       LWU
+    </span>
+  );
+}
+
+/**
+ * The moving parts of an envelope: the flap, lined in the sender's colours, and the sheet that
+ * comes out of it. Decoration only: it takes no taps and is never read out.
+ */
+function EnvelopeFx({
+  opening,
+  c1,
+  c2,
+  sheet = true,
+}: {
+  opening: boolean;
+  c1: string;
+  c2: string;
+  sheet?: boolean;
+}) {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <span
+        className={cn(
+          "env-flap absolute inset-x-0 top-0 block h-16 rounded-t-xl bg-[linear-gradient(to_bottom,#e6dcc2,#dcd1b4)]",
+          opening && "env-flap-open",
+        )}
+        style={{ "--c1": c1, "--c2": c2 } as CSSProperties}
+      >
+        <span className={cn("env-lining absolute inset-0 block", opening && "env-lining-open")} />
+      </span>
+      {sheet && <span
+        className={cn(
+          "env-sheet absolute inset-x-5 top-1 block h-16 rounded-sm bg-[#fbf7ea] shadow-[0_2px_8px_rgba(0,0,0,0.35)]",
+          opening && "env-sheet-out",
+        )}
+      >
+        <span className="block h-1.5 rounded-t-sm" style={{ background: `linear-gradient(90deg, ${c1} 50%, ${c2} 50%)` }} />
+        <span className="mx-3 mt-2 block h-0.5 bg-[#16130f]/25" />
+        <span className="mx-3 mt-1.5 block h-0.5 bg-[#16130f]/25" />
+        <span className="mx-3 mt-1.5 block h-0.5 w-1/2 bg-[#16130f]/25" />
+      </span>}
     </span>
   );
 }
@@ -50,21 +118,23 @@ export function SealedEnvelope({
   testId?: string;
   children?: ReactNode;
 }) {
+  // A tap opens it; a second tap while it is opening skips straight to the letter.
+  const { opening, start } = useOpening(onOpen);
+  const club = getClub(clubId);
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={start}
       data-testid={testId}
+      data-opening={opening ? "yes" : "no"}
       aria-label={`Open the sealed envelope from ${from}`}
       className={cn(
         PAPER,
-        "relative block w-full overflow-hidden rounded-xl p-4 text-left shadow-[0_8px_22px_rgba(0,0,0,0.4)] transition active:scale-[0.99]",
+        "relative block w-full rounded-xl p-4 text-left shadow-[0_8px_22px_rgba(0,0,0,0.4)] transition active:scale-[0.99]",
       )}
+      style={{ borderBottom: `4px solid ${club.c1}` }}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-[linear-gradient(to_bottom_right,transparent_49.5%,rgba(22,19,15,0.18)_50%,transparent_50.5%),linear-gradient(to_bottom_left,transparent_49.5%,rgba(22,19,15,0.18)_50%,transparent_50.5%)]"
-      />
+      <EnvelopeFx opening={opening} c1={club.c1} c2={club.c2} />
       <span className="relative flex flex-wrap items-center gap-3">
         <Crest clubId={clubId} size={44} />
         <span className="min-w-32 flex-[1_1_0%]">
@@ -78,11 +148,11 @@ export function SealedEnvelope({
           />
           <span className="mt-0.5 block font-serif text-sm text-[#3d382f]">{line}</span>
         </span>
-        <Seal />
+        <Seal broken={opening} />
       </span>
       {children && <span className="relative mt-2 flex flex-wrap gap-1.5">{children}</span>}
       <span className="relative mt-3 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#16130f] font-display text-sm font-bold tracking-wider text-[#efe7d3] uppercase">
-        <Mail className="size-4" /> Open the envelope
+        {opening ? <MailOpen className="size-4" /> : <Mail className="size-4" />} Open the envelope
       </span>
     </button>
   );
@@ -95,13 +165,33 @@ const LEAN: Record<Lean, { icon: typeof ArrowUp; word: string; cls: string }> = 
 };
 
 /** The offer as the club wrote it, with what it would cost him set out underneath. */
-export function OfferLetterView({ g, o }: { g: Game; o: Offer }) {
+export function OfferLetterView({
+  g,
+  o,
+  unfold = false,
+}: {
+  g: Game;
+  o: Offer;
+  /** Fresh out of its envelope: it unfolds rather than slides in. */
+  unfold?: boolean;
+}) {
   const l = offerLetter(g, o);
+  const club = getClub(o.clubId);
   return (
     <article
       data-testid="offer-letter"
-      className={cn(PAPER, "slide-in mt-3 rounded-lg p-4 font-serif shadow-[0_6px_18px_rgba(0,0,0,0.35)]")}
+      className={cn(
+        PAPER,
+        unfold ? "letter-unfold" : "slide-in",
+        "relative mt-3 overflow-hidden rounded-lg p-4 pt-5 font-serif shadow-[0_6px_18px_rgba(0,0,0,0.35)]",
+      )}
     >
+      <span
+        aria-hidden="true"
+        data-testid="letterhead"
+        className="absolute inset-x-0 top-0 block h-1.5"
+        style={{ background: `linear-gradient(90deg, ${club.c1} 50%, ${club.c2} 50%)` }}
+      />
       <div className="flex items-center justify-between gap-3 border-b-2 border-[#16130f] pb-2">
         <div className="min-w-0">
           <div className="font-display text-xl leading-none font-extrabold uppercase">{l.from}</div>
@@ -349,7 +439,7 @@ export function DreamPicker({
           data-testid="dream-letter"
           className={cn(PAPER, "slide-in relative rounded-lg p-4 font-serif shadow-[0_6px_18px_rgba(0,0,0,0.35)]")}
         >
-          <Seal className="absolute top-3 right-3" />
+          <Seal key={p.dream ?? "none"} stamp className="absolute top-3 right-3" />
           <div className="font-sans text-[0.62rem] font-bold tracking-widest uppercase">
             To be opened when I retire
           </div>
@@ -372,7 +462,7 @@ export function SealedDream({ p }: { p: PlayerSetup }) {
       data-testid="sealed-dream"
       className={cn(PAPER, "mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-lg p-3 font-serif")}
     >
-      <Seal />
+      <Seal stamp />
       <p className="text-sm leading-snug">
         In the bottom of your kit bag: the letter you wrote to yourself. Sealed. It is opened the
         day you stop playing, and not before.
@@ -385,17 +475,20 @@ export function SealedDream({ p }: { p: PlayerSetup }) {
 export function DreamLetterPanel({ g }: { g: Game }) {
   const v = dreamVerdict(g);
   const [open, setOpen] = useState(false);
+  const { opening, start } = useOpening(() => setOpen(true));
   if (!v) return null;
   if (!open)
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={start}
         data-testid="dream-sealed"
-        className={cn(PAPER, "grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl p-4 text-left font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]")}
+        data-opening={opening ? "yes" : "no"}
+        className={cn(PAPER, "relative grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl p-4 text-left font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]")}
       >
-        <Seal />
-        <span>
+        <EnvelopeFx opening={opening} c1="#9c1c14" c2="#efe7d3" />
+        <Seal broken={opening} className="relative" />
+        <span className="relative">
           <span className="block font-sans text-[0.65rem] font-bold tracking-widest uppercase">
             The letter you wrote at sixteen
           </span>
@@ -410,7 +503,7 @@ export function DreamLetterPanel({ g }: { g: Game }) {
     <article
       data-testid="dream-verdict"
       data-grade={v.grade}
-      className={cn(PAPER, "reveal-in rounded-xl p-4 font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]")}
+      className={cn(PAPER, "letter-unfold rounded-xl p-4 font-serif shadow-[0_8px_22px_rgba(0,0,0,0.4)]")}
     >
       <div className="flex items-center justify-between gap-2 border-b-2 border-[#16130f] pb-1.5">
         <span className="font-sans text-[0.65rem] font-bold tracking-widest uppercase">
@@ -593,6 +686,7 @@ export function BallonReveal({ g, onDone }: { g: Game; onDone: () => void }) {
   }, [n]);
   if (!s) return null;
   const rows = [...s.rows].reverse().slice(0, n);
+  const winner = s.rows.find((r) => r.place === 1) ?? (s.you.place === 1 ? s.you : null);
   const live = n < 10;
   return (
     <Panel className="border-primary/50">
@@ -632,6 +726,24 @@ export function BallonReveal({ g, onDone }: { g: Game; onDone: () => void }) {
           </div>
         ) : (
           <div className="mt-3" data-testid="ballon-final">
+            {winner && (
+              <div
+                data-testid="ballon-envelope"
+                className={cn(PAPER, "relative mt-[4.5rem] mb-3 rounded-lg px-3 pt-4 pb-3 text-center font-serif shadow-[0_6px_18px_rgba(0,0,0,0.35)]")}
+              >
+                <EnvelopeFx opening sheet={false} c1="#c9961a" c2="#e6c15a" />
+                <div className="letter-unfold relative">
+                  <div className="font-sans text-[0.62rem] font-bold tracking-widest uppercase">
+                    And the Ballon d'Or goes to
+                  </div>
+                  <FitWords
+                    text={winner.name}
+                    className="font-display text-2xl leading-tight font-extrabold text-balance uppercase"
+                  />
+                  {winner.club && <div className="text-sm text-[#3d382f]">{winner.club}</div>}
+                </div>
+              </div>
+            )}
             <p className="text-[0.95rem] font-semibold">
               {s.you.place === 1
                 ? "Your name is in the envelope."

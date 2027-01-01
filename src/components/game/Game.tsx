@@ -23,6 +23,7 @@ import {
 import { reloadIfBehind, watchForNewBuild } from "@/lib/fresh-build";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { challengeById, seedCode, startCareer } from "@/game/challenges";
+import { randomSeed } from "@/game/create";
 import {
   acceptOffer,
   leaveJanuary,
@@ -81,7 +82,6 @@ import { Logo } from "./Logo";
 import { PLAYABLE_KEY } from "@/game/playable";
 import { PlayableSettings } from "./Playable";
 
-const randomSeed = () => Math.floor(Math.random() * 0xffffffff) >>> 0;
 type CareerStart = { challenge: string | null; seed: number | null; startClub: string | null };
 const blankStart = (): CareerStart => ({ challenge: null, seed: null, startClub: null });
 
@@ -641,8 +641,9 @@ export function Game() {
           setPending(blankStart());
           setView("title");
         }}
-        onDone={(p) => {
-          setG(startCareer(p, pending.seed ?? randomSeed(), pending.challenge, pending.startClub));
+        onDone={(p, dice) => {
+          // A seed code or challenge keeps its own dice; otherwise the ones "Surprise me" rolled.
+          setG(startCareer(p, pending.seed ?? dice ?? randomSeed(), pending.challenge, pending.startClub));
           setTicked(-1);
           setView("play");
         }}
