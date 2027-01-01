@@ -180,3 +180,8 @@ Final pre-publish batch (1 Jan) is built in preview, not published: Fan Love cou
 - [ ] Publish only when Rob says, after midnight UK.
 
 Playtest fixes on top of the final batch (1 Jan, late; preview only, not published): honest Europe dream line, a new manager introduced once, sold team-mates stay gone, real games-left count, old journal entries repaired on load (scripts/consistency-scan.ts measures the first four).
+
+## Less repetition in long careers (1 Jan evening, preview only)
+- [x] Measured over 300 careers before changing anything (repeated cards 32.8%, repeated outcome text 12.7%).
+- [x] 128 new situations across the most repeated cards (including keeper versions), varied award nights and treatment-room choices, four-season spacing and "last time" lines; regression tests.
+- [ ] 40 new cards for ages 28 and over: five examples prepared for Rob; the other 35 wait on his OK.

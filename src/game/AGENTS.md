@@ -20,3 +20,4 @@
 - A story in which a team-mate leaves sets `departs` on its `CardDef`; `departed(g)` names are never picked for `{mate}` at that club again. Why: a sold player cannot turn up in a later story.
 - Copy that counts games left uses `{LeftGames}`/`{leftGames}` (`leftGames` in `engine.ts`), never a written number. Why: it is counted from where the card sits.
 - Prose is split with `sentences` in `core.ts`, never a regex on full stops; notes cut by older builds are repaired in `migrate` by `mendJournal`. Why: a decimal point is not the end of a sentence.
+- Recurrent cards keep their IDs; alternate situations are data in `more/versions`, selected by `versions.ts` with four-season spacing and least-used/longest-ago order. Completed choices record only verifiable last-time facts in `g.notes`. Why: story variety stays seeded and old saves and ID-keyed rules remain compatible.

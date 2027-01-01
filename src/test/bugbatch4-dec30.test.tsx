@@ -312,11 +312,18 @@ describe("5. the play-offs: score strip, final and season page", () => {
       const g = choose(s0, 0, win);
       const card = currentCard(g);
       expect(card?.ft).toBe("Full time");
-      expect(card?.score).toEqual([1, 0]);
-      expect(g.notes["poSemi"]).toMatch(/^beat .+ 2-1 on aggregate$/);
+      // Whichever way the semi-final is told this time, the strip is the score the words give.
+      const told = (t: string) => /(\d)-(\d)/.exec(t)?.slice(1, 3).map(Number) ?? [];
+      const ch0 = currentCard(s0)?.choices[0];
+      const w = told(ch0?.win.text ?? "");
+      expect(card?.score).toEqual([Math.max(...w), Math.min(...w)]);
+      expect(g.notes["poSemi"]).toMatch(/^beat .+ \d-\d on aggregate$/);
+      expect(ch0?.win.text).toContain(g.notes["poSemi"]?.match(/\d-\d on aggregate/)?.[0]);
       const l = choose(s0, 0, lose);
-      expect(currentCard(l)?.score).toEqual([0, 1]);
-      expect(l.notes["poSemi"]).toMatch(/^lost 2-1 on aggregate to /);
+      const x = told(ch0?.lose?.text ?? "");
+      expect(currentCard(l)?.score).toEqual([Math.min(...x), Math.max(...x)]);
+      expect(l.notes["poSemi"]).toMatch(/^lost \d-\d on aggregate to /);
+      expect(ch0?.lose?.text).toContain(l.notes["poSemi"]?.match(/\d-\d on aggregate/)?.[0]);
     }
   });
 

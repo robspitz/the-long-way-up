@@ -175,6 +175,9 @@ import {
   TOURNAMENT_EXTRA,
 } from "./arcs";
 import { BIG_GK, BIG_MATCHES, PLAYOFF_SEMI, type BigMatch } from "./bigmatch";
+import { freshest, noteLastTime, recallLine, stalest, stampDealt, tooSoon, versioned } from "./versions";
+import "./more/versions";
+import { injuryVersions } from "./more/versions/injury";
 import { firstClubOf, seasonsAt } from "./history";
 import { bestPages, makePage, paste, type PressIn } from "./press";
 import { album } from "./stickers";
@@ -1911,12 +1914,14 @@ function openJanuary(g: Game, rng: Rng, force?: Offer[]): boolean {
   if (!offers.length) {
     // Nobody rang. The window is still a decision.
     // Whichever of the quiet-window stories this career has heard least, and never last year's.
-    const pool = JANUARY_CARDS.filter(
+    const suitable = JANUARY_CARDS.filter(
       (d) => okFor(g, d) && (g.notes["janLast"] !== d.id || JANUARY_CARDS.length < 2),
     );
-    const least = Math.min(...pool.map((d) => g.seen[d.id] ?? 0));
-    const fewest = pool.filter((d) => (g.seen[d.id] ?? 0) === least);
-    const def = fewest.length ? pick(rng, fewest) : undefined;
+    const spaced = suitable.filter((d) => !tooSoon(g, d.id));
+    // A role change can leave only two suitable January cards: the window itself still happens.
+    const pool = spaced.length ? spaced : suitable;
+    // The one with a version this career has not met, before any he has.
+    const def = freshest(g, pool);
     if (def) g.notes["janLast"] = def.id;
     if (def && !g.parentClubId) {
       const card = buildCard(
@@ -2531,6 +2536,7 @@ function ctxFor(g: Game, rng: Rng): Record<string, string> {
     giant3: cupSide(g, false, 2),
     finalOpp: cupSide(g, false),
     comp: g.euro?.name || "cup",
+    cupName: ci.league.cup || "Cup",
     foe: euroFoe(g, 1),
     foeQ: euroFoe(g, 3, true),
     foe2: euroFoe(g, 2),
@@ -2737,7 +2743,11 @@ export function buildCard(
   rng: Rng,
   level: number,
 ): Card {
-  const told = g.player.position === "GK" ? gkTelling(def.id) : undefined;
+  // A card met before is met in another version; a keeper's own telling belongs to the original.
+  def = versioned(def, g);
+  const original = (def.v ?? "a") === "a";
+  stampDealt(g, def.id);
+  const told = g.player.position === "GK" && original ? gkTelling(def.id) : undefined;
   if (told) def = { ...def, ...told };
   // A derby with a name of its own is called by it, and set in its own city.
   if (def.id === "derby" || def.id.startsWith("bm_derby")) {
@@ -2746,7 +2756,7 @@ export function buildCard(
       def = {
         ...def,
         title: def.title.replace("Derby Day", nd.name),
-        ...(def.id === "derby" ? { body: nd.body } : {}),
+        ...(def.id === "derby" && original ? { body: nd.body } : {}),
       };
   }
   if (g.player.position === "GK")
@@ -2878,8 +2888,10 @@ export function buildCard(
     kind,
     stage,
     title: fill(def.title, ctx, rng),
-    body: fill(def.body, ctx, rng),
+    // A card that has come round again says so, from what the save remembers of last time.
+    body: [recallLine(g, def.id, ctx["club"] ?? ""), fill(def.body, ctx, rng)].filter(Boolean).join(" "),
     choices,
+    ...(def.v && !original ? { v: def.v } : {}),
     ...(def.curve ? { curve: def.curve } : {}),
     ...(def.departs && ctx["mate"] ? { gone: ctx["mate"] } : {}),
   };
@@ -2909,6 +2921,8 @@ function drawDefs(
   );
   let fresh = ok.filter((d) => !recent.includes(d.id));
   if (fresh.length < n) fresh = ok;
+  // The same card is four seasons away at the least, while there is anything else to deal.
+  fresh = fresh.filter((d) => !tooSoon(g, d.id));
   // A story told three times is not told a fourth while there is anything else to tell.
   const unworn = fresh.filter((d) => (g.seen[d.id] ?? 0) < 3);
   if (unworn.length >= n) fresh = unworn;
@@ -2991,14 +3005,44 @@ function injuryCard(g: Game, rng: Rng): Card {
       lose: null,
     });
   }
-  return {
-    id: "injury",
-    kind: "injury",
-    stage: "Treatment Room",
-    title: "The Treatment Room",
-    body: `You go down in ${pick(rng, ["training", "the warm-up, of all things", "the 70th minute of a game that was already won", "a challenge you didn't see coming"])} and you know before the physio gets there. The scan says ${inj.name}: ${inj.weeks}.`,
-    choices,
-  };
+  // The treatment room is a different room each time: the same scan, another decision.
+  const alts = injuryVersions(g, inj, p, {
+    mgr: g.manager,
+    mentor: g.people.mentor.name,
+    agent: g.people.agent.name,
+  });
+  if ((g.seen["injury"] ?? 0) > 0 && !g.seen["injury~a"]) g.seen["injury~a"] = g.seen["injury"] ?? 1;
+  const got = stalest(g, ["a", ...alts.map((x) => x.v)], (v) => `injury~${v}`) ?? "a";
+  g.seen[`injury~${got}`] = (g.seen[`injury~${got}`] ?? 0) + 1;
+  stampDealt(g, `injury~${got}`);
+  stampDealt(g, "injury");
+  const alt = alts.find((x) => x.v === got);
+  const again = recallLine(g, "injury", myClub(g).club.name);
+  const card: Card = alt
+    ? {
+        id: "injury",
+        kind: "injury",
+        stage: "Treatment Room",
+        title: alt.title,
+        body: [again, alt.body].filter(Boolean).join(" "),
+        choices: alt.choices,
+        v: alt.v,
+      }
+    : {
+        id: "injury",
+        kind: "injury",
+        stage: "Treatment Room",
+        title: "The Treatment Room",
+        body: `${again ? `${again} ` : ""}You go down in ${pick(rng, ["training", "the warm-up, of all things", "the 70th minute of a game that was already won", "a challenge you didn't see coming"])} and you know before the physio gets there. The scan says ${inj.name}: ${inj.weeks}.`,
+        choices,
+      };
+  // A bad one is not over when the plaster comes off.
+  if (serious)
+    for (const c of card.choices) {
+      c.win.fx.then = "rehab";
+      if (c.lose) c.lose.fx.then = "rehab";
+    }
+  return card;
 }
 
 /** Chance each summer of a first curveball: about a third of careers ever see one. */
@@ -3505,7 +3549,8 @@ export function buildSeason(
   // Some games are too big for one decision: a derby, a decider or a final is told in three.
   let big: BigMatch | undefined;
   if (!debut && !dueMoment && !rare && (g.flags["bigmatch"] ?? 0) < g.year - 1) {
-    const okB = BIG_MATCHES.filter((b) => b.when(g));
+    // The same big match is not told again inside four seasons.
+    const okB = BIG_MATCHES.filter((b) => b.when(g) && !tooSoon(g, b.id));
     if (okB.length && rng() < (quick ? 0.22 : 0.32)) {
       const least = Math.min(...okB.map((b) => g.seen[b.id] ?? 0));
       big = pick(
@@ -3524,6 +3569,7 @@ export function buildSeason(
     moms = moms.filter((d) => !out.includes(d.id)).slice(0, nM - 1);
     g.flags["bigmatch"] = g.year;
     g.seen[big.id] = (g.seen[big.id] ?? 0) + 1;
+    stampDealt(g, big.id);
   }
 
   // The season, in order: every card sits at its place among the league games.
@@ -3614,12 +3660,13 @@ export function buildSeason(
   // The continental season: a night in the autumn, and the biggest night the run reaches.
   if (eu && eu.reach >= 1) {
     const turn = g.seasonNo + g.year;
-    const night = EURO_NIGHTS[turn % EURO_NIGHTS.length]!;
+    // Whichever night and whichever knockout tie this career has had least, and longest ago.
+    const night = freshest(g, EURO_NIGHTS) ?? EURO_NIGHTS[turn % EURO_NIGHTS.length]!;
     const later =
       eu.reach >= 5
         ? EURO_FINAL
         : eu.reach >= 2
-          ? EURO_KNOCKOUTS[turn % EURO_KNOCKOUTS.length]!
+          ? (freshest(g, EURO_KNOCKOUTS) ?? EURO_KNOCKOUTS[turn % EURO_KNOCKOUTS.length]!)
           : null;
     const round = ["", "", "last sixteen", "quarter-final", "semi-final", "final"][eu.reach] ?? "";
     if (!quick || !later)
@@ -3716,9 +3763,10 @@ export function buildSeason(
     // "Games left" is counted from where this card sits, not from where the season is dealt.
     g.flags["dealAt"] = sl.fix ?? sl.at;
     // Same story, different telling: a card never comes up word for word twice in a career.
-    let card = buildCard(sl.def, g, sl.kind, stage, rng, level);
+    const vdef = versioned(sl.def, g);
+    let card = buildCard(vdef, g, sl.kind, stage, rng, level);
     for (let tries = 0; tries < 5 && g.seen[textKey(card)]; tries++)
-      card = buildCard(sl.def, g, sl.kind, stage, rng, level);
+      card = buildCard(vdef, g, sl.kind, stage, rng, level);
     g.seen[textKey(card)] = 1;
     if (sl.def.id === "new_manager") {
       const nm = g.people.manager;
@@ -4554,6 +4602,28 @@ export function choose(g0: Game, idx: number, rng: Rng, hand?: Played): Game {
     } else if (card.kind === "moment" && nextUp) nextUp.note = card.title;
     else if (card.kind === "injury" && nextUp && g.work.injury)
       nextUp.note = `Injured: ${g.work.injury}`;
+  }
+  // What a card that comes round again will be able to say about this time.
+  if (card.act) {
+    if (card.act.n === card.act.of && card.score)
+      noteLastTime(
+        g,
+        `${card.act.id}_1`,
+        card.score[0] === card.score[1] ? null : card.score[0] > card.score[1],
+        myClub(g).club.name,
+      );
+  } else {
+    // Won or lost is only ever what the game itself ended as.
+    const played = card.fix !== undefined ? g.fixtures[card.fix] : undefined;
+    const won =
+      card.id === "po_semi"
+        ? success !== false
+        : /final$/.test(card.id) || card.id === "cup_final_pen"
+          ? !!(out.fx.trophy || out.fx.lcup || out.fx.euroWon)
+          : played?.done && played.gf !== played.ga
+            ? played.gf > played.ga
+            : null;
+    noteLastTime(g, card.id, won, myClub(g).club.name);
   }
   // One state for the pill, the words and the rewards: a clean sheet needs nothing conceded,
   // and nobody throws confetti over a goal against or a defeat.
@@ -6648,9 +6718,10 @@ function summerOrTournament(g: Game, rng: Rng) {
       const defs = been === 0 && opener ? [opener, ...others] : others;
       g.cards = defs.map((d, i) => {
         const stage = `${name} · ${i + 1} of ${defs.length}`;
-        let card = buildCard(d, g, "tournament", stage, rng, nat.lvl - 2);
+        const vd = versioned(d, g);
+        let card = buildCard(vd, g, "tournament", stage, rng, nat.lvl - 2);
         for (let tries = 0; tries < 5 && g.seen[textKey(card)]; tries++)
-          card = buildCard(d, g, "tournament", stage, rng, nat.lvl - 2);
+          card = buildCard(vd, g, "tournament", stage, rng, nat.lvl - 2);
         g.seen[textKey(card)] = 1;
         g.seen[d.id] = (g.seen[d.id] ?? 0) + 1;
         return card;

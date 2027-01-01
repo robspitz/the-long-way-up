@@ -440,6 +440,17 @@ const AGAIN = [
   "You have brought your own shoes this time, and a phone charger, and lower expectations.",
   "The seating plan has moved you two rows forward, which the agent is treating as a result.",
   "You recognise the canapés. They are the same canapés.",
+  "This year there is a goody bag. It contains a candle, a phone case and a voucher for a watch you already own.",
+  "The red carpet has a man on it whose whole job is to tell you where to look. You look there.",
+  "Somebody two rows back has never been before and is filming the ceiling. You were him once.",
+  "The taxi driver from the airport knew who you were and had a view on the voting, which he shared as far as the hotel.",
+];
+/** What there is to decide on a later visit: it is not the same two seats every year. */
+const AGAIN_CHOICES: [string, string, string, string][] = [
+  ["Sit near the front. You never know.", "", "Sit near the door. You do know.", " You are in a taxi before the orchestra has finished."],
+  ["Learn the other nominees' names this year. All of them.", " You greet four of them correctly at the bar afterwards, which is four more than last time.", "Learn nothing. Nod at everybody.", " You nod at a waiter for some time before either of you realises."],
+  ["Bring the whole family this year.", " Your table is the loudest in the room whatever is read out, and is asked, once, to be slightly less so.", "Go on your own. Early flight home.", " You are asleep on the plane before the winner has finished his third language."],
+  ["Say yes to the red-carpet interview.", " Your answer about 'just being here' is subtitled in eleven countries.", "Walk past the cameras. Let the football speak.", " The football is not asked for a comment."],
 ];
 
 /** A later visit to Paris: he knows the drill, and so does the reader. */
@@ -453,6 +464,7 @@ function ceremonyAgain(c: CeremonyIn, fx: Fx): Card {
         : c.place <= 10
           ? `${nth(c.place)} this year. ${c.winner} of ${c.winnerClub} takes it home. You are in the montage for slightly longer than last time, and ${c.parent} has counted the seconds.`
           : `${nth(c.place)} of thirty. ${c.winner} of ${c.winnerClub} wins. You clap, eat the bread rolls and are back at the hotel in time for the highlights of a game you weren't in.`;
+  const pair = AGAIN_CHOICES[(c.times - 1) % AGAIN_CHOICES.length] ?? AGAIN_CHOICES[0]!;
   return {
     id: "ballon",
     kind: "ceremony",
@@ -460,12 +472,10 @@ function ceremonyAgain(c: CeremonyIn, fx: Fx): Card {
     title: c.times === 1 ? "Paris Again" : `Paris, Visit ${c.times + 1}`,
     body: `The thirty-man shortlist again: your ${nth(c.times + 1)} time in the room. ${AGAIN[(c.times - 1) % AGAIN.length] ?? ""} The envelope is the same size as ever.`,
     choices: [
-      ch("Sit near the front. You never know.", null, [result, fx]),
-      ch("Sit near the door. You do know.", null, [
-        `${result} You are in a taxi before the orchestra has finished.`,
-        fx,
-      ]),
+      ch(pair[0], null, [`${result}${pair[1]}`, fx]),
+      ch(pair[2], null, [`${result}${pair[3]}`, fx]),
     ],
+    ...(c.times > 1 ? { v: `again${(c.times - 1) % AGAIN.length}` } : {}),
   };
 }
 

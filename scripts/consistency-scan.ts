@@ -58,10 +58,10 @@ for (let seed = from; seed <= to; seed++) {
         ev("games-left-line");
         if (n !== left) hit("games-left-wrong", `[${c.stage}] ${c.id}: says ${m[0]}, ${left} actually left`);
       }
-      const gone = c.id === "jan_mate_sold" ? c.body.match(/The window has taken ([^.]+)\./)?.[1] : undefined;
+      const gone = c.gone;
       for (const s of sold) if (new RegExp(`\\b${s}\\b`).test(text) && !people.includes(s)) hit("sold-returns", `[${c.stage}] ${c.id}: ${s} was sold in January: ${text.match(new RegExp(`.{0,70}\\b${s}\\b.{0,50}`))?.[0]}`);
       if (gone) { ev("mate-sold"); sold.push(gone); }
-    } else for (const s of sold) if (c.id !== "jan_mate_sold" && new RegExp(`\\b${s}\\b`).test(text) && !people.includes(s)) hit("sold-returns", `outcome ${c.id}: ${s}: ${text.match(new RegExp(`.{0,70}\\b${s}\\b.{0,50}`))?.[0]}`);
+    } else for (const s of sold) if (c.gone !== s && new RegExp(`\\b${s}\\b`).test(text) && !people.includes(s)) hit("sold-returns", `outcome ${c.id}: ${s}: ${text.match(new RegExp(`.{0,70}\\b${s}\\b.{0,50}`))?.[0]}`);
     // Anybody named as the manager before an arrival card has, as far as the reader knows, been there all along.
     if (!(ARRIVALS.has(c.id) && !g.outcome) && (shown > 0 || !ARRIVALS.has(c.id)) ) { if (text.includes(g.manager) || shown >= 0) seenMgr.add(g.manager); }
     shown++;

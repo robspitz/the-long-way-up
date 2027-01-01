@@ -152,6 +152,8 @@ export interface CardDef {
   summer?: boolean;
   /** The team-mate in it leaves the club: he is in no story there afterwards. */
   departs?: boolean;
+  /** Which version of the card this is, once one has been chosen: see `versions.ts`. */
+  v?: string;
   choices: ChoiceDef[];
 }
 
@@ -197,6 +199,8 @@ export interface Card {
   rare?: boolean;
   /** The team-mate who leaves the club in this story. */
   gone?: string;
+  /** Which version of the card this is, when it is not the original. */
+  v?: string;
   /** This season's decision at home: what it is about, and who is in it. */
   personal?: { theme: string; who: { role: string; name: string }[] };
 }

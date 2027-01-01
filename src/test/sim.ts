@@ -43,7 +43,7 @@ export function playCareer(
   const at = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)] as T;
   const nat = nation ?? at(SIM_NATIONS);
   const position = at(POSITIONS).id;
-  let g = newGame(
+  const g = newGame(
     {
       name: "Test Player",
       nation: nat,
@@ -56,6 +56,20 @@ export function playCareer(
     },
     rng,
   );
+  return playOn(g, rng, policy, retireAt, onSeason, onStep);
+}
+
+/** Plays a career on from wherever it stands (a loaded save included) to its end. */
+export function playOn(
+  g0: Game,
+  rng: Rng,
+  policy: Policy = "smart",
+  retireAt = 99,
+  onSeason?: (g: Game) => void,
+  onStep?: (g: Game) => void,
+): Game {
+  let g = g0;
+  const at = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)] as T;
   const score = (id: string, role: keyof typeof ROLE_RANK) => {
     const r = clubInfo(g.clubMeta, id).rating;
     if (policy === "bench") return r;

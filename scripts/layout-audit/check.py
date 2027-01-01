@@ -265,6 +265,14 @@ async def main():
         await run("window", "window", window)
         await run("newspaper", "report", report_)
         await run("cuttings", "report-cuttings", cuttings)
+        async def againcard(page):
+            await expect(page.get_by_text(re.compile(r"^Your \w+ .*The last was at "))).to_be_visible()
+            await audit(page, "again-card")
+            await page.get_by_test_id("choice").first.click()
+            await expect(page.locator('main[data-screen$="-o"]')).to_be_visible()
+            await audit(page, "again-card-outcome")
+
+        await run("again-card", "again-card", againcard)
         await run("cup-final", "cup-final", cupfinal)
         await run("ballon", "ballon", ballon)
         await run("legacy", "legacy", legacy)
