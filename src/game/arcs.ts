@@ -1,3 +1,4 @@
+import { LATE_ARCS } from "./more/late";
 import { CLUBS } from "./clubs";
 import { CUP_FOLLOW } from "./cups";
 import { clubInfo, getClub, isAbroadNow, isHome, isNW, myClub, overall } from "./core";
@@ -1993,3 +1994,4 @@ export const JANUARY_CARDS: CardDef[] = [
 
 // The giant-killing cup run is dealt the same way as any other follow-up.
 ARC_FOLLOW.push(...CUP_FOLLOW);
+ARC_FOLLOW.push(...LATE_ARCS);

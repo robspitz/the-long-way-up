@@ -188,7 +188,8 @@ describe("squad role negotiation", () => {
         onRetire={vi.fn()}
       />,
     );
-    // Renewal section, inside the Stay card.
+    // Renewal section, inside the Stay card, once its envelope is opened.
+    fireEvent.click(screen.getByTestId("renewal-envelope"));
     const renew = screen.getByTestId("renewal-section");
     expect(renew).toHaveTextContent("Offered: Bench");
     expect(renew).toHaveTextContent(/Ask for Rotation · \d+%/);
@@ -222,6 +223,7 @@ describe("squad role negotiation", () => {
         onRetire={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByTestId("renewal-envelope"));
     const counter = screen.getByTestId("role-counter");
     expect(counter).toHaveTextContent("Starter, £8.5k a week");
     fireEvent.click(screen.getByRole("button", { name: "Take the counter" }));

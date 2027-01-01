@@ -10,7 +10,8 @@ import { kitOf, light, renderAlbumImage, renderBackPageImage } from "./scrapImag
 import { Btn, Flag, StickyBar } from "./ui";
 import { cn } from "@/lib/utils";
 
-export type BookTab = "stickers" | "pages";
+import { JournalView } from "./Keepsakes";
+export type BookTab = "stickers" | "pages" | "journal";
 /** Opens the scrapbook from anywhere in the game. */
 export const BookContext = createContext<(tab: BookTab) => void>(() => undefined);
 export const useBook = () => useContext(BookContext);
@@ -632,11 +633,12 @@ export function ScrapbookScreen({
     <div data-testid="scrapbook">
       <div className="label-caps text-primary">Career scrapbook</div>
       <h1 className="text-3xl font-extrabold">{g.player.name}</h1>
-      <div className="mt-3 grid grid-cols-2 gap-2" role="tablist">
+      <div className="mt-3 grid grid-cols-3 gap-1.5" role="tablist">
         {(
           [
-            ["stickers", `Stickers · ${a.pct}%`],
-            ["pages", `Back pages · ${g.pages.length}`],
+            ["journal", "Journal"],
+            ["stickers", `Stickers ${a.pct}%`],
+            ["pages", `Pages ${g.pages.length}`],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -645,13 +647,15 @@ export function ScrapbookScreen({
             role="tab"
             aria-selected={tab === id}
             onClick={() => onTab(id)}
-            className={`h-11 rounded-lg border font-display text-base font-bold tracking-wide uppercase ${tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/70 text-foreground"}`}
+            className={`h-11 rounded-lg border px-1 font-display text-sm font-bold tracking-wide uppercase ${tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/70 text-foreground"}`}
           >
             {label}
           </button>
         ))}
       </div>
-      {tab === "stickers" ? (
+      {tab === "journal" ? (
+        <JournalView g={g} />
+      ) : tab === "stickers" ? (
         <section className="mt-4" data-testid="album">
           <AlbumPages g={g} onSwap={onSwap} />
           <ul className="mt-5 space-y-2 text-sm leading-relaxed" data-testid="album-lines">

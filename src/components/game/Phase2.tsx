@@ -22,6 +22,7 @@ import type { Game, Match, Report } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Btn, Chip, Crest, Heading, ordinal, Panel, StickyBar, TableStrip, useCountUp } from "./ui";
 
+import { FarewellPanel } from "./Keepsakes";
 const COLORS = ["var(--primary)", "var(--pitch)", "var(--foreground)", "oklch(0.7 0.18 30)"];
 
 /** A shower of paper for trophies. Stays in its box for anyone who prefers no motion. */
@@ -510,6 +511,9 @@ export function AfterScreen({ g, onPick }: { g: Game; onPick: (id: string) => vo
       >
         {e.text}
       </Heading>
+      <div className="mb-4">
+        <FarewellPanel g={g} />
+      </div>
       <p className="label-caps mb-2">The rest of your life</p>
       <div className="space-y-2">
         {AFTER_OPTIONS.map((o, i) => (

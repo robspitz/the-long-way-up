@@ -15,6 +15,8 @@ export type Personality = "Professional" | "Maverick" | "Quiet" | "Showman";
 export type Background = "Big Academy" | "Non-League Kid" | "Late Developer" | "Street Footballer";
 /** How he got to his first contract. Saves from before this existed count as "scouted". */
 export type Origin = "scouted" | "released" | "trial" | "late" | "family";
+/** The dream in the sealed letter. */
+export type DreamId = "worldcup" | "ballon" | "european" | "oneclub" | "home" | "numbers" | "caps";
 export type Role = "Star" | "Starter" | "Rotation" | "Bench";
 export type Cat = "phys" | "tech" | "ment";
 export type MeterKey = "morale" | "fitness" | "trust" | "fans" | "media" | "confidence";
@@ -37,6 +39,8 @@ export interface PlayerSetup {
   mode: Mode;
   pace?: Pace;
   origin?: Origin;
+  /** What he set out to do, written in a letter at sixteen. Missing on older saves. */
+  dream?: DreamId;
 }
 
 /** Effects a choice can have. All optional; omitted means no change. */
@@ -106,6 +110,8 @@ export interface Fx {
   euroWon?: boolean;
   /** The club wins the cup, whatever the dice say. */
   trophy?: boolean;
+  /** The club wins the league cup final he is playing in. */
+  lcup?: boolean;
   /** League points taken off the club this season. */
   deduct?: number;
   /** Leave the club today for whoever will have you. */
@@ -252,6 +258,23 @@ export interface Offer {
   rolePush?: number;
   /** A counter-offer on the table, waiting for a yes or a no. */
   counter?: { role: Role; wage: number };
+  /** His first club, or the one he served longest, asking him back late on. */
+  home?: boolean;
+}
+
+/** A bigger offer he said no to: kept for the what-if on the legacy card. */
+export interface Passed {
+  year: number;
+  age: number;
+  clubId: string;
+  /** The club he chose, or stayed at, instead. */
+  stayed: string;
+  /** He went somewhere else rather than staying put. */
+  moved?: boolean;
+  wage: number;
+  role: Role;
+  /** How much bigger the club was, in squad rating. */
+  gap: number;
 }
 
 export interface SeasonRecord {
@@ -290,6 +313,13 @@ export interface SeasonRecord {
   /** International caps and goals won in this season, any summer tournament included. */
   caps?: number;
   intlGoals?: number;
+  /** For the journal: the wage at the season's end, his value, the choice he made and how it read. Missing on older saves. */
+  wage?: number;
+  value?: number;
+  choice?: string;
+  note?: string;
+  /** Double, Treble or Quadruple, when one season brought more than one trophy. */
+  honour?: string;
 }
 
 /** A cap that came with a presentation. */
@@ -337,6 +367,8 @@ export interface Report {
   finish: string;
   finishNotes: string[];
   trophies: string[];
+  /** Double, Treble or Quadruple. */
+  honour?: string;
   roleFrom: Role;
   roleTo: Role;
   intlText: string;
@@ -392,6 +424,7 @@ export interface SeasonWork {
   lowlight: string | null;
   injury: string | null;
   cupWon?: boolean;
+  lcupWon?: boolean;
   euro?: number;
   euroWon?: boolean;
   /** Mistakes that ended up in the net. */
@@ -674,4 +707,6 @@ export interface Game {
   /** What he owns: ladder rungs by group, counts by item id. */
   owned: Record<string, number>;
   receipt: Receipt | null;
+  /** Bigger offers turned down. Missing on older saves. */
+  passed?: Passed[];
 }

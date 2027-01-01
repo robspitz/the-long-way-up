@@ -139,3 +139,15 @@ Open from the release brief:
 - [x] Phone check with pictures of the run-up and the goal celebration
 - [x] Published and checked on the live site (build 202612311748): shot, penalty, pass and save all play as the pixel scene
 - [ ] Rob to decide: keep, change or drop
+
+## Presentation layer update (1 Jan 2027) - PREVIEW ONLY, not published
+- [x] Multi-cup seasons: league cup final where one is played, Double/Treble/Quadruple in report, honours, legacy and share card
+- [x] Dream letter: picked at creation, sealed, verdict letter at retirement; skipped for saves without one
+- [x] Career journal tab in the scrapbook, and a button on the between-seasons screen
+- [x] Sealed-envelope offers with personalised letters; wage and role talks inside; late-career homecoming offer as captain
+- [x] Season report as a newspaper front page
+- [x] Legacy card: archetype, breakthrough, peak, badges, club by club, what-if, four share card styles
+- [x] Ballon d'Or countdown with real names; shirt-number heir story; farewell chapter
+- [x] 26 new regression tests; phone-sized checks and screenshots
+- [ ] Full regression suite clean
+- [ ] Rob to review the preview and decide on publishing

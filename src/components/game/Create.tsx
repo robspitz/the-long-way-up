@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { NationPicker } from "./NationPicker";
 import { Btn, Crest, Flag, Heading, Panel, StickyBar } from "./ui";
 
+import { DreamPicker } from "./Keepsakes";
 function Option({
   active,
   title,
@@ -56,7 +57,7 @@ function Option({
   );
 }
 
-const STEPS = ["Who are you?", "What are you like?", "How will it go?"];
+const STEPS = ["Who are you?", "What are you like?", "How will it go?", "What's the dream?"];
 
 export function Create({
   onDone,
@@ -373,6 +374,8 @@ export function Create({
         </div>
       )}
 
+      {step === 3 && <DreamPicker p={p} onPick={(id) => set("dream", id)} />}
+
       <StickyBar>
         {step === 0 && (
           <button
@@ -398,7 +401,9 @@ export function Create({
               Next <ArrowRight className="size-5" />
             </Btn>
           ) : (
-            <Btn onClick={() => onDone(p)}>Sign the forms</Btn>
+            <Btn disabled={!p.dream} onClick={() => onDone(p)}>
+              {p.dream ? "Seal it and sign the forms" : "Pick a dream to seal"}
+            </Btn>
           )}
         </div>
       </StickyBar>

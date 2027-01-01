@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -24,7 +24,18 @@ import { toast } from "sonner";
 import { partnerView } from "@/game/home";
 import { playableChoice, shotSpec, type Played } from "@/game/playable";
 import { ShotGame } from "./Playable";
-import { AlbumLine, FreshPage, SeasonSticker } from "./Scrapbook";
+import { AlbumLine, FreshPage, SeasonSticker, useBook } from "./Scrapbook";
+import {
+  BallonReveal,
+  DreamLetterPanel,
+  FarewellPanel,
+  FrontPageView,
+  LegendPanel,
+  OfferLetterView,
+  SealedDream,
+  SealedEnvelope,
+} from "./Keepsakes";
+import { CARD_STYLES, type CardStyle } from "./legacyImage";
 import {
   attrDefs,
   clubInfo,
@@ -183,6 +194,7 @@ function OfferCard({
   onRole,
   open,
   onToggle,
+  sealed = false,
 }: {
   g: Game;
   o: Offer;
@@ -192,6 +204,8 @@ function OfferCard({
   onRole: (o: Offer, a: RoleAction) => void;
   open: boolean;
   onToggle: () => void;
+  /** Not opened yet: only the front of the envelope shows. */
+  sealed?: boolean;
 }) {
   const ci = clubInfo(g.clubMeta, o.clubId);
   const abroad = !isHome(g, ci.league.country);
@@ -200,6 +214,39 @@ function OfferCard({
   const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
   const talk = o.talk ?? [];
   const view = partnerView(g, o);
+  if (sealed && !open && !o.gone)
+    return (
+      <div className="rise-in" style={{ "--i": i } as CSSProperties}>
+        <SealedEnvelope
+          clubId={o.clubId}
+          from={ci.club.name}
+          line={`${ci.league.name} · ${landOf(ci).replace(/^the /, "")}`}
+          onOpen={onToggle}
+          testId="offer-head"
+        >
+          {!first && (
+            <span className="rounded-full bg-[#16130f]/10 px-2 py-0.5 font-display text-[0.7rem] font-bold tracking-wider uppercase">
+              {KIND_LABEL[o.kind]}
+            </span>
+          )}
+          {o.home && (
+            <span className="rounded-full bg-[#1d6b3a] px-2 py-0.5 font-display text-[0.7rem] font-bold tracking-wider text-[#efe7d3] uppercase">
+              Homecoming
+            </span>
+          )}
+          {o.rival && (
+            <span className="rounded-full bg-[#9c1c14] px-2 py-0.5 font-display text-[0.7rem] font-bold tracking-wider text-[#efe7d3] uppercase">
+              The old enemy
+            </span>
+          )}
+          {o.forced && (
+            <span className="rounded-full bg-[#9c1c14] px-2 py-0.5 font-display text-[0.7rem] font-bold tracking-wider text-[#efe7d3] uppercase">
+              Already agreed
+            </span>
+          )}
+        </SealedEnvelope>
+      </div>
+    );
   return (
     <Panel i={i} className={cn(o.gone && "opacity-60", open && "border-primary/50")}>
       <button
@@ -242,6 +289,7 @@ function OfferCard({
           </Chip>
         )}
         {o.forced && <Chip tone="bad">Already agreed</Chip>}
+        {o.home && <Chip tone="pitch">Homecoming · captain</Chip>}
         <Chip tone={o.role === "Star" || o.role === "Starter" ? "pitch" : "muted"}>
           Role: {o.role}
         </Chip>
@@ -269,6 +317,7 @@ function OfferCard({
       )}
       {open && (
         <div data-testid="offer-details">
+          <OfferLetterView g={g} o={o} />
           <div className="mt-3 grid grid-cols-3 gap-2">
             <Stat label="Wage / wk" value={money(o.wage)} />
             <Stat
@@ -289,9 +338,6 @@ function OfferCard({
                 : " This is below their usual floor: you would be making up the numbers."
               : ""}
             {o.clause ? ` Release clause: ${money(o.clause)}.` : ""}
-          </p>
-          <p className="mt-2.5 border-l-2 border-primary pl-3 text-[0.95rem] leading-relaxed">
-            {o.reason}
           </p>
           {view && (
             <div
@@ -415,6 +461,11 @@ function StayCard({
   const agent = g.people.agent.name.split(" ")[0] ?? g.people.agent.name;
   const view = renewal ? partnerView(g, renewal) : null;
   const talk = renewal?.talk ?? [];
+  // The new contract arrives sealed, like every other offer; once opened it stays open.
+  const [opened, setOpened] = useState(
+    // Talks already under way mean it was opened before he left the screen.
+    () => !!(renewal && (renewal.talk?.length || renewal.counter || renewal.haggled || renewal.rolePush)),
+  );
   return (
     <Panel pitch className="border-primary/30">
       <div data-testid="stay-card">
@@ -442,7 +493,18 @@ function StayCard({
             </Btn>
           </div>
         )}
-        {renewal && !renewal.gone && (
+        {renewal && !renewal.gone && !opened && (
+          <div className={expired ? "mt-4" : "mt-3"}>
+            <SealedEnvelope
+              clubId={g.clubId}
+              from={`Renew at ${ci.club.name}`}
+              line="A new contract, from the chairman's office"
+              onOpen={() => setOpened(true)}
+              testId="renewal-envelope"
+            />
+          </div>
+        )}
+        {renewal && !renewal.gone && opened && (
           <div
             className={cn(
               "rounded-xl border border-primary/40 bg-primary/5 p-3",
@@ -451,12 +513,12 @@ function StayCard({
             data-testid="renewal-section"
           >
             <div className="label-caps text-primary">Renew at {ci.club.name} - new contract</div>
+            <OfferLetterView g={g} o={renewal} />
             <div className="mt-2 grid grid-cols-3 gap-2" data-testid="new-contract">
               <Stat label="Wage / wk" value={money(renewal.wage)} />
               <Stat label="Contract" value={`${renewal.years} yr${renewal.years > 1 ? "s" : ""}`} />
               <Stat label="Role" value={renewal.role} />
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{renewal.reason}</p>
             {view && (
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 {g.people.family.partner}: {view.line}
@@ -544,8 +606,16 @@ export function OffersScreen({
   // The current club lives only in the Stay card, never in the list of other offers.
   const otherOffers = g.offers.filter((o) => first || o.clubId !== g.clubId);
   // One other offer open at a time; the Stay card always shows both of its choices.
-  const [openId, setOpenId] = useState<string | null>(
-    otherOffers.length === 1 ? (otherOffers[0]?.id ?? null) : null,
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Every offer arrives sealed; an envelope once opened stays opened.
+  const [unsealed, setUnsealed] = useState<Set<string>>(
+    // Talks already under way mean the envelope was opened before he left the screen.
+    () =>
+      new Set(
+        g.offers
+          .filter((o) => o.talk?.length || o.counter || o.haggled || o.rolePush)
+          .map((o) => o.id),
+      ),
   );
   return (
     <div>
@@ -572,7 +642,7 @@ export function OffersScreen({
         season={seasonLabel(g.year)}
       >
         {first
-          ? "A few clubs have been in touch. Bigger clubs mean better coaching and a longer wait; smaller ones mean football now, in the cold. Tap a club to look closer."
+          ? "A few clubs have been in touch. Bigger clubs mean better coaching and a longer wait; smaller ones mean football now, in the cold. Each has written to you: open an envelope to read the offer."
           : sold
             ? `${g.people.agent.name} rang at seven in the morning, which he has never done. The clause in your contract has been met, and ${myClub(g).club.name} have taken the money. All that's left is your signature.`
             : jan && loans
@@ -582,7 +652,7 @@ export function OffersScreen({
                 : expired
                   ? "Your deal has run out. These are the clubs willing to put a contract in front of you."
                   : g.offers.length
-                    ? `${g.people.agent.name} has laid the options out on a pub table. Tap one to look closer.`
+                    ? `${g.people.agent.name} has laid the envelopes out on a pub table. Open one to read the offer.`
                     : `Nobody has rung. ${g.people.agent.name} says this is 'a good sign', without elaborating.`}
       </Heading>
       {g.offers.some((o) => !isHome(g, clubInfo(g.clubMeta, o.clubId).league.country)) && (
@@ -602,6 +672,7 @@ export function OffersScreen({
                   {line}
                 </p>
               ))}
+              <SealedDream p={g.player} />
             </div>
           </Panel>
         )}
@@ -626,7 +697,11 @@ export function OffersScreen({
             onHaggle={onHaggle}
             onRole={onRole}
             open={openId === o.id}
-            onToggle={() => setOpenId(openId === o.id ? null : o.id)}
+            sealed={!unsealed.has(o.id)}
+            onToggle={() => {
+              setUnsealed((u) => new Set(u).add(o.id));
+              setOpenId(openId === o.id ? null : o.id);
+            }}
           />
         ))}
         {sold && (
@@ -737,6 +812,7 @@ export function Hub({
   const expired = g.contractYears <= 0;
   const [confirm, setConfirm] = useState(false);
   const openShop = useShop();
+  const openBook = useBook();
   const eu = euroNow(g);
   const b = budgetOf(g);
   return (
@@ -878,6 +954,11 @@ export function Hub({
         <div data-testid="open-shop">
           <Btn variant="ghost" onClick={openShop}>
             <ShoppingBag className="size-5" /> Spend some money
+          </Btn>
+        </div>
+        <div data-testid="open-journal">
+          <Btn variant="ghost" onClick={() => openBook("journal")}>
+            <BookOpen className="size-5" /> Career journal
           </Btn>
         </div>
 
@@ -1208,8 +1289,11 @@ export function CardScreen({
 }) {
   // The big chance being played by hand, if any: remembered only for the card it was tapped on.
   const [hand, setHand] = useState<{ key: string; i: number } | null>(null);
+  // Paris: the result waits for the countdown, or for the skip.
+  const [revealed, setRevealed] = useState(false);
   const card = currentCard(g);
   if (!card) return null;
+  const ballonNight = card.id === "ballon" && g.cardMode === "ceremony" && g.ballon !== null;
   const out = g.outcome;
   const handKey = `${g.seasonNo}|${g.cardIndex}|${card.id}`;
   const handNow = hand && hand.key === handKey ? hand.i : null;
@@ -1444,8 +1528,10 @@ export function CardScreen({
         </div>
       ) : (
         <div className="slide-in mt-3 space-y-3" data-testid="outcome">
+          {ballonNight && <BallonReveal g={g} onDone={() => setRevealed(true)} />}
           <Panel
             className={cn(
+              ballonNight && !revealed && "hidden",
               personal && "border-home/60",
               !plain && out.success === true && "border-pitch/50",
               !plain && out.success === false && "border-destructive/50",
@@ -1541,14 +1627,7 @@ export function ReportScreen({ g, onNext }: { g: Game; onNext: () => void }) {
       />
       {r.trophies.length > 0 && <Confetti />}
       <div className="space-y-3">
-        <Panel pitch className="crowd overflow-hidden">
-          {r.verdict && (
-            <div className="relative mb-2" data-testid="verdict">
-              <Chip tone="amber">{r.verdict}</Chip>
-            </div>
-          )}
-          <p className="relative text-[1.02rem] leading-relaxed">{r.story}</p>
-        </Panel>
+        <FrontPageView g={g} r={r} />
         {(r.pages ?? []).map((id) => (
           <FreshPage key={id} g={g} id={id} />
         ))}
@@ -1838,10 +1917,12 @@ export function Legacy({
   const peak = useCountUp(s.peak, 1400);
   const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
+  const [style, setStyle] = useState<CardStyle>("classic");
   useEffect(() => {
     let url = "";
     let live = true;
-    renderLegacyImage(g)
+    setImg(null);
+    renderLegacyImage(g, style)
       .then((blob) => {
         if (!live) return;
         url = URL.createObjectURL(blob);
@@ -1852,10 +1933,10 @@ export function Legacy({
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-    // The career is over: one picture is enough.
+    // The career is over: one picture for each look is enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const fileName = `${g.player.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "career"}-the-long-way-up.png`;
+  }, [style]);
+  const fileName = `${g.player.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "career"}-the-long-way-up${style === "classic" ? "" : `-${style}`}.png`;
   const shareImage = async () => {
     if (!img) return;
     const file = new File([img.blob], fileName, { type: "image/png" });
@@ -2080,11 +2161,32 @@ export function Legacy({
             </div>
           </Panel>
         )}
+        <LegendPanel g={g} />
+        <DreamLetterPanel g={g} />
+        <FarewellPanel g={g} />
         <WorthPanel g={g} />
         <AlbumLine g={g} />
         <Panel>
           <div className="label-caps mb-2 flex items-center gap-1.5">
             <ImageIcon className="size-3.5" /> Career card image
+          </div>
+          <div className="mb-2 grid grid-cols-4 gap-1.5" role="group" aria-label="Card style" data-testid="card-styles">
+            {CARD_STYLES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={style === c.id}
+                onClick={() => setStyle(c.id)}
+                className={cn(
+                  "min-h-10 rounded-lg border font-display text-sm font-bold tracking-wide uppercase",
+                  style === c.id
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input bg-secondary/60",
+                )}
+              >
+                {c.name}
+              </button>
+            ))}
           </div>
           {img ? (
             <img

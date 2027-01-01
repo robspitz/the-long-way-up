@@ -3,6 +3,9 @@ import { capsLine } from "@/game/intl";
 import { challengeResult, seedCode } from "@/game/challenges";
 import { getClub, initials, isNW } from "@/game/core";
 import { careerSummary, curveballsSurvived, famousMoments, trophyLabel } from "@/game/engine";
+import { archetype, badges as earnedBadges, breakthrough, peakOf, whatIf } from "@/game/legend";
+import { careerHonours } from "@/game/honours";
+import { money } from "@/game/core";
 import { album } from "@/game/stickers";
 import type { Game } from "@/game/types";
 import { clubShades } from "./theme";
@@ -69,7 +72,30 @@ function drawCrest(ctx: CanvasRenderingContext2D, id: string, x: number, y: numb
 }
 
 /** Draws the career card as a picture. Runs in the browser only, from the legacy screen. */
-export async function renderLegacyImage(g: Game): Promise<Blob> {
+/** The looks the career card comes in. */
+export type CardStyle = "classic" | "cover" | "press" | "retro";
+export const CARD_STYLES: { id: CardStyle; name: string }[] = [
+  { id: "classic", name: "Classic" },
+  { id: "cover", name: "Cover" },
+  { id: "press", name: "Press" },
+  { id: "retro", name: "Retro" },
+];
+const LOOKS: Record<
+  CardStyle,
+  { accent: string; text: string; muted: string; bg: [string, string] | null; box: string; strap: string; dots: boolean }
+> = {
+  classic: { accent: AMBER, text: TEXT, muted: MUTED, bg: null, box: "rgba(255,255,255,.06)", strap: "CAREER CARD", dots: true },
+  cover: { accent: "#ffffff", text: "#ffffff", muted: "#d7d7d7", bg: ["#c8102e", "#14080b"], box: "rgba(0,0,0,.28)", strap: "COLLECTOR'S ISSUE", dots: false },
+  press: { accent: "#9c1c14", text: "#16130f", muted: "#5b554a", bg: ["#efe7d3", "#e4d9bf"], box: "rgba(22,19,15,.07)", strap: "THE BACK PAGE", dots: false },
+  retro: { accent: "#b5451b", text: "#3b2412", muted: "#7a5a3a", bg: ["#f4e3b1", "#e9c46a"], box: "rgba(59,36,18,.09)", strap: "OFFICIAL PROGRAMME · 50p", dots: true },
+};
+
+export async function renderLegacyImage(g: Game, style: CardStyle = "classic"): Promise<Blob> {
+  const look = LOOKS[style];
+  // The same drawing in four sets of colours: these names shadow the house colours above.
+  const AMBER = look.accent;
+  const TEXT = look.text;
+  const MUTED = look.muted;
   const s = careerSummary(g);
   const e = g.ending;
   try {
@@ -126,7 +152,7 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
     ctx.font = `700 30px ${DISPLAY}`;
     ctx.fillStyle = AMBER;
     ctx.drawImage(logo, PAD, y - 46, 60, 60);
-    ctx.fillText("THE LONG WAY UP  ·  CAREER CARD", PAD + 78, y);
+    ctx.fillText(`THE LONG WAY UP  ·  ${look.strap}`, PAD + 78, y);
     y += 20;
     ctx.font = `800 118px ${DISPLAY}`;
     ctx.fillStyle = AMBER;
@@ -164,6 +190,23 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
       y += 10;
       para(e.blurb, 31, TEXT, 500, 1.4);
     }
+    // What sort of career it was, when it took off and where it peaked.
+    const arch = archetype(g);
+    const bt = breakthrough(g);
+    const pk = peakOf(g);
+    y += 14;
+    para(`${arch.label.toUpperCase()}  ·  ${arch.why}`, 30, AMBER, 700);
+    if (bt || pk)
+      para(
+        [
+          bt ? `Breakthrough at ${bt.age} (${getClub(bt.clubId).name})` : "",
+          pk ? `Peak ${pk.ovr} at ${pk.age} (${getClub(pk.clubId).name}), worth ${money(pk.value)}` : "",
+        ]
+          .filter(Boolean)
+          .join("  ·  "),
+        26,
+        MUTED,
+      );
     y += 44;
 
     // Stats
@@ -187,7 +230,7 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
     stats.forEach(([k, v], i) => {
       const bx = PAD + (i % 3) * (bw + gap);
       const by = y + Math.floor(i / 3) * 142;
-      ctx.fillStyle = "rgba(255,255,255,.06)";
+      ctx.fillStyle = look.box;
       ctx.beginPath();
       ctx.roundRect(bx, by, bw, 126, 18);
       ctx.fill();
@@ -232,6 +275,29 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
     );
     y += 40;
 
+    const hons = careerHonours(g.history);
+    if (hons.length) {
+      label("Doubles and trebles");
+      para(hons.slice(0, 6).map((h) => `${h.name} ${h.season}`).join(" · "), 28, AMBER, 600);
+      y += 40;
+    }
+    const earned = earnedBadges(g);
+    if (earned.length) {
+      label(`Badges (${earned.length})`);
+      para(
+        earned.slice(0, 7).map((b) => b.name).join(" · ") +
+          (earned.length > 7 ? ` · +${earned.length - 7}` : ""),
+        28,
+        TEXT,
+      );
+      y += 40;
+    }
+    const wi = whatIf(g);
+    if (wi) {
+      label(wi.title);
+      para(wi.text, 25, MUTED, 500, 1.4);
+      y += 40;
+    }
     const moments = famousMoments(g).slice(0, 3);
     if (moments.length) {
       label("Remembered for");
@@ -253,7 +319,7 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
     label("Sticker album");
     para(`${al.pct}% complete · got ${al.got} of ${al.total}`, 28, TEXT);
     y += 40;
-    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillStyle = look.box;
     ctx.fillRect(PAD, y, inner, 2);
     y += 46;
     ctx.font = `500 26px ${SANS}`;
@@ -280,17 +346,37 @@ export async function renderLegacyImage(g: Game): Promise<Blob> {
   // The card wears the colours of the club he finished at; older browsers keep the green.
   const last = g.clubId ? getClub(g.clubId) : null;
   try {
+    if (look.bg) {
+      bg.addColorStop(0, look.bg[0]);
+      bg.addColorStop(1, look.bg[1]);
+      throw new Error("styled");
+    }
     if (!last) throw new Error("no club");
     const [top, bottom] = clubShades(last.c1, last.c2);
     bg.addColorStop(0, top);
     bg.addColorStop(1, bottom);
   } catch {
-    bg.addColorStop(0, "#163d2b");
-    bg.addColorStop(1, "#0b1712");
+    if (!look.bg) {
+      bg.addColorStop(0, "#163d2b");
+      bg.addColorStop(1, "#0b1712");
+    }
   }
   o.fillStyle = bg;
   o.fillRect(0, 0, W, H);
-  o.fillStyle = "rgba(255,255,255,.05)";
+  if (style === "retro") {
+    // A programme cover: two stripes down the side, slightly off-register.
+    o.fillStyle = "#b5451b";
+    o.fillRect(W - 64, 0, 18, H);
+    o.fillStyle = "#3b2412";
+    o.fillRect(W - 38, 0, 8, H);
+  }
+  if (style === "cover" && last) {
+    o.fillStyle = last.c1;
+    o.fillRect(0, 0, W, 22);
+    o.fillStyle = last.c2;
+    o.fillRect(0, 22, W, 8);
+  }
+  o.fillStyle = look.dots ? "rgba(255,255,255,.05)" : "rgba(0,0,0,0)";
   for (let yy = 12; yy < Math.min(H, 700); yy += 18)
     for (let xx = 12; xx < W; xx += 20) {
       o.globalAlpha = 1 - yy / 700;

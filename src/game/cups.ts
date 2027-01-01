@@ -202,3 +202,55 @@ export const CUP_FOLLOW: CardDef[] = [
     ],
   ),
 ];
+
+/** The league cup final: dealt only in a season the club gets there. */
+export function leagueCupFinal(cup: string): CardDef {
+  return card(
+    "lcup_final",
+    `The ${cup} Final`,
+    `The ${cup} final, and the other half of the ground is a colour you have never liked. Eighty minutes gone and no goals. {mgr} is pointing at you and then at the pitch, which is either an instruction or a complaint.`,
+    [
+      [
+        "Take the game by the scruff. Somebody has to.",
+        `Somebody does, and it is you. Six minutes from time you {goal}, and {club} win 1-0. The cup has ribbons in the club colours and a lid nobody can find afterwards.`,
+        {
+          lcup: true,
+          star: 1,
+          fans: 12,
+          media: 8,
+          form: 8,
+          confidence: 8,
+          morale: 8,
+          memory: `Won the ${cup} with {club}.`,
+        },
+        {
+          c: { cat: "ovr", diff: -2, bonus: { Leader: 8, Showman: 6, Maverick: 6 } },
+          l: [
+            `You go looking for it and leave a gap behind you the size of a bus. They find the gap. {club} lose 1-0, and the runners-up medal goes in a coat pocket, where it will stay.`,
+            { fans: 2, form: -3, morale: -5, confidence: -3 },
+          ],
+        },
+      ],
+      [
+        "Sit tight and wait for the one mistake.",
+        `The mistake comes in the eighty-ninth minute, and it is theirs: a back-pass with nothing on it. {club} win 1-0. {mgr} says afterwards that it was the plan, and nobody has the heart to argue.`,
+        {
+          lcup: true,
+          trust: 6,
+          fans: 10,
+          media: 6,
+          confidence: 6,
+          morale: 8,
+          memory: `Won the ${cup} with {club}.`,
+        },
+        {
+          c: { cat: "ment", diff: -1, bonus: { Professional: 8, Quiet: 6, Engine: 6 } },
+          l: [
+            `The mistake comes in the eighty-ninth minute, and it is {club}'s. They lose 1-0. You applaud the other lot up the steps, which takes longer than the goal did.`,
+            { fans: 2, morale: -5, trust: 1 },
+          ],
+        },
+      ],
+    ],
+  );
+}

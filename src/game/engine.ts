@@ -137,6 +137,9 @@ import {
   feeText,
 } from "./phase3";
 import { NONLEAGUE_IDS, dropLeague } from "./nonleague";
+import { honourUnit, leagueCupOf, reachesLeagueCupFinal, seasonHonour } from "./honours";
+import { leagueCupFinal } from "./cups";
+import { realWinner } from "./ceremony";
 import { GK_MEMORY, GK_MOMENTS, GK_OVERRIDES, GK_SKIP, GK_TOURNAMENT, gkWords } from "./keeper";
 import {
   ARC_EVENTS,
@@ -325,6 +328,7 @@ export function newGame(p: PlayerSetup, rng: Rng, opts: { startClub?: string | n
     form: 50,
     lastRating: 0,
     history: [],
+    passed: [],
     trophies: [],
     caps: 0,
     intlGoals: 0,
@@ -960,6 +964,35 @@ function generateOffers(g: Game, rng: Rng): Offer[] {
       out.splice(Math.min(1, out.length), 0, o);
     }
   }
+  // Late on, the club where it began (or the one he gave most to) asks him home.
+  if (!g.parentClubId && g.age >= 31 && g.history.length >= 8 && !g.flags["homecoming"]) {
+    const firstId = firstClubOf(g.history);
+    const longest = [...new Set(g.history.map((h) => h.clubId))]
+      .filter((id) => id !== g.clubId)
+      .map((id) => ({ id, n: seasonsAt(g.history, id) }))
+      .sort((a, b) => b.n - a.n)[0];
+    const homeId =
+      firstId && firstId !== g.clubId ? firstId : longest && longest.n >= 4 ? longest.id : null;
+    const hc = homeId ? clubInfo(g.clubMeta, homeId) : null;
+    if (
+      hc &&
+      homeId &&
+      !have(homeId) &&
+      !isRivalClub(g.clubId, homeId) &&
+      (!nw || hc.club.nw) &&
+      !hc.league.money &&
+      ovr - hc.rating >= -3 &&
+      israeliOfferAllowed(g, hc, expired ? "free" : "transfer") &&
+      honourUnit(g.seed, g.year, 53) < 0.15
+    ) {
+      const o = mkOffer(g, homeId, expired ? "free" : "transfer", side, "back");
+      o.home = true;
+      if (o.stance === "blocked") o.stance = "open";
+      if (ROLE_RANK[o.role] < 2) o.role = "Starter";
+      o.note = `${hc.club.name}: ${homeId === firstId ? "where it started" : "the club you gave most to"}. They want you home, and they want you as captain.`;
+      out.splice(Math.min(1, out.length), 0, o);
+    }
+  }
   // The loan club that wants to keep him.
   const prev = g.prevClubId;
   if (
@@ -1196,8 +1229,38 @@ function advanceDeadline(g: Game, rng: Rng) {
 }
 
 /** Puts pen to paper: the move, loan or new deal actually happens. */
+/** The biggest club he is saying no to this window, kept for the what-if at the end. */
+function notePassed(g: Game, takenId: string | null) {
+  if (!g.clubId || g.jan) return;
+  const cur = myClub(g);
+  const goingTo = takenId ? clubInfo(g.clubMeta, takenId).rating : cur.rating;
+  const best = g.offers
+    .filter((o) => !o.gone && o.clubId !== takenId && o.clubId !== g.clubId && o.kind !== "loan")
+    .map((o) => ({ o, ci: clubInfo(g.clubMeta, o.clubId) }))
+    .sort((a, b) => b.ci.rating - a.ci.rating)[0];
+  if (!best) return;
+  const gap = Math.round(best.ci.rating - Math.max(goingTo, cur.rating));
+  if (gap < 2) return;
+  g.passed = [
+    ...(g.passed ?? []),
+    {
+      year: g.year,
+      age: g.age,
+      clubId: best.o.clubId,
+      stayed: takenId ?? g.clubId,
+      ...(takenId && takenId !== g.clubId ? { moved: true } : {}),
+      wage: best.o.wage,
+      role: best.o.role,
+      gap,
+    },
+  ]
+    .sort((a, b) => b.gap - a.gap)
+    .slice(0, 4);
+}
+
 function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
   const first = g.clubId === "";
+  notePassed(g, o.clubId);
   const oldClub = g.clubId;
   const view = partnerView(g, o);
   const jan = g.jan !== null;
@@ -1279,6 +1342,25 @@ function signOffer(g: Game, o: Offer, rng: Rng, request: boolean) {
     arriveAt(g, o.clubId, rng, first ? "first" : "move");
     const armband = handBack(g, oldClub);
     if (armband) g.news.push(armband);
+    if (o.home) {
+      // Home, and handed the armband at the door.
+      const homeName = getClub(o.clubId).name;
+      g.flags["homecoming"] = g.year;
+      g.notes["captain"] = o.clubId;
+      g.flags["captain"] = g.flags["captain"] ?? g.year;
+      g.meters.fans = clamp(g.meters.fans + 28, 0, 100);
+      g.maxFans = Math.max(g.maxFans, g.meters.fans);
+      g.news.push(
+        `You are back at ${homeName}, as captain. The man on the gate let you in without looking up, as if you had been gone a fortnight.`,
+      );
+      g.memories.push({
+        year: g.year,
+        text: `Went home to ${homeName}, and was handed the armband at the door.`,
+        kind: "life",
+        clubId: o.clubId,
+        good: true,
+      });
+    }
     if (!first && isRivalClub(oldClub, o.clubId)) {
       // Crossing the divide is allowed. It is not forgiven.
       const was = getClub(oldClub).name;
@@ -1588,6 +1670,7 @@ export function stay(g0: Game, rng?: Rng): Game {
     });
   }
   if (!g.parentClubId) delete g.flags["loanRun"];
+  notePassed(g, null);
   const raceClub = g.notes["race"];
   delete g.notes["race"];
   if (raceClub) settleRace(g, raceClub, false);
@@ -3459,6 +3542,36 @@ export function buildSeason(
     }
   }
 
+  // The league cup final, in the years the club gets there: dealt with dice of its own.
+  const lcName = leagueCupOf(L);
+  if (
+    lcName &&
+    fresh0 &&
+    g.age >= 17 &&
+    total > 10 &&
+    reachesLeagueCupFinal(g.seed, g.year, L, ci.tier)
+  ) {
+    const own = seeded(((g.seed >>> 0) + g.year * 389 + 17) >>> 0);
+    const at = Math.round(0.6 * total);
+    const fc = buildCard(
+      leagueCupFinal(lcName),
+      g,
+      "moment",
+      `${monthAt(at)} · ${lcName} final`,
+      own,
+      level,
+    );
+    fc.at = at;
+    fc.minute = 80;
+    fc.score = [0, 0];
+    fc.opp = cupSide(g, false);
+    // Never between the parts of one match: those share a place in the season.
+    let i = cards.findIndex((c) => (c.at ?? 0) > at);
+    if (i < 0) i = cards.length;
+    if (i > 0 || !opts.lead) cards.splice(i, 0, fc);
+    g.flags["lcupFinal"] = g.year;
+  }
+
   for (const c of cards) g.seen[c.id] = (g.seen[c.id] ?? 0) + 1;
   g.recentEvents = [...g.recentEvents, ...evs.map((d) => d.id)].slice(-22);
   g.recentMoments = [...g.recentMoments, ...moms.map((d) => d.id)].slice(-10);
@@ -3923,6 +4036,7 @@ export function applyFx(g: Game, fx: Fx, rng: Rng): { label: string; amount: str
     d.push({ label: "Release clause", amount: money(g.releaseClause), good: true });
   }
   if (fx.trophy) g.work.cupWon = true;
+  if (fx.lcup) g.work.lcupWon = true;
   if (fx.deduct) {
     g.deduction = fx.deduct;
     // The best players are sold to keep the lights on.
@@ -5088,6 +5202,16 @@ function simulateSeason(g: Game, rng: Rng) {
       `${ci.club.name} won the ${L.cup}.${medal ? "" : " You didn't play enough to get a medal, but you were in the photo."}`,
     );
   }
+  // The league cup: won in the final he played in, and only there.
+  const lcName = leagueCupOf(L);
+  if (lcName && g.flags["lcupFinal"] === g.year) {
+    if (w.lcupWon) {
+      if (medal) trophies.push(lcName);
+      finishNotes.push(
+        `${ci.club.name} won the ${lcName}.${medal ? "" : " You didn't play enough to get a medal, but you were in the photo."}`,
+      );
+    } else finishNotes.push(`${ci.club.name} lost the ${lcName} final. Nobody kept the programme.`);
+  }
   // This season's continental run, and the place earned for next season.
   let holder = null;
   if (eu) {
@@ -5141,6 +5265,20 @@ function simulateSeason(g: Game, rng: Rng) {
     }
   }
   for (const t of trophies) g.trophies.push({ year: g.year + 1, name: t });
+  // More than one in a season has a name, and the name goes in the book.
+  const honour = seasonHonour(trophies);
+  if (honour) {
+    finishNotes.push(
+      `That is the ${honour.name}: ${trophies.join(", ")}, all in one season. ${honour.n >= 3 ? "The kit man has asked for a bigger van." : "The trophy cabinet has been measured, and found wanting."}`,
+    );
+    g.memories.push({
+      year: g.year + 1,
+      text: `the ${honour.name} with ${ci.club.name}`,
+      kind: "moment",
+      clubId: g.clubId,
+      good: true,
+    });
+  }
   if (leagueMove === "up" && L.up) g.clubMeta[g.clubId] = { league: L.up, tier: 4 };
   if (leagueMove === "down" && downTo)
     g.clubMeta[g.clubId] = { league: downTo, tier: Math.max(1, ci.tier - 2) };
@@ -5359,6 +5497,14 @@ function simulateSeason(g: Game, rng: Rng) {
           : "somewhere warm",
       shown: false,
     };
+    // When it is not him or the man he is always compared with, it is one of the real ones.
+    const star = rivalWins
+      ? null
+      : realWinner(g.year + 1, ci.club.name, honourUnit(g.seed, g.year, 7));
+    if (star && bPlace !== 1) {
+      g.ballon.winner = star.name;
+      g.ballon.winnerClub = star.club;
+    }
     around.notes.push(
       `You are on the thirty-man shortlist for the Ballon d'Or. ${g.people.family.parent.replace(/^y/, "Y")} has looked up how to pronounce it and bought a hat.`,
     );
@@ -5453,6 +5599,9 @@ function simulateSeason(g: Game, rng: Rng) {
     ovr: Math.round(ovr1),
     finish,
     trophies,
+    wage: g.wage,
+    value: valueTo,
+    ...(honour ? { honour: honour.name } : {}),
     ...(gkStats ? { saves: gkStats.saves, conceded: gkStats.conceded } : {}),
     ...(won ? { caps: won.caps, intlGoals: won.goals } : {}),
     ...(g.flags["late"] === g.year
@@ -5570,6 +5719,7 @@ function simulateSeason(g: Game, rng: Rng) {
     finish,
     finishNotes,
     trophies,
+    ...(honour ? { honour: honour.name } : {}),
     roleFrom,
     roleTo,
     intlText,
@@ -5592,6 +5742,28 @@ function simulateSeason(g: Game, rng: Rng) {
     ...(gkStats ? { gk: gkStats } : {}),
     ...(goalOut ? { goal: goalOut } : {}),
   };
+  // For the journal: how the season read, and the choice he made in it.
+  const kept = g.history[g.history.length - 1];
+  if (kept) {
+    const sentences = g.report.story.match(/[^.!?]+[.!?]+/g) ?? [g.report.story];
+    kept.note = sentences.slice(0, 2).join("").trim().slice(0, 320);
+    const plan = TRAINING.find((t) => t.id === g.training)?.name;
+    if (g.report.home) kept.choice = `${g.report.home.title}: ${g.report.home.chose}`;
+    else if (plan) kept.choice = `Summer plan: ${plan}`;
+  }
+  // The academy lad who wants his number: only for a man who has been here a long time.
+  if (
+    g.age >= 33 &&
+    g.clubSeasons >= 6 &&
+    !g.parentClubId &&
+    ROLE_RANK[g.role] >= 2 &&
+    g.meters.fans >= 70 &&
+    !g.flags["heir"] &&
+    !g.queue.length
+  ) {
+    g.flags["heir"] = g.year;
+    g.queue.push("heir_number");
+  }
   g.phase = "report";
 }
 
@@ -6593,6 +6765,7 @@ function migrate(g: Game): Game {
   def("notes", {});
   def("owned", {});
   def("receipt", null);
+  def("passed", []);
   if (d["euro"] === undefined) {
     // Israeli clubs used to keep their European place in two flags.
     const old = g.flags["euro"];
