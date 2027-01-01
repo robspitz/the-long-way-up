@@ -185,3 +185,7 @@ Playtest fixes on top of the final batch (1 Jan, late; preview only, not publish
 - [x] Measured over 300 careers before changing anything (repeated cards 32.8%, repeated outcome text 12.7%).
 - [x] 128 new situations across the most repeated cards (including keeper versions), varied award nights and treatment-room choices, four-season spacing and "last time" lines; regression tests.
 - [ ] 40 new cards for ages 28 and over: five examples prepared for Rob; the other 35 wait on his OK.
+
+## Envelope front tags (1 Jan 21:36, queued after repetition; preview only)
+- [ ] After the repetition batch's full-suite run ends, add applicable Club won't sell / Release clause met tags and positive transfer fees to envelope fronts, secondary to wage, role and years; renewal stays open and opened details are not duplicated.
+- [ ] Verify applies / does not apply / fee / no-fee regression tests, 320/360px normal and 130–150% text screenshots, then one clean full-suite run. Do not publish.
