@@ -21,6 +21,7 @@ import { shouldReload } from "@/lib/fresh-build";
 import type { Game as Career } from "@/game/types";
 import oldSaves from "./fixtures/old-saves.json";
 import { playCareer } from "./sim";
+import { myClub } from "@/game/core";
 
 /** Careers saved by earlier published builds, each on a result screen showing a newspaper back page. */
 const OLD = oldSaves as unknown as { build: string; playoff: boolean; save: unknown }[];
@@ -79,12 +80,24 @@ describe("Continue after the newspaper back page", () => {
         const last = g.cardMode === "season" && g.cardIndex === g.cards.length - 1;
         const key = `${currentCard(g)?.id}|${last}|${seed}`;
         // A back page with a play-off behind it is always pressed, however often the card came up.
-        const after = last ? step(g, (s, r) => next(s, r)) : null;
+        // Guarantee this transition rather than hoping the sampled seeds finish
+        // in a play-off place AND print their last cutting on the last card.
+        let save = g;
+        const league = myClub(g).league;
+        if (last && playoffs === 0 && league.up && league.po > 0 && g.fixtures.length) {
+          save = structuredClone(g);
+          for (const fixture of save.fixtures) fixture.done = true;
+          const final = save.fixtures[save.fixtures.length - 1];
+          if (final) final.pos = league.autoUp + 1;
+          save.flags["cupEnd"] = save.year;
+          delete save.flags["po"];
+        }
+        const after = last ? step(save, (s, r) => next(s, r)) : null;
         const po = !!after && after.flags["po"] === after.year && after.phase === "cards";
         if (seen.has(key) && !po) return;
         seen.add(key);
         if (po) playoffs++;
-        pressContinue(g);
+        pressContinue(save);
         cleanup();
         pressed++;
       });

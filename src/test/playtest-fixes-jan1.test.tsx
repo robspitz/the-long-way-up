@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CLUBS } from "@/game/clubs";
-import { clubInfo, sentences } from "@/game/core";
+import { clubInfo, seeded, sentences } from "@/game/core";
 import { dreamSummerLine } from "@/game/dream";
-import { currentCard, departed, leftGames, loadGame } from "@/game/engine";
+import { buildSeason, currentCard, departed, leftGames, loadGame, next } from "@/game/engine";
+import { EVENTS } from "@/game/events";
 import { euroNow } from "@/game/europe";
 import { journal, mendNote } from "@/game/journal";
 import type { Euro, Game } from "@/game/types";
@@ -207,13 +208,42 @@ describe("a new manager", () => {
   });
   it("takes over when his story is reached, not when the season is dealt", () => {
     expect(seen().early).toEqual([]);
-    const g = until((x) => x.phase === "cards" && x.cardMode === "season" && !!x.notes["mgrNext"] && !x.outcome);
+    // The larger unseen-first pool changes which seeds meet this rare story. Deal the
+    // manager story explicitly, preserving the real season writer and arrival path.
+    const g = loadGame(JSON.stringify((cutSave as unknown as { save: Game }).save));
+    if (!g) throw new Error("manager fixture did not load");
+    g.age = 26;
+    g.clubSeasons = 3;
+    g.parentClubId = null;
+    g.people.manager.since = g.year - 1;
+    const lead = until((x) => x.phase === "cards" && x.cardMode === "season" && x.age < 28).cards[0];
+    if (!lead) throw new Error("manager fixture needs an opening card");
+    const pool = [...EVENTS];
+    const def = EVENTS.find((d) => d.id === "new_manager");
+    if (!def) throw new Error("manager story missing");
+    g.seen = {};
+    g.recentEvents = [];
+    try {
+      EVENTS.splice(0, EVENTS.length, def);
+      buildSeason(g, () => 0.9999, { lead });
+    } finally {
+      EVENTS.splice(0, EVENTS.length, ...pool);
+    }
+    expect(g.notes["mgrNext"]).toBeTruthy();
     const due = (JSON.parse(g.notes["mgrNext"] ?? "{}") as { name: string }).name;
     expect(g.manager).not.toBe(due);
     expect(g.people.manager.name).toBe(g.manager);
     const card = g.cards.find((c) => c.id === "new_manager");
     expect(card?.body).toContain(`${g.manager} has left`);
     expect(card?.body).toContain(due);
+    const rng = seeded(71);
+    let after = g;
+    for (let i = 0; i < g.cards.length && currentCard(after)?.id !== "new_manager"; i++)
+      after = next(after, rng);
+    expect(currentCard(after)?.id).toBe("new_manager");
+    expect(after.manager).toBe(due);
+    expect(after.people.manager.name).toBe(due);
+    expect(after.notes["mgrNext"]).toBeUndefined();
   }, 60000);
 });
 
