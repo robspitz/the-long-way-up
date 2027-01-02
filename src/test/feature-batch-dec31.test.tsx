@@ -406,13 +406,14 @@ describe("5. the Hall of Fame", () => {
     expect(e?.title).toBe(done.ending?.title);
   }, 120_000);
 
-  it("saves a finished career on the device, and keeps it when a second one finishes", () => {
+  it("saves a finished career on the device, and keeps it when a second one finishes", async () => {
     const older = entry("old-timer", 1);
     window.localStorage.setItem(HALL_KEY, JSON.stringify([older]));
     const done = playCareer(4, "smart", 34);
     window.localStorage.setItem(SAVE_KEY, JSON.stringify(done));
     render(<GameShell />);
     fireEvent.click(screen.getByText("Continue career"));
+    await screen.findByTestId("hall-line");
     expect(screen.getByTestId("hall-line").textContent).toMatch(/Legacy score/);
     const kept = readHall(window.localStorage.getItem(HALL_KEY));
     expect(kept.map((x) => x.name).sort()).toEqual(["Test Player", "old-timer"]);

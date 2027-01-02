@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Game } from "@/components/game/Game";
 import {
   SAVE_KEY,
@@ -28,6 +28,7 @@ const OLD = oldSaves as unknown as { build: string; playoff: boolean; save: unkn
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.localStorage.clear();
 });
 
@@ -35,7 +36,11 @@ afterEach(() => {
 function pressContinue(save: unknown): void {
   window.localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   render(<Game />);
+  vi.useFakeTimers();
   fireEvent.click(screen.getByRole("button", { name: "Continue career" }));
+  expect(screen.getByRole("button", { name: "Opening career…" })).toBeDisabled();
+  act(() => vi.advanceTimersByTime(50));
+  vi.useRealTimers();
   expect(screen.getByTestId("fresh-page")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(screen.queryByTestId("fresh-page")).not.toBeInTheDocument();
@@ -70,6 +75,23 @@ function playOn(g0: Career, moves: number): Career {
 }
 
 describe("Continue after the newspaper back page", () => {
+  it("ignores a second opening tap and cancels when Home is pressed before the paint", () => {
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify(OLD[0]?.save));
+    render(<Game />);
+    vi.useFakeTimers();
+    const button = screen.getByRole("button", { name: "Continue career" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(screen.getByRole("button", { name: "Opening career…" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "The Long Way Up" }));
+    act(() => vi.advanceTimersByTime(50));
+    expect(screen.queryByTestId("fresh-page")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue career" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue career" }));
+    act(() => vi.advanceTimersByTime(50));
+    expect(screen.getByTestId("fresh-page")).toBeInTheDocument();
+  });
+
   it("moves on from every back page in fresh careers, play-offs included", () => {
     const seen = new Set<string>();
     let pressed = 0;

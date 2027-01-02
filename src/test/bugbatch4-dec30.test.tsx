@@ -406,6 +406,7 @@ describe("6. the phone's Back button stays in the game", () => {
     render(<GameShell />);
     const before = window.history.length;
     fireEvent.click(screen.getByRole("button", { name: "Continue career" }));
+    await screen.findByRole("button", { name: "Scrapbook" });
     expect(screen.queryByRole("button", { name: "Continue career" })).not.toBeInTheDocument();
     // An entry is held so that Back has somewhere to go that is still this page.
     expect(window.history.length).toBe(before + 1);
@@ -421,6 +422,7 @@ describe("6. the phone's Back button stays in the game", () => {
     window.localStorage.setItem(SAVE_KEY, JSON.stringify(mids[0]));
     render(<GameShell />);
     fireEvent.click(screen.getByRole("button", { name: "Continue career" }));
+    await screen.findByRole("button", { name: "Scrapbook" });
     fireEvent.click(screen.getByRole("button", { name: "Scrapbook" }));
     expect(screen.getByRole("button", { name: "Scrapbook" })).toHaveAttribute("aria-pressed", "true");
     fireEvent(window, new PopStateEvent("popstate"));

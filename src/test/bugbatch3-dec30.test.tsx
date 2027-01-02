@@ -186,12 +186,13 @@ describe("2. goals are counted when they are scored", () => {
 });
 
 describe("3. a finished career is not wiped without warning", () => {
-  it("warns first, and backing out keeps the career and its scrapbook", () => {
+  it("warns first, and backing out keeps the career and its scrapbook", async () => {
     const done = ends.find((g) => g.phase === "legacy" && g.history.length > 3) as Game;
     const saved = JSON.stringify(done);
     window.localStorage.setItem(SAVE_KEY, saved);
     render(<GameShell />);
     fireEvent.click(screen.getByRole("button", { name: "Continue career" }));
+    await screen.findByRole("button", { name: "New career" });
     fireEvent.click(screen.getByRole("button", { name: "New career" }));
     // Nothing has gone yet: he is asked first.
     expect(screen.getByTestId("finish-warning")).toHaveTextContent(/scrapbook/);

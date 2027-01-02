@@ -101,7 +101,7 @@ export function ClubPicker({ onPick }: { onPick: (clubId: string) => void }) {
               No club by that name. Try the league or the country instead.
             </p>
           )}
-          {shown.map(({ club, league }) => (
+          {open && shown.map(({ club, league }) => (
             <button
               key={club.id}
               type="button"

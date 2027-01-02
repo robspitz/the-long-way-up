@@ -192,3 +192,11 @@ Playtest fixes on top of the final batch (1 Jan, late; preview only, not publish
 - [x] Applicable Club won't sell / Release clause met tags and positive transfer fees on envelope fronts, secondary to wage, role and years; renewal stays open and opened details are not duplicated.
 - [x] Eight focused regression tests passed; 18 phone width/text checks passed (320/360/390px, normal/130/150%), screenshots captured; build OK.
 - [x] Complete suite including the eight new tests: 537/537 tests, 48/48 files passed in one run (17m29s), finished 1 Jan 22:00 UTC. Nothing published.
+
+## Home-page INP (2 Jan, preview only)
+- [x] Confirmed real-visitor INP p75: 320ms on `/`, 66,406 collapsed readings, 26 Dec–2 Jan. Good threshold: 200ms.
+- [x] Continue acknowledges its tap before opening the career; duplicate taps ignored and cancelled opening cannot navigate later.
+- [x] Closed club picker no longer creates every club option while rendering the title. Real clubs and badges unchanged.
+- [x] 84/84 affected tests passed across 7/7 files in one run (31.41s), including old saves, duplicate/cancelled opening, phone Back and club selection; build OK.
+- [x] Slowed-browser checks (4× CPU) passed at 1280, 390 and 320px: nine choices/results, return to title, resume saved progress, cancelled opening, no horizontal clipping or page errors. Continue response: baseline 296ms → 32–40ms; return to title: measured 568ms before closed-list fix → 160–184ms after. These are local interaction checks, not new production p75 readings.
+- [ ] Published INP improvement needs an explicitly approved publish and fresh visitor readings. Nothing published by this request.

@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { reloadIfBehind, watchForNewBuild } from "@/lib/fresh-build";
+import { afterPaint } from "@/lib/after-paint";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { challengeById, seedCode, startCareer } from "@/game/challenges";
 import { randomSeed } from "@/game/create";
@@ -85,6 +86,32 @@ import { PlayableSettings } from "./Playable";
 
 type CareerStart = { challenge: string | null; seed: number | null; startClub: string | null };
 const blankStart = (): CareerStart => ({ challenge: null, seed: null, startClub: null });
+
+/** Keep the acknowledgement local: don't re-render the whole title before its first paint. */
+function ContinueCareer({ onContinue, visit }: { onContinue: () => void; visit: number }) {
+  const [opening, setOpening] = useState(false);
+  const cancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancel.current?.(), []);
+  useEffect(() => {
+    cancel.current?.();
+    cancel.current = null;
+    setOpening(false);
+  }, [visit]);
+  return (
+    <div aria-busy={opening}>
+      <Btn
+        disabled={opening}
+        onClick={() => {
+          if (cancel.current) return;
+          setOpening(true);
+          cancel.current = afterPaint(onContinue);
+        }}
+      >
+        {opening ? "Opening career…" : "Continue career"}
+      </Btn>
+    </div>
+  );
+}
 
 /**
  * Abandoning a career: staying is the bright button, leaving is the quiet one, and leaving
@@ -152,6 +179,7 @@ function RestartDialog({
 }
 
 function Title({
+  visit,
   hasSave,
   saveName,
   onNew,
@@ -168,6 +196,7 @@ function Title({
   career,
   onRestore,
 }: {
+  visit: number;
   /** The career saved on this device, for the backup code. */
   career: GameState | null;
   onRestore: (g: GameState) => void;
@@ -222,7 +251,7 @@ function Title({
         style={{ animationDelay: "150ms" }}
         data-testid="main-entry"
       >
-        {hasSave && <Btn onClick={onContinue}>Continue career</Btn>}
+        {hasSave && <ContinueCareer onContinue={onContinue} visit={visit} />}
         {hasSave ? (
           <RestartDialog name={saveName} onConfirm={onNew}>
             <button
@@ -264,6 +293,7 @@ function Title({
 }
 
 export function Game() {
+  const [titleVisit, setTitleVisit] = useState(0);
   const [ready, setReady] = useState(false);
   const [g, setG] = useState<GameState | null>(null);
   // The name belongs to the career saved on this device, never to a default player.
@@ -471,6 +501,7 @@ export function Game() {
   }, []);
   /** Back to the front screen; a daily run is put away and the career picked up again. */
   const goTitle = () => {
+    setTitleVisit((v) => v + 1);
     pendingSave.current?.();
     setShop(false);
     setBook(null);
@@ -584,6 +615,7 @@ export function Game() {
   else if (view === "title")
     body = (
       <Title
+        visit={titleVisit}
         hasSave={g !== null && !g.daily}
         saveName={lastCareerName}
         onContinue={() => setView("play")}
